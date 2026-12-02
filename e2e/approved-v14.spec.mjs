@@ -1,7 +1,8 @@
-// The approved v14 layout of the admin panel and the node detail, measured on
-// the real Hub: the checks exercise-v14.cjs makes against the prototype. The
-// status page and the shared tokens (corners, type face) have moved to v15 and
-// are measured in approved-v15.spec.mjs; these pages follow in later slices.
+// Layout checks carried over from the v14 acceptance pass (exercise-v14.cjs),
+// run on the real Hub against the node detail and every admin page, which now
+// all follow v15: one focus ring, no overflow from 320 to 1440, 44px phone
+// controls and dialog title bars. v15-specific checks live in approved-v15,
+// v15-admin and v15-sections.
 import { test, expect, signIn } from './fixtures.mjs'
 
 const PAGES = [
