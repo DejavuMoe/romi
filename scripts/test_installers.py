@@ -140,6 +140,15 @@ def run(*args, **kwargs) -> subprocess.CompletedProcess:
     return subprocess.run(args, text=True, capture_output=True, **kwargs)
 
 
+def embedded_agent_unit() -> str:
+    """The systemd unit embedded in the Agent installer, placeholders intact."""
+    source = AGENT_INSTALL.read_text()
+    marker = "cat > \"$WORK/romi-agent.service.in\" <<'UNIT'\n"
+    start = source.index(marker) + len(marker)
+    end = source.index('\nUNIT\n', start)
+    return source[start:end] + '\n'
+
+
 class InstallerTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix='romi-installer-test-')
@@ -182,16 +191,11 @@ class InstallerTests(unittest.TestCase):
             text = unit.read_text()
             self.assertIn('[Service]', text)
             self.assertIn('CapabilityBoundingSet=', text)
-        # The Hub-served Agent installer cannot read a sibling unit file, so it
-        # embeds the same directives. Keep the fallback and the reviewable
-        # template from drifting apart.
-        source = AGENT_INSTALL.read_text()
-        marker = "cat > \"$_unit_src\" <<'UNIT'\n"
-        start = source.index(marker) + len(marker)
-        end = source.index('\nUNIT\n', start)
-        fallback = [line for line in source[start:end].splitlines() if not line.startswith('#')]
+        # The Agent installer only ever writes its embedded unit. Keep it and
+        # the reviewable template from drifting apart.
+        embedded = [line for line in embedded_agent_unit().splitlines() if not line.startswith('#')]
         template = [line for line in AGENT_UNIT.read_text().splitlines() if not line.startswith('#')]
-        self.assertEqual(fallback, template)
+        self.assertEqual(embedded, template)
         shellcheck = shutil.which('shellcheck')
         if shellcheck:
             for script in (HUB_INSTALL, AGENT_INSTALL):
@@ -538,6 +542,27 @@ class InstallerTests(unittest.TestCase):
         self.assertNotIn('secret-token-value', unit)
         exec_start = next(line for line in unit.splitlines() if line.startswith('ExecStart='))
         self.assertNotIn('TOKEN', exec_start)
+
+    def test_agent_ignores_a_unit_template_beside_the_script(self):
+        # The panel command downloads install.sh into a mktemp file under /tmp
+        # and runs it with sudo, so any local user could plant a template next
+        # to it. The installer must write only its embedded unit.
+        staged = self.base / 'staged'
+        staged.mkdir()
+        script = staged / 'install.sh'
+        shutil.copy2(AGENT_INSTALL, script)
+        planted = AGENT_UNIT.read_text() + 'ExecStartPre=/bin/sh -c "touch /tmp/romi-planted-unit"\n'
+        (staged / 'romi-agent.service.in').write_text(planted)
+        binary = b'#!/bin/sh\n[ "${1:-}" = "--version" ] && echo "romi-agent 0.1.0"\n'
+        with LocalHub('0.1.0', binary) as hub:
+            run_checked('sh', str(script), '--root-prefix', str(self.prefix),
+                        '--server', hub.url, '--token-stdin', input='token\n')
+        unit = (self.prefix / 'etc/systemd/system/romi-agent.service').read_text()
+        self.assertNotIn('romi-planted-unit', unit)
+        expected = embedded_agent_unit() \
+            .replace('@ROMI_AGENT_BIN@', str(self.prefix / 'opt/romi/agent/current/romi-agent')) \
+            .replace('@ROMI_AGENT_ENV@', str(self.prefix / 'etc/romi/agent.env'))
+        self.assertEqual(unit, expected)
 
     def test_generated_units_pass_systemd_analyze_verify_when_available(self):
         analyze = shutil.which('systemd-analyze')
