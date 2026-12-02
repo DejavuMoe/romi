@@ -233,7 +233,10 @@ export function Segmented<V extends string>({ options, value, onChange, label, s
 
 export type Tab<V extends string> = { value: V; label: ReactNode; icon?: IconName; count?: number }
 
-/** ARIA tabs: one stop in the tab order; arrows and Home/End move and wrap. */
+/**
+ * ARIA tabs: one stop in the tab order; arrows and Home/End move and wrap. The
+ * caller renders the selected panel as `${idPrefix}-panel-${value}`.
+ */
 export function Tabs<V extends string>({ tabs, value, onChange, label, idPrefix = "tab" }: {
   tabs: Tab<V>[]
   value: V
@@ -265,7 +268,9 @@ export function Tabs<V extends string>({ tabs, value, onChange, label, idPrefix 
           role="tab"
           type="button"
           aria-selected={t.value === value}
-          aria-controls={`${idPrefix}-panel-${t.value}`}
+          // Callers render only the selected panel; an inactive tab must not
+          // point at one that is not in the document.
+          aria-controls={t.value === value ? `${idPrefix}-panel-${t.value}` : undefined}
           tabIndex={t.value === value ? 0 : -1}
           onClick={() => onChange(t.value)}
         >
