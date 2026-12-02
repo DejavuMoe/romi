@@ -23,6 +23,8 @@ python3 scripts/bench.py --help
 python3 scripts/bench_analytics.py --help
 ```
 
+`make bench` 依赖 `make release`，后者运行 `scripts/package.py record`，用 `git ls-files` 记录源码状态；因此须在带 Git 元数据的检出中运行，不含 `.git` 的构建镜像会在这一步失败。
+
 运行前固定节点数、历史时长、上报/探测间隔、查询窗口、随机种子、插入顺序、并发与存储位置。
 基线和变体至少重复三次；保存原始数据，报告中位数、离散程度、失败和超时，不挑选最好的一次。
 结果包含源码/二进制摘要、工具链、硬件、文件系统、输入规模、正确性、错误数、延时与资源使用。
