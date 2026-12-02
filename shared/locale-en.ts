@@ -2,6 +2,59 @@
 // the count passed as `n`.
 import type { Entry } from "./i18n.ts"
 
+// Messages the Hub writes with values in them. They reach T() whole, so each
+// key is a template: a text with no entry of its own is matched against these,
+// and the values it carries are placed into the English (see i18n.ts). The
+// placeholder names are this catalog's own; the Hub's wording is what matches.
+export const hub: Record<string, string> = {
+  // Restore upload
+  "文件必须在 1 字节到 {max} MiB 之间": "The file must be between 1 byte and {max} MiB",
+  "分片位置越过了文件末尾": "The chunk starts past the end of the file",
+  "这次上传已经不在了，请从头开始": "This upload no longer exists; start again from the beginning",
+  "分片接不上：已经收到 {received} 字节，这一片却从 {offset} 开始": "The chunk does not continue the upload: {received} bytes received, but it starts at {offset}",
+  "这一片超出了声明的文件大小": "The chunk goes past the declared file size",
+  "上传收齐了却取不到文件：{error}": "The upload finished but its file could not be read: {error}",
+  "数据库任务失败：{error}": "Database task failed: {error}",
+
+  // Backup archive and restore
+  "备份文件 {size} 超过 {limit} MiB 的上传上限": "Backup file {size} exceeds the {limit} MiB upload limit",
+  "备份成员数超过上限 {limit}": "The backup has more members than the limit of {limit}",
+  "备份包含非普通文件成员：{name}": "The backup contains a member that is not a regular file: {name}",
+  "备份成员路径不安全：{name}": "Unsafe backup member path: {name}",
+  "备份包含未知成员：{name}": "The backup contains an unknown member: {name}",
+  "备份包含重复成员：{name}": "The backup contains a duplicate member: {name}",
+  "{name} 超过单个成员上限": "{name} exceeds the per-member limit",
+  "备份展开总量超过 {limit} MiB 的上限": "The backup expands past the {limit} MiB limit",
+  "{name} 的实际大小与归档记录不符": "The size of {name} does not match the archive record",
+  "不支持的备份格式 {format}": "Unsupported backup format {format}",
+  "备份来自更新的 romi（schema {theirs}，本版本读取 {ours}）；请先升级": "The backup comes from a newer romi (schema {theirs}; this version reads {ours}). Upgrade first",
+  "manifest 提到未知表 {table}": "manifest names an unknown table {table}",
+  "备份缺少 {table}.parquet": "The backup is missing {table}.parquet",
+  "manifest 里没有 {table} 的记录": "manifest has no record for {table}",
+  "{table}.parquet 的摘要与 manifest 不符": "The digest of {table}.parquet does not match manifest",
+  "{table}.parquet 的大小与 manifest 不符": "The size of {table}.parquet does not match manifest",
+  "构建恢复 staging 数据库的可用磁盘空间不足：剩余 {free} 字节，预计至少需要 {needed} 字节": "Not enough free disk space to build the restore staging database: {free} bytes free, at least {needed} bytes needed",
+  "恢复这个归档需要约 {needed} MiB 的 staging 内存，但本机可用预算约 {budget} MiB；请释放内存、在更大的主机上恢复，或提高 --db-memory": "Restoring this archive needs about {needed} MiB of staging memory, but only about {budget} MiB is available. Free memory, restore on a larger host, or raise --db-memory",
+  "{table}.{column} 的类型是 {theirs}，本版本要求 {kind}": "{table}.{column} has type {theirs}; this version requires {kind}",
+  "{table} 的数据文件缺少列 {column}": "The data file for {table} is missing column {column}",
+  "{table} 期望 {claimed} 行，实际装入 {count} 行": "{table} expected {claimed} rows but loaded {count}",
+  "备份校验失败：{check}（{n} 行）": "Backup check failed: {check} ({n} rows)",
+  "无法移开当前数据库（{error}）；原库未被改动": "Couldn't move the current database aside ({error}); it was not changed",
+  "无法移开当前数据库（{error}），且重新打开它也失败（{cause}）": "Couldn't move the current database aside ({error}), and reopening it also failed ({cause})",
+  "发布新数据库失败（{error}）；已回滚到原数据库": "Publishing the new database failed ({error}); rolled back to the original database",
+  "发布新数据库失败（{error}），且回滚后重新打开原库失败（{cause}）": "Publishing the new database failed ({error}), and reopening the original after the rollback also failed ({cause})",
+  "恢复失败，已回滚到原数据库：{error}": "Restore failed and was rolled back to the original database: {error}",
+  "恢复失败且回滚也失败：{error}；回滚错误：{cause}": "Restore failed and so did the rollback: {error}; rollback error: {cause}",
+  "恢复后的数据库由 DuckDB {engine} 写入，本版本只验证过 {verified}": "The restored database was written by DuckDB {engine}; this version is verified only with {verified}",
+  "恢复后的数据库 schema {version} 高于本版本": "The restored database schema {version} is newer than this version supports",
+
+  // Monitor assignments
+  "探测任务 {id} 不存在": "Monitor {id} does not exist",
+  "节点 {node} 被重复分配": "Node {node} is assigned more than once",
+  "节点 {node} 不存在": "Node {node} does not exist",
+  "节点 {node} 会被分配超过 {limit} 个探测任务，agent 最多只跑这么多，多出来的会被静默丢掉": "Node {node} would be assigned more than {limit} monitors; the agent runs at most that many and would silently drop the rest",
+}
+
 export const en: Record<string, Entry> = {
   // Units, time and formatting
   "{m} 分": "{m}m",
@@ -650,4 +703,5 @@ export const en: Record<string, Entry> = {
   "流量必须是有效的非负数，且不能超出精确计数范围": "Traffic must be a valid non-negative number within the exact integer range",
   "Hub 尚未配置经过验证的 Agent 本地分发；请先用原生安装器安装当前 romi 发行版，再复制安装命令。": "This Hub has no verified Agent distribution. Install the current romi release with the native installer before copying an install command.",
   "节点列表": "Node list",
+  ...hub,
 }
