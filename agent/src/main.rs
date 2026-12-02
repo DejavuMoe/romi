@@ -260,12 +260,13 @@ fn reconnect_wait(previous: u64, lasted: Duration) -> u64 {
     }
 }
 
-/// Deadline covering all three stages of establishing a connection.
+/// Deadline covering every stage of establishing a connection: resolution,
+/// TCP, TLS and the HTTP upgrade.
 ///
-/// Only the TCP handshake has a deadline of its own; the TLS exchange and the
-/// HTTP upgrade have none, so a peer that accepts and then goes silent would
-/// leave `connect_async` pending indefinitely, and the agent running without
-/// reporting or logging.
+/// Only each TCP attempt has a deadline of its own ([`ADDRESS_DEADLINE`]); the
+/// TLS exchange and the HTTP upgrade have none, so a peer that accepts and then
+/// goes silent would leave the handshake pending indefinitely, and the agent
+/// running without reporting or logging.
 ///
 /// Deliberately generous: a healthy connect takes a quarter of a second, the
 /// slowest measured sixty. This is not a latency budget but the point past
@@ -288,6 +289,61 @@ const MAX_MESSAGE: usize = 64 * 1024;
 /// recovery at this constant rather than at tcp_retries2.
 const HUB_SILENCE: Duration = Duration::from_secs(90);
 
+/// Budget for one TCP connect to the hub.
+///
+/// Without it a single address that silently drops SYNs holds the dial for
+/// the kernel's full retry schedule (about 127s on Linux), longer than
+/// [`CONNECT_DEADLINE`], so a host with a dead IPv6 route would never reach the
+/// IPv4 address behind it. Ten seconds covers several SYN retransmits.
+const ADDRESS_DEADLINE: Duration = Duration::from_secs(10);
+
+/// `lookup_host` has no deadline of its own; glibc against a black-holed
+/// nameserver takes tens of seconds.
+const RESOLVE_DEADLINE: Duration = Duration::from_secs(30);
+
+/// Host and port to dial for a ws:// or wss:// URI, with IPv6 brackets removed
+/// so the literal resolves.
+fn hub_host_port(uri: &tokio_tungstenite::tungstenite::http::Uri) -> Result<(String, u16)> {
+    let host = uri.host().context("server URL has no host")?;
+    let host = host.strip_prefix('[').and_then(|h| h.strip_suffix(']')).unwrap_or(host);
+    let port = match (uri.port_u16(), uri.scheme_str()) {
+        (Some(port), _) => port,
+        (None, Some("wss")) => 443,
+        (None, Some("ws")) => 80,
+        (None, scheme) => bail!("unsupported scheme {scheme:?}"),
+    };
+    Ok((host.to_owned(), port))
+}
+
+/// Alternates address families, starting with whichever the resolver put
+/// first (RFC 8305 section 4), so one unusable family costs at most one
+/// [`ADDRESS_DEADLINE`] before the other is tried.
+fn interleave_families(addresses: Vec<std::net::SocketAddr>) -> Vec<std::net::SocketAddr> {
+    let Some(first_v6) = addresses.first().map(|a| a.is_ipv6()) else { return addresses };
+    let total = addresses.len();
+    let (first, second): (Vec<_>, Vec<_>) = addresses.into_iter().partition(|a| a.is_ipv6() == first_v6);
+    let (mut first, mut second) = (first.into_iter(), second.into_iter());
+    let mut out = Vec::with_capacity(total);
+    while out.len() < total {
+        out.extend(first.next());
+        out.extend(second.next());
+    }
+    out
+}
+
+/// Dials each address in turn, giving each `per_address` before moving on.
+async fn connect_tcp(addresses: Vec<std::net::SocketAddr>, per_address: Duration) -> Result<TcpStream> {
+    let mut last = anyhow!("server name resolved to no address");
+    for address in addresses {
+        match tokio::time::timeout(per_address, TcpStream::connect(address)).await {
+            Ok(Ok(stream)) => return Ok(stream),
+            Ok(Err(e)) => last = anyhow::Error::new(e).context(format!("connect {address}")),
+            Err(_) => last = anyhow!("connect {address}: no answer in {}s", per_address.as_secs_f32()),
+        }
+    }
+    Err(last)
+}
+
 /// One connection: handshake, then report until the socket closes.
 async fn session(
     url: &str,
@@ -302,11 +358,24 @@ async fn session(
         .insert("authorization", format!("Bearer {token}").parse().context("token is not header-safe")?);
     let config =
         WebSocketConfig::default().max_message_size(Some(MAX_MESSAGE)).max_frame_size(Some(MAX_MESSAGE));
-    let connect = tokio_tungstenite::connect_async_with_config(request, Some(config), false);
+    let connect = async {
+        let (host, port) = hub_host_port(request.uri())?;
+        let addresses =
+            tokio::time::timeout(RESOLVE_DEADLINE, tokio::net::lookup_host((host.as_str(), port)))
+                .await
+                .with_context(|| format!("resolving {host} took over {}s", RESOLVE_DEADLINE.as_secs()))?
+                .with_context(|| format!("resolve {host}"))?;
+        let stream = connect_tcp(interleave_families(addresses.collect()), ADDRESS_DEADLINE).await?;
+        // The scheme still selects TLS: wss:// goes through rustls with the
+        // bundled web PKI roots exactly as `connect_async` did, ws:// stays
+        // plain. Only the TCP dial moved here.
+        tokio_tungstenite::client_async_tls_with_config(request, stream, Some(config), None)
+            .await
+            .context("connect")
+    };
     let (mut ws, _) = tokio::time::timeout(CONNECT_DEADLINE, connect)
         .await
-        .with_context(|| format!("no connection after {}s", CONNECT_DEADLINE.as_secs()))?
-        .context("connect")?;
+        .with_context(|| format!("no connection after {}s", CONNECT_DEADLINE.as_secs()))??;
     eprintln!("connected");
     *connected = Some(Instant::now());
     // The clock starts at the handshake and the hello below draws from it like
@@ -527,6 +596,51 @@ mod tests {
         assert_eq!(reconnect_wait(60, Duration::from_secs(3600)), 1);
         // Connected but dropped too early to prove anything: still a retreat.
         assert_eq!(reconnect_wait(4, Duration::from_secs(29)), 8);
+    }
+
+    #[test]
+    fn address_families_alternate_from_the_resolvers_first_choice() {
+        let a = |s: &str| s.parse::<std::net::SocketAddr>().unwrap();
+        let (v6a, v6b, v6c) = (a("[2001:db8::1]:443"), a("[2001:db8::2]:443"), a("[2001:db8::3]:443"));
+        let (v4a, v4b) = (a("192.0.2.1:443"), a("192.0.2.2:443"));
+        assert_eq!(interleave_families(vec![v6a, v6b, v6c, v4a, v4b]), [v6a, v4a, v6b, v4b, v6c]);
+        assert_eq!(interleave_families(vec![v4a, v6a, v4b]), [v4a, v6a, v4b]);
+        assert_eq!(interleave_families(vec![v4a, v4b]), [v4a, v4b]);
+        assert!(interleave_families(Vec::new()).is_empty());
+    }
+
+    #[test]
+    fn hub_host_port_defaults_by_scheme_and_unbrackets_ipv6() {
+        let hp = |s: &str| hub_host_port(&s.parse().unwrap()).unwrap();
+        assert_eq!(hp("wss://hub.example.com/api/agent/ws"), ("hub.example.com".to_owned(), 443));
+        assert_eq!(hp("ws://127.0.0.1/api/agent/ws"), ("127.0.0.1".to_owned(), 80));
+        assert_eq!(hp("ws://[::1]:28080/api/agent/ws"), ("::1".to_owned(), 28080));
+    }
+
+    /// A dead first address must not use up the whole connect: several
+    /// addresses fit inside [`CONNECT_DEADLINE`].
+    #[test]
+    fn one_dead_address_leaves_room_for_the_next() {
+        assert!(ADDRESS_DEADLINE * 4 <= CONNECT_DEADLINE);
+        assert!(
+            ADDRESS_DEADLINE < Duration::from_secs(127),
+            "must stay under the kernel's SYN retry schedule"
+        );
+    }
+
+    #[tokio::test]
+    async fn connect_falls_back_past_an_address_that_never_answers() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let live = listener.local_addr().unwrap();
+        // TEST-NET-1 is never assigned: it either drops the SYN, which the
+        // per-address deadline cuts short, or fails at once for lack of a route.
+        // Both must lead on to the live address.
+        let dead: std::net::SocketAddr = "192.0.2.1:9".parse().unwrap();
+        let per_address = Duration::from_millis(300);
+        let started = std::time::Instant::now();
+        connect_tcp(vec![dead, live], per_address).await.expect("falls back to the reachable address");
+        assert!(started.elapsed() < per_address * 3, "took {:?}", started.elapsed());
+        assert!(connect_tcp(Vec::new(), per_address).await.is_err());
     }
 
     #[test]
