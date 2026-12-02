@@ -405,16 +405,42 @@ struct SwapSources {
     swap_partition_used: u64,
 }
 
-// Resolve block devices through sysfs device numbers, so aliases are not counted as ordinary swap.
-fn swap_sources(root: &Path) -> Option<SwapSources> {
+/// `zram<N>`: the kernel's name for every zram block device.
+fn is_zram_name(name: &str) -> bool {
+    name.strip_prefix("zram").is_some_and(|s| !s.is_empty() && s.bytes().all(|c| c.is_ascii_digit()))
+}
+
+/// Whether a `/proc/swaps` partition entry is backed by zram.
+///
+/// The name comes first: the systemd unit sets `PrivateDevices=yes`, so `/dev`
+/// holds no block nodes and `stat` on the swap device fails, while `/sys/block`
+/// stays visible. A device number is only consulted for names that do not look
+/// like zram (a udev alias, say), and an entry that cannot be resolved either
+/// way counts as ordinary swap instead of discarding the whole breakdown.
+fn swap_partition_is_zram(root: &Path, path: &str) -> bool {
     use std::os::unix::fs::MetadataExt;
+    let path = path.replace("\\040", " ").replace("\\011", "\t").replace("\\134", "\\");
+    let name = Path::new(&path).file_name().and_then(|n| n.to_str());
+    if name.is_some_and(|n| is_zram_name(n) && root.join("sys/block").join(n).exists()) {
+        return true;
+    }
+    let Ok(meta) = fs::metadata(root.join(path.trim_start_matches('/'))) else {
+        return false;
+    };
+    let dev = meta.rdev();
+    let sys = root.join(format!("sys/dev/block/{}:{}", rustix::fs::major(dev), rustix::fs::minor(dev)));
+    fs::read_link(sys).ok().and_then(|link| link.file_name()?.to_str().map(is_zram_name)).unwrap_or(false)
+}
+
+/// ZRAM comes from sysfs; ordinary swap is every `/proc/swaps` entry that is
+/// not a zram device. A malformed table or unreadable zram statistics yield
+/// `None` rather than a partial figure.
+fn swap_sources(root: &Path) -> Option<SwapSources> {
     let mut out = SwapSources::default();
     for device in fs::read_dir(root.join("sys/block")).ok()? {
         let device = device.ok()?;
         let name = device.file_name();
-        let name = name.to_str()?;
-        if !name.strip_prefix("zram").is_some_and(|s| !s.is_empty() && s.bytes().all(|c| c.is_ascii_digit()))
-        {
+        if !name.to_str().is_some_and(is_zram_name) {
             continue;
         }
         let path = device.path();
@@ -435,26 +461,20 @@ fn swap_sources(root: &Path) -> Option<SwapSources> {
         }
         let size = cols[2].parse::<u64>().ok()?.checked_mul(1024)?;
         let used = cols[3].parse::<u64>().ok()?.checked_mul(1024)?;
-        let is_zram = if cols[1] == "partition" {
-            let path = cols[0].replace("\\040", " ").replace("\\011", "\t").replace("\\134", "\\");
-            let dev = fs::metadata(root.join(path.trim_start_matches('/'))).ok()?.rdev();
-            let sys =
-                root.join(format!("sys/dev/block/{}:{}", rustix::fs::major(dev), rustix::fs::minor(dev)));
-            fs::read_link(sys).ok()?.file_name()?.to_str()?.starts_with("zram")
-        } else {
-            false
-        };
-        if is_zram {
+        if cols[1] == "partition" && swap_partition_is_zram(root, cols[0]) {
             continue;
         }
+        // Ordinary swap is everything in /proc/swaps except zram, so it stays
+        // the complement of ZRAM within SwapTotal whatever the type. Only
+        // `file` and `partition` have their own breakdown; any other type
+        // (LXCFS reports `virtual` inside a container) is counted as ordinary
+        // swap and left out of both.
         out.swap_disk_total = out.swap_disk_total.checked_add(size)?;
         out.swap_disk_used = out.swap_disk_used.checked_add(used)?;
-        if cols[1] == "file" {
-            out.swapfile_used = out.swapfile_used.checked_add(used)?;
-        } else if cols[1] == "partition" {
-            out.swap_partition_used = out.swap_partition_used.checked_add(used)?;
-        } else {
-            return None;
+        match cols[1] {
+            "file" => out.swapfile_used = out.swapfile_used.checked_add(used)?,
+            "partition" => out.swap_partition_used = out.swap_partition_used.checked_add(used)?,
+            _ => {}
         }
     }
     Some(out)
@@ -1218,6 +1238,49 @@ mod swap_source_tests {
         assert_eq!(used.swapfile_used, 20 * 1024);
         fs::remove_file(root.join("sys/block/zram0/mm_stat")).unwrap();
         assert!(swap_sources(&root).is_none());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    fn swap_root(tag: &str, swaps: &str) -> std::path::PathBuf {
+        let root = std::env::temp_dir().join(format!("romi-swap-{tag}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("sys/block/zram0")).unwrap();
+        fs::create_dir_all(root.join("proc")).unwrap();
+        fs::write(root.join("sys/block/zram0/disksize"), "4096").unwrap();
+        fs::write(root.join("sys/block/zram0/mm_stat"), "900 400 512 0 0").unwrap();
+        fs::write(root.join("proc/swaps"), format!("Filename Type Size Used Priority\n{swaps}")).unwrap();
+        root
+    }
+
+    /// `PrivateDevices=yes` leaves `/dev` without block nodes; the zram swap
+    /// must still be recognised by name, and an unresolvable partition must
+    /// not discard the breakdown.
+    #[test]
+    fn zram_swap_is_recognised_without_device_nodes() {
+        let root = swap_root(
+            "nodev",
+            "/dev/zram0 partition 4 3 100\n/dev/sdb2 partition 10 2 -2\n/swapfile file 20 1 -3\n",
+        );
+        assert!(!root.join("dev").exists());
+        let s = swap_sources(&root).expect("breakdown survives missing /dev nodes");
+        assert_eq!((s.zram_used, s.zram_total, s.zram_devices), (512, 4096, 1));
+        assert_eq!(s.swap_disk_total, 30 * 1024);
+        assert_eq!(s.swap_disk_used, 3 * 1024);
+        assert_eq!(s.swap_partition_used, 2 * 1024);
+        assert_eq!(s.swapfile_used, 1024);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    /// LXCFS reports a `virtual` entry; it is ordinary swap without a
+    /// file/partition breakdown rather than grounds for returning `None`.
+    #[test]
+    fn unknown_swap_type_counts_as_ordinary_swap() {
+        let root = swap_root("virtual", "none virtual 8 5 0\n");
+        let s = swap_sources(&root).expect("an unknown type keeps the breakdown");
+        assert_eq!(s.zram_devices, 1);
+        assert_eq!(s.swap_disk_total, 8 * 1024);
+        assert_eq!(s.swap_disk_used, 5 * 1024);
+        assert_eq!((s.swapfile_used, s.swap_partition_used), (0, 0));
         fs::remove_dir_all(root).unwrap();
     }
 }

@@ -64,7 +64,7 @@ HTTP 204 没有 JSON；错误保留状态码以处理 401。上传取消必须�
 
 RAM 已用量为 `MemTotal − MemAvailable`（与 free(1) 一致），缺少 MemAvailable 时用 `MemFree + Buffers + Cached` 估算；
 ZRAM 使用 sysfs `mm_stat.mem_used_total`，包含分配器开销；
-普通 Swap 排除按设备号识别出的 ZRAM，另给出 Swapfile 与分区的使用量。三条曲线不能堆叠相加。
+普通 Swap 是 `/proc/swaps` 中除 ZRAM 外的全部条目（ZRAM 先按 `zramN` 设备名与 `/sys/block` 识别，再按设备号），另给出 Swapfile 与分区的使用量；其他类型（如 LXCFS 的 `virtual`）只计入普通 Swap。三条曲线不能堆叠相加。
 未启用是零容量/零设备、已启用但未使用是真实零、读取失败或旧 Agent 缺字段是 null；后两者不能混淆。
 依据：[Linux ZRAM](https://www.kernel.org/doc/html/latest/admin-guide/blockdev/zram.html)。
 
