@@ -1449,19 +1449,14 @@ pub async fn db_backup(_: Admin, State(app): State<Shared>) -> Response {
     // Off the runtime: this reads every table inside one reader transaction and
     // only holds the read side of the replacement gate, so the archive is one
     // consistent snapshot without blocking normal writes.
-    let copied = {
-        let (app, path) = (app.clone(), path.clone());
-        tokio::task::spawn_blocking(move || app.db.backup_into(&path)).await
-    };
-    if let Err(e) = copied.map_err(|e| anyhow::anyhow!(e)).and_then(|r| r) {
-        let _ = std::fs::remove_file(&path);
-        return fail(e);
-    }
-    let opened = tokio::fs::File::open(&path).await;
-    let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
-    let _ = std::fs::remove_file(&path);
-    match opened {
-        Ok(file) => (
+    //
+    // The archive is opened and its name removed in the same blocking task. The
+    // task runs to completion even when the client gives up and this handler is
+    // dropped, so a cancelled download cannot leave a full credential snapshot
+    // on disk; the open handle keeps the unlinked file readable for the stream.
+    let opened = tokio::task::spawn_blocking(move || export_backup(&app.db, &path)).await;
+    match opened.map_err(|e| anyhow::anyhow!(e)).and_then(|r| r) {
+        Ok((file, size)) => (
             [
                 (header::CONTENT_TYPE, "application/octet-stream".to_owned()),
                 (header::CONTENT_LENGTH, size.to_string()),
@@ -1472,11 +1467,23 @@ pub async fn db_backup(_: Admin, State(app): State<Shared>) -> Response {
                     format!("attachment; filename=\"romi-{}.tar.gz\"", Local::now().format("%Y%m%d-%H%M%S")),
                 ),
             ],
-            axum::body::Body::from_stream(tokio_util::io::ReaderStream::new(file)),
+            axum::body::Body::from_stream(tokio_util::io::ReaderStream::new(tokio::fs::File::from_std(file))),
         )
             .into_response(),
         Err(e) => fail(e),
     }
+}
+
+/// Writes the archive to `path`, opens it and removes the name before returning
+/// the open handle and its size, whatever the outcome. Blocking.
+fn export_backup(db: &crate::db::Db, path: &str) -> anyhow::Result<(std::fs::File, u64)> {
+    let archive = db.backup_into(path).and_then(|_| {
+        let file = std::fs::File::open(path)?;
+        let size = file.metadata()?.len();
+        Ok((file, size))
+    });
+    let _ = std::fs::remove_file(path);
+    archive
 }
 
 /// Replaces the live database with an uploaded backup, one chunk per request.
@@ -2882,6 +2889,31 @@ mod tests {
         );
         assert_eq!(operator.await.status(), StatusCode::OK, "the operator keeps their own slots");
         drop(held);
+    }
+
+    /// The download streams from a handle whose name is already gone, so neither
+    /// a finished nor an abandoned download leaves the snapshot on disk.
+    #[test]
+    fn a_backup_export_is_unlinked_before_it_is_streamed() {
+        use std::io::Read;
+        let path = std::env::temp_dir()
+            .join(format!("romi-api-export-{}.tar.gz", random_token()))
+            .to_string_lossy()
+            .into_owned();
+        let db = Db::open(":memory:").unwrap();
+        let (mut file, size) = export_backup(&db, &path).unwrap();
+        assert!(!std::path::Path::new(&path).exists(), "the snapshot has no name on disk");
+        let mut bytes = Vec::new();
+        file.read_to_end(&mut bytes).unwrap();
+        assert!(size > 0);
+        assert_eq!(bytes.len() as u64, size, "the open handle still reads the whole archive");
+
+        // A failed export removes whatever it had written as well.
+        std::fs::create_dir_all(format!("{path}/occupied")).unwrap();
+        assert!(export_backup(&db, &path).is_err());
+        let left = std::path::Path::new(&format!("{path}.partial")).exists();
+        let _ = std::fs::remove_dir_all(&path);
+        assert!(!left, "no partial archive is left beside it");
     }
 
     /// A caller that disconnects mid-scan drops the handler, not the blocking

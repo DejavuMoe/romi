@@ -206,6 +206,11 @@ pub(super) fn write_archive(conn: &Connection, dest: &str) -> Result<BackupRepor
     let work = scratch_dir(dest, "backup")?;
     let outcome = write_archive_inner(conn, dest, &work);
     let _ = std::fs::remove_dir_all(&work);
+    // A failed tar or rename would otherwise leave the half-written archive --
+    // already holding the credential tables -- beside the database.
+    if outcome.is_err() {
+        let _ = std::fs::remove_file(format!("{dest}.partial"));
+    }
     outcome
 }
 
