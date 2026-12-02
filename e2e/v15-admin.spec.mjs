@@ -107,6 +107,11 @@ test('the palette jumps to a node, and its inspector has stable tabs and English
       await inspector.getByRole('tab', { name, exact: true }).click()
       await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect?.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))))
       expect(await inspector.boundingBox()).toEqual(opened)
+      // Only the shown panel exists, so only its tab may point at one.
+      const dangling = await inspector.getByRole('tab').evaluateAll(tabs => tabs
+        .map(tab => tab.getAttribute('aria-controls')).filter(id => id && !document.getElementById(id)))
+      expect(dangling).toEqual([])
+      await expect(inspector.getByRole('tab', { name, exact: true })).toHaveAttribute('aria-controls', /^inspect-panel-/)
     }
     await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'English', exact: true }).click()
