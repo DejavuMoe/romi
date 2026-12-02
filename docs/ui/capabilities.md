@@ -13,11 +13,11 @@
 | login | `/admin/` 未登录态 | 账号密码（唯一登录方式）、错误提示、密码显示开关、语言与主题 | `admin/src/components/Login.tsx`、`auth.rs` |
 | nodes | `/admin/nodes` | 关注节点、名称/IP/标识搜索、状态筛选、资源/网络管理列表、双栈 IP 复制、Agent 版本、优先级；四页签检查器、新建/编辑/删除、带宽/协议、安装、轮换、流量修正与账单；三步添加等待首次上报 | `sections/nodes.tsx`、`sections/node-forms.tsx` |
 | registration | 后台弹窗 | 开启/关闭注册窗口、复制短期命令、倒计时、窗口开启后新增节点列表 | `useRegisterWindow`、`RegisterDialog` |
-| probes | `/admin/ping` | 新增/编辑/删除 host:port、间隔、节点指派 | `sections/probes.tsx`；`api::save_ping_task` |
-| notifications | `/admin/notify` | Telegram/Webhook、模板预览、按渠道测试、未保存禁用测试、阈值、节点离线开关 | `sections/notify.tsx`；`notify.rs` |
-| data | `/admin/data` | 数据统计、下载备份、上传恢复、取消、维护确认与周期配置 | `sections/data.tsx`；`api::db_*` |
-| security | `/admin/security` | 修改账号/密码（需当前密码；改名也须同时设置至少 12 位的新密码）、会话撤销；会话列表读取失败在卡片内提示并可重试 | `sections/security.tsx`；`auth.rs` |
-| settings | `/admin/settings` | 站点名、分钟保留期、公开页及默认视图、连续在线阈值、本地 GeoLite Country 更新 | `sections/settings.tsx`；`api::save_settings`、`geo.rs` |
+| probes | `/admin/ping` | 新增/编辑/删除 host:port、间隔、节点指派；节点可筛选，可全选、仅选在线或清空 | `sections/probes.tsx`；`api::save_ping_task` |
+| notifications | `/admin/notify` | Telegram/Webhook、凭据不回显、模板在光标处插入占位符与预览、Webhook 请求体 JSON 校验、按渠道测试且各渠道操作独立忙态、未保存禁用测试、提醒规则、节点离线开关 | `sections/notify.tsx`；`notify.rs` |
+| data | `/admin/data` | 数据统计、下载备份、上传恢复（须先勾选已保留当前备份，校验阶段不可取消）、取消、维护确认与周期配置；刷新失败时保留已显示的数据并提供重试 | `sections/data.tsx`；`api::db_*` |
+| security | `/admin/security` | 修改账号/密码（需当前密码；改名也须同时设置至少 12 位的新密码）、会话删除（先确认）；会话列表读取失败在卡片内提示并可重试 | `sections/security.tsx`；`auth.rs` |
+| settings | `/admin/settings` | 站点名、分钟保留期、公开页及默认视图、连续在线阈值、本地 GeoLite Country 更新；字段就地校验，有未保存修改时显示保存条，可保存或放弃 | `sections/settings.tsx`；`api::save_settings`、`geo.rs` |
 
 ## 领域对象与权限
 
@@ -32,13 +32,13 @@
 
 | 流程 | Loading / Ready / Empty | Error / Retry | Disabled / Permission / Offline | Progress / Cancel |
 | --- | --- | --- | --- | --- |
-| 节点/公开页 | 首次加载、节点列表、无节点、无匹配结果 | 请求错误与重试；轮询回退 | 在线/重连中/离线/未连接；实时连接断开时显示提示条，卡片视图同时淡化；匿名不可见节点不可直链读取；状态页未公开时显示登录提示 | WS 关闭后重连 |
+| 节点/公开页 | 首次加载、节点列表、无节点、无匹配结果 | 请求错误与重试；轮询回退 | 在线/重连中/离线/未连接；WebSocket 断开或节点请求失败时显示提示条，卡片视图同时淡化；匿名不可见节点不可直链读取；状态页未公开时显示登录提示 | WS 关闭后重连 |
 | 节点详情 | 骨架、历史图、无历史 | 首次失败重试；刷新失败保留旧图 | 节点不存在或未公开 | 切页停止轮询 |
 | 登录/会话 | 登录中、已登录 | 密码/网络错误 | 会话撤销退出 | 提交按钮忙态 |
 | 节点创建/安装 | 创建、一次性令牌、安装命令 | 保存/复制错误 | 非 HTTPS 域名或分发缺失时禁止 provisioning | 弹窗取消；令牌轮换确认 |
 | 探测 | 加载、任务、无任务 | 失败不可伪装成空表；重试 | 管理员权限；节点可选 | 保存忙态、删除确认 |
 | 通知/设置/安全 | 加载与已配置值 | 加载重试、保存/测试错误 | 秘密脱敏；有未保存修改时禁用测试；修改账号/密码须填写当前密码，错误就地提示 | 保存/发送中 |
-| 数据 | 统计、无明细 | 备份/恢复/维护失败 | 管理员权限；归档和分片有大小限制 | 分片进度、AbortController 取消、恢复确认 |
+| 数据 | 统计、无明细 | 备份/恢复/维护失败；刷新失败保留已显示数据并重试 | 管理员权限；归档和分片有大小限制；未勾选已保留备份时不能恢复 | 分片进度、AbortController 取消（校验阶段禁用）、恢复确认 |
 
 ## 接口映射
 
@@ -58,11 +58,11 @@
 
 ## 交互、可访问性与限制
 
-当前使用 React、原生表单控件、Radix 弹窗/下拉/提示、SVG 历史图，以及 canvas 地球与昼夜图；有可见焦点、明暗主题、减少动画样式。
-节点详情的历史页签按 ARIA tabs 实现：整组只占一个 Tab 停留点，方向键与 Home/End 切换并环绕、焦点跟随，页签与面板通过 `aria-controls`/`aria-labelledby` 互指。
+当前使用 React、原生表单控件（下拉为原生 `select`）、Radix Dialog（弹窗、检查器与搜索面板）、CSS 实现的图标按钮提示、SVG 历史图，以及 canvas 地球与昼夜图；有可见焦点、明暗主题、减少动画样式。
+节点详情的历史页签按 ARIA tabs 实现：整组只占一个 Tab 停留点，方向键与 Home/End 切换并环绕、焦点跟随；页签的 `aria-controls` 只指向页面中存在的面板，面板以 `aria-labelledby` 指回所选页签。
 公开卡片的链接只含节点名，点击卡片任意处都进入详情；状态、资源与账单数字作为卡片自身文字朗读，不被 `aria-label` 覆盖。
 状态块是可按下的按钮，卡片/列表是单选组；搜索面板用方向键选择、Enter 打开、Esc 关闭。
 公开页的列表/卡片选择在详情往返时保留；节点顺序规则见[领域规则](../domain.md)。
 浏览器回归的范围与未覆盖项见[验收状态](../readiness.md)。
 
-文案依据现有中文领域术语与实际接口；英文文本见 `shared/locale-en.ts`。状态页、节点详情、后台登录、导航和节点管理使用中英文词条。监测、通知、数据、安全和站点设置的页面主体仍以中文为主，共享状态名和时长随所选语言切换，英文环境下可能混排。
+文案依据现有中文领域术语与实际接口；英文文本见 `shared/locale-en.ts`。状态页、节点详情和整个管理后台（登录、导航、节点管理，以及监测、通知、数据、安全和站点设置）的界面文字都经 `T()` 取词条，随所选语言显示中文或英文。
