@@ -163,6 +163,76 @@ impl App {
     }
 }
 
+/// Every route the hub serves.
+fn router(app: Shared) -> Router {
+    Router::new()
+        // Agents.
+        .route("/api/agent/ws", get(agent_ws::handler))
+        .route("/api/agent/register", post(api::agent_register))
+        .route("/api/agent/distribution", get(api::agent_distribution))
+        .route("/install.sh", get(api::agent_install_script))
+        .route("/agent/v{version}/{arch}", get(api::agent_binary))
+        .route("/agent/{arch}", get(api::agent_binary_alias))
+        .route("/healthz", get(api::healthz))
+        // Read paths; the public page reaches these unauthenticated.
+        .route("/api/me", get(api::me))
+        .route("/api/nodes", get(api::nodes))
+        .route("/api/nodes/{id}/metrics", get(api::metrics))
+        .route("/api/ws", get(api::live_ws))
+        // Sign-in.
+        .route("/api/auth/login", post(auth::login))
+        .route("/api/auth/logout", post(auth::logout))
+        // Panel.
+        .route("/api/nodes", post(api::create_node))
+        .route("/api/register-window", post(api::open_register).delete(api::close_register))
+        .route("/api/nodes/order", put(api::reorder_nodes))
+        .route("/api/nodes/{id}", put(api::update_node).delete(api::delete_node))
+        .route("/api/nodes/{id}/token", post(api::reset_token))
+        .route("/api/nodes/{id}/traffic", put(api::patch_traffic))
+        .route("/api/ping-tasks", get(api::ping_tasks).post(api::save_ping_task))
+        .route("/api/ping-tasks/{id}", delete(api::delete_ping_task))
+        .route("/api/sessions", get(api::sessions))
+        .route("/api/sessions/{id}", delete(api::delete_session))
+        .route("/api/settings", get(api::settings).put(api::save_settings))
+        .route("/api/geolite", get(geo::status).post(geo::update).delete(geo::cancel))
+        .route("/api/notify/test", post(notify::test))
+        .route("/api/db", get(api::db_stats))
+        .route("/api/db/backup", get(api::db_backup))
+        .route("/api/db/maintenance", post(api::db_maintenance))
+        .fallback(frontend::serve)
+        // A report is a few hundred bytes; anything larger is not a report.
+        .layer(tower_http::limit::RequestBodyLimitLayer::new(64 * 1024))
+        // The chunked restore upload, merged after that layer rather than beneath
+        // it. They raise the ceiling on a single request -- one 4 MiB piece --
+        // not on the file behind it: a 256 MiB backup arrives as 64 such
+        // requests, so no reverse proxy needs to know the database size. The
+        // whole-file ceilings live on `total` and are checked before the first
+        // byte is sent.
+        .merge(
+            Router::new()
+                .route("/api/db/restore", post(api::db_restore))
+                .layer(tower_http::limit::RequestBodyLimitLayer::new(api::MAX_CHUNK))
+                .with_state(app.clone()),
+        )
+        // After the merge, so the restore route is covered as well.
+        .layer(axum::middleware::from_fn_with_state(app.clone(), api::reject_cross_origin_writes))
+        // Excludes the agent binary and database backups: both are already
+        // compressed and both are megabytes, so deflating them would consume the
+        // cores argon2 and the DuckDB writer share for no gain.
+        .layer(
+            tower_http::compression::CompressionLayer::new().compress_when(
+                tower_http::compression::predicate::DefaultPredicate::new()
+                    .and(tower_http::compression::predicate::NotForContentType::const_new(
+                        "application/octet-stream",
+                    ))
+                    .and(|status: StatusCode, _: Version, _: &HeaderMap, _: &Extensions| {
+                        status != StatusCode::SWITCHING_PROTOCOLS
+                    }),
+            ),
+        )
+        .with_state(app)
+}
+
 /// The scheme the browser used, as reported by a reverse proxy. Chained proxies
 /// append to the header, so the browser's own hop is the first value.
 fn forwarded_proto(headers: &HeaderMap) -> Option<&str> {
@@ -407,70 +477,7 @@ async fn main() -> Result<()> {
     tokio::spawn(notify::deliver(app.clone(), inbox));
     tokio::spawn(notify::watch(app.clone()));
 
-    let router = Router::new()
-        // Agents.
-        .route("/api/agent/ws", get(agent_ws::handler))
-        .route("/api/agent/register", post(api::agent_register))
-        .route("/api/agent/distribution", get(api::agent_distribution))
-        .route("/install.sh", get(api::agent_install_script))
-        .route("/agent/v{version}/{arch}", get(api::agent_binary))
-        .route("/agent/{arch}", get(api::agent_binary_alias))
-        .route("/healthz", get(api::healthz))
-        // Read paths; the public page reaches these unauthenticated.
-        .route("/api/me", get(api::me))
-        .route("/api/nodes", get(api::nodes))
-        .route("/api/nodes/{id}/metrics", get(api::metrics))
-        .route("/api/ws", get(api::live_ws))
-        // Sign-in.
-        .route("/api/auth/login", post(auth::login))
-        .route("/api/auth/logout", post(auth::logout))
-        // Panel.
-        .route("/api/nodes", post(api::create_node))
-        .route("/api/register-window", post(api::open_register).delete(api::close_register))
-        .route("/api/nodes/order", put(api::reorder_nodes))
-        .route("/api/nodes/{id}", put(api::update_node).delete(api::delete_node))
-        .route("/api/nodes/{id}/token", post(api::reset_token))
-        .route("/api/nodes/{id}/traffic", put(api::patch_traffic))
-        .route("/api/ping-tasks", get(api::ping_tasks).post(api::save_ping_task))
-        .route("/api/ping-tasks/{id}", delete(api::delete_ping_task))
-        .route("/api/sessions", get(api::sessions))
-        .route("/api/sessions/{id}", delete(api::delete_session))
-        .route("/api/settings", get(api::settings).put(api::save_settings))
-        .route("/api/geolite", get(geo::status).post(geo::update).delete(geo::cancel))
-        .route("/api/notify/test", post(notify::test))
-        .route("/api/db", get(api::db_stats))
-        .route("/api/db/backup", get(api::db_backup))
-        .route("/api/db/maintenance", post(api::db_maintenance))
-        .fallback(frontend::serve)
-        // A report is a few hundred bytes; anything larger is not a report.
-        .layer(tower_http::limit::RequestBodyLimitLayer::new(64 * 1024))
-        // The chunked restore upload, merged after that layer rather than beneath
-        // it. They raise the ceiling on a single request -- one 4 MiB piece --
-        // not on the file behind it: a 256 MiB backup arrives as 64 such
-        // requests, so no reverse proxy needs to know the database size. The
-        // whole-file ceilings live on `total` and are checked before the first
-        // byte is sent.
-        .merge(
-            Router::new()
-                .route("/api/db/restore", post(api::db_restore))
-                .layer(tower_http::limit::RequestBodyLimitLayer::new(api::MAX_CHUNK))
-                .with_state(app.clone()),
-        )
-        // Excludes the agent binary and database backups: both are already
-        // compressed and both are megabytes, so deflating them would consume the
-        // cores argon2 and the DuckDB writer share for no gain.
-        .layer(
-            tower_http::compression::CompressionLayer::new().compress_when(
-                tower_http::compression::predicate::DefaultPredicate::new()
-                    .and(tower_http::compression::predicate::NotForContentType::const_new(
-                        "application/octet-stream",
-                    ))
-                    .and(|status: StatusCode, _: Version, _: &HeaderMap, _: &Extensions| {
-                        status != StatusCode::SWITCHING_PROTOCOLS
-                    }),
-            ),
-        )
-        .with_state(app.clone());
+    let router = router(app.clone());
 
     let listener = tokio::net::TcpListener::bind(args.listen).await?;
     info!("listening on {} ({url})", listener.local_addr()?);
@@ -801,6 +808,129 @@ mod tests {
         assert_eq!(spa("/").await.status(), StatusCode::OK);
         // A path merely beginning with "api" is not an API path.
         assert_eq!(spa("/apiary").await.status(), StatusCode::OK);
+    }
+
+    /// A request through every route and layer the hub serves.
+    async fn send(router: &Router, request: axum::http::Request<axum::body::Body>) -> Response {
+        use tower::ServiceExt;
+        router.clone().oneshot(request).await.unwrap()
+    }
+
+    /// A session cookie for `app`, as the browser would return it.
+    fn signed_in(app: &App) -> String {
+        let token = auth::random_token();
+        app.db.create_session(&auth::sha256(&token), chrono::Utc::now().timestamp() + 3600).unwrap();
+        format!("{}={token}", auth::COOKIE)
+    }
+
+    /// A panel request as the trusted proxy forwards it, from `origin` if any.
+    fn panel(method: &str, uri: &str, cookie: &str, origin: Option<&str>) -> axum::http::request::Builder {
+        let request = axum::http::Request::builder()
+            .method(method)
+            .uri(uri)
+            .header("host", "monitor.example.com")
+            .header("x-forwarded-proto", "https")
+            .header("cookie", cookie);
+        match origin {
+            Some(origin) => request.header("origin", origin),
+            None => request,
+        }
+    }
+
+    /// The session cookie is sent on same-site requests from pages the operator
+    /// does not control, so a write is refused when the browser says it came
+    /// from another origin, before the handler runs.
+    #[tokio::test]
+    async fn a_cookie_authenticated_write_from_another_origin_is_refused() {
+        let app = Arc::new(app(""));
+        let cookie = signed_in(&app);
+        let router = router(app.clone());
+        let rename = |origin: Option<&str>| {
+            panel("PUT", "/api/settings", &cookie, origin)
+                .header("content-type", "application/json")
+                .body(axum::body::Body::from(r#"{"site_name":"changed"}"#))
+                .unwrap()
+        };
+
+        for origin in ["https://evil.example.com", "http://monitor.example.com", "null"] {
+            assert_eq!(send(&router, rename(Some(origin))).await.status(), StatusCode::FORBIDDEN, "{origin}");
+        }
+        assert_eq!(app.db.get("site_name"), None, "nothing was written");
+        // Sign-in and sign-out are writes too: a forced sign-in would put the
+        // operator in an account of the attacker's choosing.
+        let login = panel("POST", "/api/auth/login", "", Some("https://evil.example.com"))
+            .header("content-type", "application/json")
+            .body(axum::body::Body::from(r#"{"username":"admin","password":"x"}"#))
+            .unwrap();
+        assert_eq!(send(&router, login).await.status(), StatusCode::FORBIDDEN);
+        let logout = panel("POST", "/api/auth/logout", &cookie, Some("https://evil.example.com"))
+            .body(axum::body::Body::empty())
+            .unwrap();
+        assert_eq!(send(&router, logout).await.status(), StatusCode::FORBIDDEN);
+        assert!(auth::authed(
+            &app,
+            &HeaderMap::from_iter([(axum::http::header::COOKIE, cookie.parse().unwrap())])
+        ));
+
+        // Reads are not refused; a cross-origin page cannot read the answer.
+        let read = panel("GET", "/api/settings", &cookie, Some("https://evil.example.com"))
+            .body(axum::body::Body::empty())
+            .unwrap();
+        assert_eq!(send(&router, read).await.status(), StatusCode::OK);
+
+        // The panel's own origin, and a request with no Origin at all, go through.
+        assert_eq!(send(&router, rename(Some("https://monitor.example.com"))).await.status(), StatusCode::OK);
+        assert_eq!(app.db.get("site_name").as_deref(), Some("changed"));
+        app.db.set("site_name", "again").unwrap();
+        assert_eq!(send(&router, rename(None)).await.status(), StatusCode::OK);
+        assert_eq!(app.db.get("site_name").as_deref(), Some("changed"));
+    }
+
+    /// The restore route is merged beneath its own body limit; the origin check
+    /// must still cover it, and a refused upload must leave the database alone.
+    #[tokio::test]
+    async fn a_cross_origin_restore_is_refused_and_changes_nothing() {
+        let dir = std::env::temp_dir().join(format!("romi-csrf-restore-{}", &auth::random_token()[..16]));
+        std::fs::create_dir_all(&dir).unwrap();
+        let live = dir.join("live.db").to_string_lossy().into_owned();
+        let app = Arc::new(App::new(
+            Db::open(&live).unwrap(),
+            String::new(),
+            PathBuf::from("themes"),
+            tokio::sync::mpsc::channel(1).0,
+        ));
+        let cookie = signed_in(&app);
+        let router = router(app.clone());
+
+        // A backup without the node added afterwards: restoring it removes that node.
+        let copy = format!("{live}.copy");
+        app.db.backup_into(&copy).unwrap();
+        let bytes = std::fs::read(&copy).unwrap();
+        std::fs::remove_file(&copy).unwrap();
+        let node: db::Node = serde_json::from_value(serde_json::json!({"name": "added later"})).unwrap();
+        app.db.create_node(&node, "token").unwrap();
+
+        let restore = |origin: Option<&str>, kind: &str| {
+            panel("POST", &format!("/api/db/restore?offset=0&total={}", bytes.len()), &cookie, origin)
+                .header("content-type", kind)
+                .body(axum::body::Body::from(bytes.clone()))
+                .unwrap()
+        };
+        let refused =
+            send(&router, restore(Some("https://evil.example.com"), "application/octet-stream")).await;
+        assert_eq!(refused.status(), StatusCode::FORBIDDEN);
+        // A form cannot send this type, so a cross-site form post that reached
+        // the hub without an Origin is refused as well.
+        let form = send(&router, restore(None, "application/x-www-form-urlencoded")).await;
+        assert_eq!(form.status(), StatusCode::UNSUPPORTED_MEDIA_TYPE);
+        assert_eq!(app.db.nodes().unwrap().len(), 1, "the database is unchanged");
+        assert!(!std::path::Path::new(&format!("{live}.upload")).exists(), "and nothing was received");
+
+        let done =
+            send(&router, restore(Some("https://monitor.example.com"), "application/octet-stream")).await;
+        assert_eq!(done.status(), StatusCode::OK);
+        assert!(app.db.nodes().unwrap().is_empty(), "the panel's own restore goes through");
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     /// A build writes hashed filenames under `assets/`, so a miss there means a
