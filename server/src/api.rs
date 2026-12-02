@@ -1763,7 +1763,8 @@ pub async fn save_settings(
     let mut reissued = String::new();
     for (key, value) in entries {
         if key == "maintenance_days" {
-            if let Err(e) = app.db.set("maintenance_last", &Utc::now().timestamp().to_string()) {
+            let now = Utc::now().timestamp().to_string();
+            if let Err(e) = storage(&app, move |db| db.set("maintenance_last", &now)).await {
                 return fail(e);
             }
         }
@@ -1780,7 +1781,16 @@ pub async fn save_settings(
                 db.drop_all_sessions()
             })
             .await;
-            match changed.and_then(|()| issue_session(&app, &headers)) {
+            let issued = match changed {
+                Ok(()) => {
+                    let (issue_app, issue_headers) = (app.clone(), headers.clone());
+                    tokio::task::spawn_blocking(move || issue_session(&issue_app, &issue_headers))
+                        .await
+                        .unwrap_or_else(|e| Err(anyhow::anyhow!("数据库任务失败：{e}")))
+                }
+                Err(e) => Err(e),
+            };
+            match issued {
                 Ok(cookie) => {
                     // The operator has chosen a password; the one-time
                     // bootstrap file has served its purpose and must not

@@ -271,14 +271,29 @@ fn activate(app: &App, node_id: i64, token: &str, session: u64, tx: mpsc::Sender
     Ok(())
 }
 
+/// [`activate`] on the blocking pool. Activation waits for the previous
+/// session's in-flight report, and that report may itself be waiting on the
+/// writer behind a compaction or restore for minutes; on a runtime worker the
+/// wait would stall every other connection scheduled there.
+async fn activate_off_runtime(
+    app: Shared,
+    node_id: i64,
+    token: String,
+    session: u64,
+    tx: mpsc::Sender<String>,
+) -> Result<()> {
+    tokio::task::spawn_blocking(move || activate(&app, node_id, &token, session, tx))
+        .await
+        .unwrap_or_else(|e| Err(anyhow::anyhow!("activation worker failed: {e}")))
+}
+
 async fn serve(app: Shared, node_id: i64, token: String, ip: String, mut socket: WebSocket) -> Result<()> {
     let (tx, mut rx) = mpsc::channel::<String>(16);
     let session = SESSION.fetch_add(1, Ordering::Relaxed);
     // Online from the handshake rather than the first report: a panel reporting
     // otherwise for a whole interval would describe the hub's bookkeeping rather
     // than the machine.
-    activate(&app, node_id, &token, session, tx)?;
-    drop(token);
+    activate_off_runtime(app.clone(), node_id, token, session, tx).await?;
     info!("node {node_id} connected from {ip}");
 
     // Send the probe list before the first report arrives.
@@ -287,6 +302,20 @@ async fn serve(app: Shared, node_id: i64, token: String, ip: String, mut socket:
     let mut heartbeat = tokio::time::interval(HEARTBEAT);
     heartbeat.tick().await; // The first tick completes immediately.
     let mut last_frame = Instant::now();
+
+    // The frame being handled, if any. A report is a database write, and it is
+    // dispatched to the blocking pool rather than run here or under
+    // `block_in_place`. `block_in_place` hands the worker's core to another task
+    // but keeps the *thread*: a few hundred reports a second across a few dozen
+    // agents left no core free to answer the panel or the public page at all. A
+    // blocking-pool thread does not belong to the scheduler, so waiting on the
+    // writer costs the runtime nothing.
+    //
+    // It is held here rather than awaited inside the receive branch: the writer
+    // can be busy for minutes behind a compaction or restore, and the heartbeat
+    // and outbound probe pushes must keep flowing meanwhile. The socket is not
+    // read until the frame finishes, which keeps one session's reports in order.
+    let mut pending: Option<tokio::task::JoinHandle<Result<bool>>> = None;
 
     let outcome = loop {
         tokio::select! {
@@ -298,43 +327,47 @@ async fn serve(app: Shared, node_id: i64, token: String, ip: String, mut socket:
             // leave this receive pending until the kernel abandons the TCP session
             // hours later, with the node reading online and its metrics frozen. A
             // ping every HEARTBEAT proves the path in both directions; any frame
-            // in return, the pong included, counts as a sign of life.
+            // in return, the pong included, counts as a sign of life. Frames are
+            // not read while one is being handled, so that time is not counted
+            // as the agent's silence.
             _ = heartbeat.tick() => {
                 let quiet = last_frame.elapsed();
-                if quiet > SILENCE {
+                if pending.is_none() && quiet > SILENCE {
                     break Err(anyhow::anyhow!("silent for {}s", quiet.as_secs()));
                 }
                 socket.send(Message::Ping(Vec::new().into())).await?;
             }
-            inbound = socket.recv() => {
+            finished = async {
+                match pending.as_mut() {
+                    Some(handle) => handle.await,
+                    None => std::future::pending().await,
+                }
+            }, if pending.is_some() => {
+                pending = None;
+                // Waiting on the hub is not the agent going quiet.
+                last_frame = Instant::now();
+                match finished.unwrap_or_else(|e| Err(anyhow::anyhow!("report worker failed: {e}"))) {
+                    // Off the runtime, like the frame handling: the lookup reads
+                    // the country database and then waits on the writer queue.
+                    Ok(true) => {
+                        let (geo_app, geo_ip) = (app.clone(), ip.clone());
+                        pending = Some(tokio::task::spawn_blocking(move || {
+                            locate(geo_app, node_id, geo_ip);
+                            Ok(false)
+                        }));
+                    }
+                    Ok(false) => {}
+                    Err(e) => warn!("node {node_id} sent an unusable message: {e:#}"),
+                }
+            }
+            inbound = socket.recv(), if pending.is_none() => {
                 last_frame = Instant::now();
                 match inbound {
-                // A report is a database write, and it is dispatched to the
-                // blocking pool rather than run here or under `block_in_place`.
-                // `block_in_place` hands the worker's core to another task but
-                // keeps the *thread*: a few hundred reports a second across a few
-                // dozen agents left no core free to answer the panel or the public
-                // page at all. A blocking-pool thread does not belong to the
-                // scheduler, so waiting on the writer costs the runtime nothing.
                 Some(Ok(Message::Text(text))) => {
                     let (task_app, task_ip) = (app.clone(), ip.clone());
-                    let outcome = tokio::task::spawn_blocking(move || {
+                    pending = Some(tokio::task::spawn_blocking(move || {
                         dispatch(&task_app, node_id, session, &task_ip, &text)
-                    })
-                    .await
-                    .unwrap_or_else(|e| Err(anyhow::anyhow!("report worker failed: {e}")));
-                    match outcome {
-                        // Off the runtime, like the frame handling above: the
-                        // lookup reads the country database and then waits on
-                        // the writer queue.
-                        Ok(true) => {
-                            let (geo_app, geo_ip) = (app.clone(), ip.clone());
-                            let _ = tokio::task::spawn_blocking(move || locate(geo_app, node_id, geo_ip))
-                                .await;
-                        }
-                        Ok(false) => {}
-                        Err(e) => warn!("node {node_id} sent an unusable message: {e:#}"),
-                    }
+                    }));
                 }
                 Some(Ok(Message::Close(_))) | None => break Ok(()),
                 Some(Ok(_)) => {}
@@ -1202,6 +1235,50 @@ mod tests {
         activate(&app, id, "replacement-token", 2, tx).unwrap();
         assert!(super::dispatch(&app, id, 1, "ip", &report_json("stale", 100, 1)).is_err());
         super::dispatch(&app, id, 2, "ip", &report_json("fresh", 200, 2)).unwrap();
+    }
+
+    /// A reconnect waits for the old session's in-flight report, which may itself
+    /// be stuck behind the writer for the length of a compaction. That wait must
+    /// happen off the runtime: with one worker, an inline activation would leave
+    /// no thread to run anything else until the writer came back.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+    async fn a_reconnect_behind_a_stalled_report_leaves_the_runtime_free() {
+        let app = std::sync::Arc::new(app());
+        let (id, _rx) = connect(&app);
+        let old = agent(&app, id);
+
+        // The old session's report, parked on the writer with its state locked.
+        let (locked, is_locked) = std::sync::mpsc::channel::<()>();
+        let (release, released) = std::sync::mpsc::channel::<()>();
+        let stalled = old.clone();
+        let report = std::thread::spawn(move || {
+            let _state = stalled.lock_state();
+            locked.send(()).unwrap();
+            let _ = released.recv();
+        });
+        is_locked.recv().unwrap();
+
+        let (tx, _new_rx) = mpsc::channel(2);
+        let reconnect = tokio::spawn(activate_off_runtime(app.clone(), id, "tok".into(), 2, tx));
+        wait_until(|| old.is_retired(), "the reconnect to reach the old session");
+
+        let (done, finished) = std::sync::mpsc::channel::<()>();
+        tokio::spawn(async move {
+            tokio::task::yield_now().await;
+            let _ = done.send(());
+        });
+        // Measured on this thread, which is not the runtime's worker, so a stuck
+        // worker fails the assertion instead of hanging the test. The report is
+        // released before asserting for the same reason.
+        let other_task_ran = finished.recv_timeout(Duration::from_secs(1)).is_ok();
+        let still_waiting = !reconnect.is_finished();
+        release.send(()).unwrap();
+        report.join().unwrap();
+        assert!(other_task_ran, "another task runs while the reconnect waits");
+        assert!(still_waiting, "the reconnect waited for the in-flight report");
+
+        reconnect.await.unwrap().unwrap();
+        assert_eq!(agent(&app, id).session, 2, "the replacement session is installed");
     }
 
     /// Restore retires every session before the file switch, so an old report
