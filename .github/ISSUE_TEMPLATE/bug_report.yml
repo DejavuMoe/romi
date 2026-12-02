@@ -12,7 +12,7 @@ body:
     attributes:
       label: 版本
       description: "`romi-hub --version`，涉及 Agent 时同时给出 `romi-agent --version`"
-      placeholder: romi-hub 0.1.0
+      placeholder: romi-hub x.y.z
     validations:
       required: true
   - type: dropdown
