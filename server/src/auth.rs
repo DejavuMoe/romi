@@ -254,8 +254,12 @@ pub fn client_ip(headers: &HeaderMap, peer: IpAddr) -> IpAddr {
     if !behind_loopback_proxy(peer) {
         return peer;
     }
+    // The last field line, not the first: a caller may send several, and a proxy
+    // that appends a line of its own leaves the caller's lines ahead of it.
     headers
-        .get("x-forwarded-for")
+        .get_all("x-forwarded-for")
+        .iter()
+        .next_back()
         .and_then(|v| v.to_str().ok())
         .and_then(|v| v.rsplit(',').next())
         .and_then(|v| v.trim().parse::<IpAddr>().ok())
@@ -390,6 +394,18 @@ mod tests {
         for peer in ["127.0.0.1", "::1"] {
             assert_eq!(client_ip(&forged, ip(peer)).to_string(), "198.51.100.9", "{peer}");
         }
+
+        // The caller sent the header as several field lines. A proxy that adds
+        // a line of its own rather than joining them puts its observation in
+        // the last line; the first is still the caller's.
+        let mut lines = xff("10.0.0.2");
+        lines.append("x-forwarded-for", "10.0.0.3, 10.0.0.4".parse().unwrap());
+        lines.append("x-forwarded-for", "198.51.100.9".parse().unwrap());
+        assert_eq!(client_ip(&lines, ip("127.0.0.1")).to_string(), "198.51.100.9");
+        let mut joined = xff("10.0.0.2");
+        joined.append("x-forwarded-for", "10.0.0.3, 198.51.100.9".parse().unwrap());
+        assert_eq!(client_ip(&joined, ip("::1")).to_string(), "198.51.100.9");
+        assert_eq!(client_ip(&joined, ip("203.0.113.5")), ip("203.0.113.5"));
 
         // A private or link-local peer may be a direct client, so it must not
         // choose its own throttle bucket with a forwarding header.
