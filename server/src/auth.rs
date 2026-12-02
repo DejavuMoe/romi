@@ -20,7 +20,8 @@ use crate::App;
 
 pub const COOKIE: &str = "monitor_session";
 const SESSION_DAYS: i64 = 14;
-/// Failed password attempts allowed per address before it is shut out.
+/// Failed password attempts allowed per client before it is shut out, and how
+/// long the lockout lasts from the failure that reaches the limit.
 const MAX_ATTEMPTS: u32 = 5;
 const LOCKOUT: Duration = Duration::from_secs(900);
 
@@ -73,43 +74,130 @@ fn verify_password(password: &str, stored: &str) -> bool {
         .unwrap_or(false)
 }
 
-/// Per-address failure counter for the password endpoint.
-pub struct Throttle {
-    seen: Mutex<HashMap<IpAddr, (u32, Instant)>>,
-    /// How long a failure is remembered. A field rather than the constant so
-    /// tests can observe a lockout expire without sleeping for 15 minutes.
-    window: Duration,
+/// The unit a client is counted in, for the sign-in lockout and for every other
+/// per-client allowance. An IPv6 host is handed a whole /64 and can present each
+/// attempt from a fresh address in it, so counting addresses would count
+/// nothing. IPv4-mapped addresses are the IPv4 host they name.
+pub(crate) fn throttle_key(ip: IpAddr) -> IpAddr {
+    match ip.to_canonical() {
+        IpAddr::V6(v6) => {
+            let s = v6.segments();
+            IpAddr::V6(std::net::Ipv6Addr::new(s[0], s[1], s[2], s[3], 0, 0, 0, 0))
+        }
+        v4 => v4,
+    }
 }
 
-impl Default for Throttle {
-    fn default() -> Self {
-        Self { seen: Mutex::default(), window: LOCKOUT }
+/// Clients the failure table holds at most. Each entry is a few dozen bytes;
+/// the bound exists so a caller rotating through prefixes cannot grow the table
+/// for as long as the process lives.
+const TRACKED_CLIENTS: usize = 4096;
+/// How often expired entries are swept. Sweeping on every failure walked the
+/// whole table for each wrong password or registration key.
+const SWEEP_EVERY: Duration = Duration::from_secs(60);
+
+/// Per-client failure counter for the password and registration endpoints.
+/// Clients are counted by `throttle_key`.
+#[derive(Default)]
+pub struct Throttle {
+    seen: Mutex<Failures>,
+}
+
+#[derive(Default)]
+struct Failures {
+    by_client: HashMap<IpAddr, Strikes>,
+    next_sweep: Option<Instant>,
+}
+
+#[derive(Clone, Copy)]
+struct Strikes {
+    count: u32,
+    /// The first failure. Failures are counted within LOCKOUT of it.
+    since: Instant,
+    /// Set by the failure that reaches MAX_ATTEMPTS. The lockout runs a full
+    /// LOCKOUT from that moment rather than from `since`: anchored at the first
+    /// failure, a fifth attempt made fourteen minutes after the first would
+    /// have been locked out for one.
+    until: Option<Instant>,
+}
+
+impl Strikes {
+    fn new(now: Instant) -> Self {
+        Self { count: 0, since: now, until: None }
+    }
+
+    /// Whether the entry still affects anything at `now`.
+    fn live(&self, now: Instant) -> bool {
+        match self.until {
+            Some(until) => now < until,
+            None => now.saturating_duration_since(self.since) < LOCKOUT,
+        }
+    }
+}
+
+impl Failures {
+    fn sweep(&mut self, now: Instant) {
+        self.by_client.retain(|_, strikes| strikes.live(now));
+        self.next_sweep = Some(now + SWEEP_EVERY);
     }
 }
 
 impl Throttle {
     pub(crate) fn locked(&self, ip: IpAddr) -> bool {
-        let mut map = self.seen.lock().unwrap_or_else(|e| e.into_inner());
-        match map.get(&ip) {
-            Some((n, since)) if since.elapsed() < self.window => *n >= MAX_ATTEMPTS,
+        self.locked_at(throttle_key(ip), Instant::now())
+    }
+
+    pub(crate) fn record_failure(&self, ip: IpAddr) {
+        self.record_failure_at(throttle_key(ip), Instant::now());
+    }
+
+    pub(crate) fn clear(&self, ip: IpAddr) {
+        self.seen.lock().unwrap_or_else(|e| e.into_inner()).by_client.remove(&throttle_key(ip));
+    }
+
+    fn locked_at(&self, key: IpAddr, now: Instant) -> bool {
+        let mut seen = self.seen.lock().unwrap_or_else(|e| e.into_inner());
+        match seen.by_client.get(&key) {
+            Some(strikes) if strikes.live(now) => strikes.until.is_some(),
             Some(_) => {
-                map.remove(&ip);
+                seen.by_client.remove(&key);
                 false
             }
             None => false,
         }
     }
 
-    pub(crate) fn record_failure(&self, ip: IpAddr) {
-        let mut map = self.seen.lock().unwrap_or_else(|e| e.into_inner());
-        // Addresses past their window are dropped here rather than allowed to
-        // accumulate, which also restarts the count for a returning address.
-        map.retain(|_, (_, since)| since.elapsed() < self.window);
-        map.entry(ip).or_insert((0, Instant::now())).0 += 1;
-    }
-
-    pub(crate) fn clear(&self, ip: IpAddr) {
-        self.seen.lock().unwrap_or_else(|e| e.into_inner()).remove(&ip);
+    fn record_failure_at(&self, key: IpAddr, now: Instant) {
+        let mut seen = self.seen.lock().unwrap_or_else(|e| e.into_inner());
+        if seen.next_sweep.is_none_or(|at| now >= at) {
+            seen.sweep(now);
+        }
+        if !seen.by_client.contains_key(&key) && seen.by_client.len() >= TRACKED_CLIENTS {
+            seen.sweep(now);
+            // Still full of live entries: give up the one nearest to expiring
+            // on its own, preferring a count over a lockout already in force.
+            if seen.by_client.len() >= TRACKED_CLIENTS {
+                let oldest = seen
+                    .by_client
+                    .iter()
+                    .min_by_key(|(_, strikes)| {
+                        (strikes.until.is_some(), strikes.until.unwrap_or(strikes.since))
+                    })
+                    .map(|(client, _)| *client);
+                if let Some(client) = oldest {
+                    seen.by_client.remove(&client);
+                }
+            }
+        }
+        let strikes = seen.by_client.entry(key).or_insert_with(|| Strikes::new(now));
+        // An expired entry the sweep has not reached yet starts over.
+        if !strikes.live(now) {
+            *strikes = Strikes::new(now);
+        }
+        strikes.count += 1;
+        if strikes.count >= MAX_ATTEMPTS && strikes.until.is_none() {
+            strikes.until = Some(now + LOCKOUT);
+        }
     }
 }
 
@@ -289,43 +377,101 @@ mod tests {
         assert_ne!(hash_password("same").unwrap(), hash_password("same").unwrap());
     }
 
-    /// One address through the full lockout lifecycle: attempts up to the limit
-    /// are allowed, the next locks the address out, the window expires on its
-    /// own, and a success clears it early. The window is shortened so expiry is
-    /// reachable within the test.
+    /// One client through the full lockout lifecycle: attempts up to the limit
+    /// are allowed, the next locks the client out for a full LOCKOUT from the
+    /// failure that reached the limit, the lockout expires on its own, and a
+    /// success clears a count early. Time is passed in rather than slept.
     #[test]
-    fn a_lockout_lands_expires_on_its_own_and_clears_on_success() {
-        let window = Duration::from_millis(60);
-        let t = Throttle { window, ..Default::default() };
+    fn a_lockout_lands_lasts_its_full_window_and_clears_on_success() {
+        let t = Throttle::default();
+        let start = Instant::now();
         let ip: IpAddr = "203.0.113.7".parse().unwrap();
         let other: IpAddr = "203.0.113.8".parse().unwrap();
-        let stale: IpAddr = "203.0.113.9".parse().unwrap();
-        let held = || t.seen.lock().unwrap().len();
+        let held = || t.seen.lock().unwrap().by_client.len();
 
-        t.record_failure(stale);
-        for _ in 0..MAX_ATTEMPTS {
-            assert!(!t.locked(ip), "attempts up to the limit are still allowed");
-            t.record_failure(ip);
+        // Spread across most of the counting window: the fifth failure lands
+        // fourteen minutes after the first.
+        for n in 0..MAX_ATTEMPTS {
+            let at = start + Duration::from_secs(u64::from(n) * 210);
+            assert!(!t.locked_at(ip, at), "attempts up to the limit are still allowed");
+            t.record_failure_at(ip, at);
         }
-        assert!(t.locked(ip), "the attempt past the limit is shut out");
-        assert!(!t.locked(other), "the lockout must not spread to other addresses");
+        let fifth = start + Duration::from_secs(840);
+        assert!(t.locked_at(ip, fifth), "the attempt past the limit is shut out");
+        assert!(!t.locked_at(other, fifth), "the lockout must not spread to other clients");
 
-        // A lockout is a delay rather than a ban: the address is readmitted
-        // automatically.
-        std::thread::sleep(window * 2);
-        assert!(!t.locked(ip), "an expired lockout must lift on its own");
+        // Anchored at the first failure this lockout would have lifted a
+        // minute after it landed.
+        assert!(t.locked_at(ip, start + LOCKOUT + Duration::from_secs(60)));
+        assert!(t.locked_at(ip, fifth + LOCKOUT - Duration::from_secs(1)), "the full window holds");
+        // A delay rather than a ban: the client is readmitted on its own, and
+        // its entry is gone.
+        assert!(!t.locked_at(ip, fifth + LOCKOUT));
+        assert_eq!(held(), 0);
 
-        // `stale` is never queried, so only the sweep on entry can remove it.
-        // Without it the map grows by one entry per address presented, for the
-        // life of the process.
-        assert_eq!(held(), 1, "the expired lockout is gone, stale is still held");
-        t.record_failure(other);
-        assert_eq!(held(), 1, "the stale address is swept, not carried");
+        // A count that never reached the limit lapses a window after its first
+        // failure, so occasional typos never add up to a lockout.
+        for _ in 0..MAX_ATTEMPTS - 1 {
+            t.record_failure_at(other, start);
+        }
+        t.record_failure_at(other, start + LOCKOUT);
+        assert!(!t.locked_at(other, start + LOCKOUT));
 
         // A correct password clears the count, so two typos do not make the next
         // mistake a lockout.
         t.clear(other);
         assert_eq!(held(), 0);
+    }
+
+    /// An IPv6 client owns its whole /64, so the lockout is per /64: rotating
+    /// addresses inside it gains nothing, and a neighbouring /64 is unaffected.
+    #[test]
+    fn failures_from_one_ipv6_prefix_lock_the_prefix_and_nothing_else() {
+        let t = Throttle::default();
+        let ip = |s: &str| s.parse::<IpAddr>().unwrap();
+        for n in 1..=MAX_ATTEMPTS {
+            assert!(!t.locked(ip(&format!("2001:db8:0:1::{n:x}"))));
+            t.record_failure(ip(&format!("2001:db8:0:1::{n:x}")));
+        }
+        assert!(t.locked(ip("2001:db8:0:1:ffff::1")), "a fresh address in the same /64 is still locked");
+        assert!(!t.locked(ip("2001:db8:0:2::1")), "the next /64 is another client");
+        // The IPv4-mapped form is the IPv4 host it names.
+        for _ in 0..MAX_ATTEMPTS {
+            t.record_failure(ip("::ffff:198.51.100.7"));
+        }
+        assert!(t.locked(ip("198.51.100.7")));
+        assert!(!t.locked(ip("198.51.100.8")), "IPv4 is still counted per address");
+        // A success anywhere in the prefix clears it.
+        t.clear(ip("2001:db8:0:1::99"));
+        assert!(!t.locked(ip("2001:db8:0:1::1")));
+    }
+
+    /// The table is bounded however many clients present a failure, and expired
+    /// entries are swept on a schedule rather than on every failure.
+    #[test]
+    fn the_failure_table_is_bounded_and_swept_periodically() {
+        let t = Throttle::default();
+        let start = Instant::now();
+        let held = || t.seen.lock().unwrap().by_client.len();
+        let client = |n: usize| IpAddr::from(std::net::Ipv4Addr::from(0x0a00_0000 + n as u32));
+
+        t.record_failure_at(client(0), start);
+        let lockout = start + Duration::from_secs(120);
+        for _ in 0..MAX_ATTEMPTS {
+            t.record_failure_at(client(1), lockout);
+        }
+        for n in 2..TRACKED_CLIENTS + 10 {
+            t.record_failure_at(client(n), start + Duration::from_secs(1));
+        }
+        assert_eq!(held(), TRACKED_CLIENTS, "a full table gives up an entry for each new one");
+        assert!(t.locked_at(client(1), lockout), "counts are evicted before a lockout");
+
+        // Expired counts linger until the next sweep, which a later failure
+        // triggers once SWEEP_EVERY has passed.
+        let later = start + LOCKOUT + Duration::from_secs(10);
+        t.record_failure_at(client(TRACKED_CLIENTS + 10), later);
+        assert_eq!(held(), 2, "only the lockout and the newest failure are still live");
+        assert!(t.locked_at(client(1), later));
     }
 
     /// The gate must refuse rather than queue: a queue admits the same flood,
