@@ -86,7 +86,7 @@ Hub 使用专用系统账号 `romi`，无交互 shell。Agent 使用专用系统
 同样无交互 shell。两者都不获得 Linux capabilities。
 
 Hub 的服务文件来自 release 归档中的 `deploy/hub/romi-hub.service.in` 或 `romi-hub.openrc.in`。
-Agent 使用 `install.sh` 内嵌的 unit 与 OpenRC 脚本；只有从 Agent 归档目录运行安装器时，systemd 才读取 `deploy/agent/romi-agent.service.in`。
+Agent 总是使用 `install.sh` 内嵌的 unit 与 OpenRC 脚本，从不读取脚本所在目录中的模板文件；`deploy/agent/romi-agent.service.in` 是与内嵌 unit 保持一致的审阅副本。
 systemd 下，安装器先对指向新版本目录的临时副本执行 `systemd-analyze verify`（如果可用），通过后才安装。
 每次安装都按本次参数重写 `hub.env` 与服务文件。
 

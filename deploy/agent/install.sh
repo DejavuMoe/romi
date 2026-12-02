@@ -8,7 +8,6 @@
 set -eu
 umask 077
 
-SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" 2>/dev/null && pwd -P) || SCRIPT_DIR=.
 AGENT_USER=romi-agent
 AGENT_GROUP=romi-agent
 
@@ -185,10 +184,10 @@ OPENRC
             "$WORK/romi-agent.openrc.in" > "$_dst"
         return
     fi
-    _unit_src=$SCRIPT_DIR/romi-agent.service.in
-    if [ ! -r "$_unit_src" ]; then
-        _unit_src=$WORK/romi-agent.service.in
-        cat > "$_unit_src" <<'UNIT'
+    # Always use the embedded unit. The Hub-served installer runs from a
+    # mktemp file in a world-writable directory, so a sibling template there
+    # could have been planted by any local user and would be installed as root.
+    cat > "$WORK/romi-agent.service.in" <<'UNIT'
 [Unit]
 Description=romi Agent
 Documentation=https://github.com/DejavuMoe/romi
@@ -221,10 +220,9 @@ RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
 [Install]
 WantedBy=multi-user.target
 UNIT
-    fi
     sed -e "s|@ROMI_AGENT_BIN@|$OPT_CURRENT/romi-agent|g" \
         -e "s|@ROMI_AGENT_ENV@|$AGENT_ENV|g" \
-        "$_unit_src" > "$_dst"
+        "$WORK/romi-agent.service.in" > "$_dst"
 }
 
 validate_iface() {
