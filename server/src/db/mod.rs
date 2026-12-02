@@ -1869,6 +1869,24 @@ impl Db {
         })
     }
 
+    /// Occupies every pooled reader connection until the returned sender is
+    /// dropped, so a history scan started meanwhile parks inside the pool. For
+    /// tests that need a scan to be provably still running.
+    #[cfg(test)]
+    pub(crate) fn hold_readers(&self) -> std::sync::mpsc::Sender<()> {
+        let pool = self.0.readers.read().unwrap_or_else(|e| e.into_inner()).clone();
+        let (release, wait) = std::sync::mpsc::channel::<()>();
+        let (held, ready) = std::sync::mpsc::channel::<()>();
+        std::thread::spawn(move || {
+            let _guards: Vec<_> =
+                pool.readers.iter().map(|r| r.conn.lock().unwrap_or_else(|e| e.into_inner())).collect();
+            let _ = held.send(());
+            let _ = wait.recv();
+        });
+        let _ = ready.recv();
+        release
+    }
+
     /// The shared state, for the test that drives a failed file switch.
     #[cfg(test)]
     pub(crate) fn inner_handle(&self) -> Arc<Inner> {

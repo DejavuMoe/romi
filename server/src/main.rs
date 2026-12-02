@@ -63,8 +63,9 @@ pub struct App {
     /// reader pool is owned by this App, so its admission control belongs to the
     /// same lifetime. Split `[public, admin]` for the reason the viewer seats
     /// are: sharing one pool let anonymous traffic on the status page refuse the
-    /// operator's own charts.
-    pub(crate) history_gate: [tokio::sync::Semaphore; 2],
+    /// operator's own charts. Shared handles so an admitted query can move its
+    /// owned permit into the blocking scan; see `api::metrics`.
+    pub(crate) history_gate: [Arc<tokio::sync::Semaphore>; 2],
     /// Public viewers cannot consume the operator's reserved stream slots.
     pub(crate) viewer_gate: [Arc<tokio::sync::Semaphore>; 2],
     /// Anonymous streams held per client, so one caller cannot take every public
@@ -102,8 +103,8 @@ impl App {
             snapshot: Mutex::new([(0, Default::default()), (0, Default::default())]),
             password_gate: tokio::sync::Semaphore::new(auth::PASSWORD_CHECKS),
             history_gate: [
-                tokio::sync::Semaphore::new(api::HISTORY_SLOTS),
-                tokio::sync::Semaphore::new(api::ADMIN_HISTORY_SLOTS),
+                Arc::new(tokio::sync::Semaphore::new(api::HISTORY_SLOTS)),
+                Arc::new(tokio::sync::Semaphore::new(api::ADMIN_HISTORY_SLOTS)),
             ],
             viewer_gate: [
                 Arc::new(tokio::sync::Semaphore::new(64)),

@@ -236,8 +236,10 @@ fn default_hours() -> i64 {
 ///
 /// The scan stays in `spawn_blocking`: DuckDB work is synchronous, and keeping it
 /// off Tokio's runtime prevents analytical reads from occupying async executor
-/// threads. The permit is held across that await, so "in flight" measures the
-/// actual blocking work rather than the number of runtime workers.
+/// threads. The permit is owned by the blocking closure rather than the handler,
+/// so "in flight" measures the actual blocking work: a client that disconnects
+/// drops the handler, not the scan it started, and the slot stays taken until
+/// that scan returns.
 pub(crate) const HISTORY_SLOTS: usize = 4;
 
 /// Slots reserved for the signed-in operator, on top of the anonymous ceiling
@@ -257,7 +259,7 @@ pub async fn metrics(
     }
     // After the two point lookups above, so an unauthorised caller is told so
     // rather than asked to retry later.
-    let Ok(_permit) = app.history_gate[usize::from(full)].try_acquire() else {
+    let Ok(permit) = app.history_gate[usize::from(full)].clone().try_acquire_owned() else {
         return (StatusCode::SERVICE_UNAVAILABLE, "too many history queries in flight, try again")
             .into_response();
     };
@@ -271,11 +273,13 @@ pub async fn metrics(
     // reader-pool slot for the duration. That route is behind `Admin` and cheaper
     // than this one, which anyone can reach.
     //
-    // It is also what makes the gate above effective: the permit is held across
-    // an await, so exactly four callers are inside it at once rather than however
-    // many worker threads happen to exist.
+    // It is also what makes the gate above effective: the permit moves into the
+    // blocking closure, so it is released when the scan ends rather than when the
+    // handler is dropped. A caller that disconnects mid-scan cannot hand its slot
+    // to the next request while its query is still occupying a blocking thread.
     let query_app = app.clone();
     let built = tokio::task::spawn_blocking(move || {
+        let _permit = permit;
         // Probe names accompany the samples they label, so the page needs no
         // second request. Names only: targets and assignments remain behind
         // `Admin`. Skipped when probes were not requested, since the resources tab
@@ -2867,6 +2871,40 @@ mod tests {
         );
         assert_eq!(operator.await.status(), StatusCode::OK, "the operator keeps their own slots");
         drop(held);
+    }
+
+    /// A caller that disconnects mid-scan drops the handler, not the blocking
+    /// query it started. The slot must follow the query: otherwise anonymous
+    /// clients could open and abandon requests until every blocking thread was
+    /// scanning, each one admitted against a permit already handed back.
+    #[tokio::test]
+    async fn an_abandoned_history_query_keeps_its_slot_until_the_scan_ends() {
+        let app = std::sync::Arc::new(app());
+        app.db.set("public_page", "on").unwrap();
+        let id = node(&app, "n", true);
+        let release = app.db.hold_readers();
+        let ask = metrics(
+            State(app.clone()),
+            HeaderMap::new(),
+            Path(id),
+            Query(Window { hours: 1, points: None, series: Some("metrics".into()) }),
+        );
+        // The handler is admitted, hands the scan to the blocking pool and waits;
+        // giving up on it drops the future the way a closed connection does.
+        let abandoned = tokio::time::timeout(std::time::Duration::from_millis(200), ask).await;
+        assert!(abandoned.is_err(), "the scan is parked behind the held readers");
+        assert_eq!(
+            app.history_gate[0].available_permits(),
+            HISTORY_SLOTS - 1,
+            "the scan is still running, so its slot is still taken"
+        );
+
+        drop(release);
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        while app.history_gate[0].available_permits() < HISTORY_SLOTS {
+            assert!(std::time::Instant::now() < deadline, "the finished scan returns its slot");
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
     }
 
     #[tokio::test]
