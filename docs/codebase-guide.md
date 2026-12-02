@@ -113,7 +113,7 @@ ID 分配规则见[存储](storage.md#标识与关系完整性)，`a_deleted_id_
 
 | 需要核对的事实 | 源码及现有回归入口 |
 | --- | --- |
-| 页面路径、状态与交互 | `web/src/App.tsx`、`web/src/components/`、`admin/src/App.tsx` 与 `Navigation.tsx`（后台外壳与导航）、`admin/src/components/Admin.tsx`（分区路由）、`admin/src/components/sections/`（各页面）；`e2e/public.spec.mjs`、`admin.spec.mjs`、`navigation.spec.mjs`、`hardening.spec.mjs`、`visual-contract.spec.mjs`、`approved-v12.spec.mjs` 至 `approved-v15.spec.mjs` |
+| 页面路径、状态与交互 | `web/src/App.tsx`、`web/src/components/`、`admin/src/App.tsx` 与 `Navigation.tsx`（后台外壳与导航）、`admin/src/components/Admin.tsx`（分区路由）、`admin/src/components/sections/`（各页面）；`e2e/public.spec.mjs`、`admin.spec.mjs`、`navigation.spec.mjs`、`hardening.spec.mjs`、`visual-contract.spec.mjs`、`approved-v12.spec.mjs` 至 `approved-v15.spec.mjs`、`v15-admin.spec.mjs`、`v15-sections.spec.mjs` |
 | Agent 报告与探测 | `agent/src/collect.rs`、`agent/src/main.rs`、`server/src/agent_ws.rs`；各文件内 Rust 单元测试 |
 | API 权限、节点、认证 | `server/src/main.rs`、`server/src/api.rs`、`server/src/auth.rs`、`server/src/frontend.rs`；对应模块测试 |
 | 累计、查询、schema、备份 | `server/src/db/mod.rs`、`schema.rs`、`queries.rs`、`backup.rs`；`server/src/db/tests.rs`、`server/tests/duckdb_engine.rs` |

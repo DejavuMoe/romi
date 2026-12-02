@@ -47,7 +47,7 @@
 | 页面身份 / 实时列表 | GET `/api/me`、GET `/api/nodes`、WS `/api/ws` | 401 改变访问状态；网络错误不等于空数据 |
 | 节点历史 | GET `/api/nodes/{id}/metrics?hours=&points=&series=` | 权限、窗口上限、并发拒绝 |
 | 登录/注销 | POST `/api/auth/login`（username/password）、POST `/api/auth/logout` | 会话 Cookie；返回 `{"ok":true}` |
-| 节点变更 | POST `/api/nodes`、PUT/DELETE `/api/nodes/{id}`、PUT `/api/nodes/order` | 部分字段更新、删除级联/退休连接 |
+| 节点变更 | POST `/api/nodes`、PUT/DELETE `/api/nodes/{id}` | 部分字段更新、删除级联/退休连接；后台通过优先级字段调整顺序，不调用批量顺序接口 PUT `/api/nodes/order` |
 | 令牌/流量 | POST `/api/nodes/{id}/token`、PUT `/api/nodes/{id}/traffic` | 单次展示；空输入不得清零累计量 |
 | 注册窗口 | POST/DELETE `/api/register-window` | 短期 key，关闭后交换失败；关闭返回 204，不解析 JSON |
 | 探测 | GET/POST `/api/ping-tasks`、DELETE `/api/ping-tasks/{id}` | 目标/间隔/节点验证 |
