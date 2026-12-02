@@ -287,7 +287,10 @@ pub async fn login(
 
 pub async fn logout(State(app): State<crate::Shared>, headers: HeaderMap) -> Response {
     if let Some(token) = cookie_value(&headers, COOKIE) {
-        let _ = app.db.drop_session(&sha256(&token));
+        // A delete waits for the writer's commit, which may sit behind a
+        // compaction; that wait belongs on the blocking pool, not a runtime worker.
+        let db = app.db.clone();
+        let _ = tokio::task::spawn_blocking(move || db.drop_session(&sha256(&token))).await;
     }
     with_cookies(
         Json(serde_json::json!({"ok": true})),

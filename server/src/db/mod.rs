@@ -28,9 +28,14 @@
 //!   compaction's copy are the long halves, and they run against a database that
 //!   stays readable throughout.
 //!
-//! Scans do not block a Tokio core worker: the API layer calls the history,
-//! backup and maintenance methods from `spawn_blocking` (or `block_in_place` on
-//! the ingest path), and the writer's own waiting happens on its own thread.
+//! Waiting does not block a Tokio core worker: the API layer calls the history,
+//! backup and maintenance methods and the mutation routes from `spawn_blocking`.
+//! The agent socket does the same for every report and for the reconnect that
+//! waits out the previous session's report, so a writer held for minutes by a
+//! compaction or restore parks blocking-pool threads, not the runtime; the
+//! writer's own waiting happens on its own thread. Two writes still wait inline
+//! in their handlers: the session a sign-in creates and the one reissued after
+//! a restore.
 //! Indexed point reads -- [`Db::get`], [`Db::session_valid`], [`Db::node`] --
 //! are called inline from async handlers on purpose: they are a single index
 //! lookup on the prototype connection, and a `spawn_blocking` hop per request
