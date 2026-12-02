@@ -59,7 +59,7 @@ impl Scratch {
 
 impl Drop for Scratch {
     fn drop(&mut self) {
-        for suffix in ["", ".wal", ".copy", ".good", ".imported", ".jsonl", ".old", ".replaced"] {
+        for suffix in ["", ".wal", ".copy", ".good", ".imported", ".jsonl", ".old", ".replaced", ".replaced.wal"] {
             let _ = std::fs::remove_file(format!("{}{suffix}", self.0));
         }
         let _ = std::fs::remove_dir_all(format!("{}.tmp", self.0));
@@ -1481,6 +1481,45 @@ fn a_failed_reopen_after_the_swap_rolls_back_to_the_original() {
     assert_eq!(db.node_by_token("live-token").unwrap(), Some(kept));
     assert!(node(&db, 1) > kept, "and the database is writable");
     let _ = std::fs::remove_file(&staging);
+}
+
+/// Rows the original holds only in its WAL survive a failed switch. The log is
+/// named after the live path, so leaving it there while the original was moved
+/// aside meant the rollback deleted it along with the new file's.
+#[test]
+fn a_failed_reopen_keeps_what_the_original_had_only_in_its_wal() {
+    let scratch = Scratch::new();
+    let db = Db::open(&scratch.0).unwrap();
+    // Closing the writer would otherwise fold the log into the file first.
+    db.exec("PRAGMA disable_checkpoint_on_shutdown").unwrap();
+    db.set("site_name", "only in the log").unwrap();
+    assert!(std::fs::metadata(format!("{}.wal", scratch.0)).is_ok_and(|m| m.len() > 0));
+
+    let staging = crate::db::backup::scratch_file(&scratch.0, "corrupt");
+    std::fs::write(&staging, b"not a duckdb file at all, but named like one").unwrap();
+    assert!(crate::db::backup::activate_for_test(&db, &staging).is_err());
+    assert_eq!(db.get("site_name").as_deref(), Some("only in the log"));
+    let _ = std::fs::remove_file(&staging);
+}
+
+/// A restore checkpoints the live database before switching, and its WAL does
+/// not follow the path to the restored file.
+#[test]
+fn a_restore_is_not_replayed_over_by_the_previous_wal() {
+    let scratch = Scratch::new();
+    let copy = scratch.copy(".copy");
+    let db = Db::open(&scratch.0).unwrap();
+    db.set("site_name", "backed up").unwrap();
+    db.backup_into(&copy).unwrap();
+    db.exec("PRAGMA disable_checkpoint_on_shutdown").unwrap();
+    let after = db.create_node(&Node { name: "after".into(), ..Default::default() }, "token-after").unwrap();
+    db.set("site_name", "after").unwrap();
+
+    db.restore_from(&copy).unwrap();
+    assert_eq!(db.get("site_name").as_deref(), Some("backed up"));
+    assert!(db.nodes().unwrap().iter().all(|n| n.id != after));
+    assert!(!std::path::Path::new(&format!("{}.replaced.wal", scratch.0)).exists());
+    let _ = std::fs::remove_file(&copy);
 }
 
 /// A backup of an empty database is the case that passes trivially, so the round

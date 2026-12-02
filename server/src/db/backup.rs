@@ -40,13 +40,14 @@
 //!    is imported, the session table is forced empty, and row counts, column
 //!    names/types and referential integrity are checked.
 //! 3. The staging database is checkpointed and closed.
-//! 4. Only then is the live file replaced, under the replacement barrier: readers
-//!    stopped, writer's connection closed, original renamed aside, new file
-//!    renamed into place and reopened.
-//! 5. If step 4 fails at any point the original is renamed back and reopened, and
-//!    the failure is reported. Once activation has reopened the new file, no
-//!    further database mutation is required and nothing that can materially fail
-//!    remains.
+//! 4. The live database is checkpointed; a failure ends the restore there.
+//! 5. Only then is the live file replaced, under the replacement barrier: readers
+//!    stopped, writer's connection closed, original and its WAL renamed aside,
+//!    new file renamed into place and reopened.
+//! 6. If step 5 fails at any point the original and its WAL are renamed back and
+//!    reopened, and the failure is reported. Once activation has reopened the
+//!    new file, no further database mutation is required and nothing that can
+//!    materially fail remains.
 //!
 //! # Archive limits
 //!
@@ -465,6 +466,15 @@ pub(super) fn restore(ex: &mut Exclusive<'_>, inner: &Arc<Inner>, src: &str) -> 
             None => Vec::new(),
         };
         let report = build_staging(inner, src, &staging, &floor)?;
+        // Fold the live WAL into its file first, as maintenance does before it
+        // switches. A log left beside the database is what the next open of
+        // that path replays, and the activation below closes the writer, which
+        // is no place to discover that it cannot be flushed.
+        if !inner.path.is_empty() {
+            if let Some(conn) = ex.conn.as_ref() {
+                checkpoint(conn).context("恢复前无法把 WAL 合并进当前数据库；原库未被改动")?;
+            }
+        }
         activate(ex, inner, &staging)?;
         // Everything a restore has to change -- including session invalidation --
         // happened in the staging database. After activation there is nothing
@@ -687,8 +697,12 @@ fn activate(ex: &mut Exclusive<'_>, inner: &Arc<Inner>, staging: &str) -> Result
     }
     let live = inner.path.clone();
     let aside = format!("{live}.replaced");
+    // A database and its write-ahead log move together. The log is named after
+    // the path, so one left behind would be replayed into the file published
+    // there next, and removed with it if that file is rolled back.
+    let (live_wal, aside_wal) = (format!("{live}.wal"), format!("{aside}.wal"));
     let _ = std::fs::remove_file(&aside);
-    let _ = std::fs::remove_file(format!("{aside}.wal"));
+    let _ = std::fs::remove_file(&aside_wal);
 
     // Every handle on the old file is closed first: the writer's connection, the
     // prototype, and the read pool. Renaming underneath an open database is how a
@@ -712,11 +726,19 @@ fn activate(ex: &mut Exclusive<'_>, inner: &Arc<Inner>, staging: &str) -> Result
             Err(re) => Err(anyhow!("无法移开当前数据库（{e}），且重新打开它也失败（{re:#}）")),
         };
     }
+    if let Err(e) = move_if_present(&live_wal, &aside_wal) {
+        let _ = std::fs::rename(&aside, &live);
+        return match reopen(inner, Some(&mut *ex.conn)) {
+            Ok(()) => Err(anyhow!("无法移开当前数据库的 WAL（{e}）；原库未被改动")),
+            Err(re) => Err(anyhow!("无法移开当前数据库的 WAL（{e}），且重新打开原库也失败（{re:#}）")),
+        };
+    }
 
     // 2. Publish the new file. Failing here leaves the original beside it, and it
     //    is renamed back rather than deleted.
     if let Err(e) = std::fs::rename(staging, &live) {
         let _ = std::fs::rename(&aside, &live);
+        let _ = move_if_present(&aside_wal, &live_wal);
         return match reopen(inner, Some(&mut *ex.conn)) {
             Ok(()) => Err(anyhow!("发布新数据库失败（{e}）；已回滚到原数据库")),
             Err(re) => Err(anyhow!("发布新数据库失败（{e}），且回滚后重新打开原库失败（{re:#}）")),
@@ -728,15 +750,19 @@ fn activate(ex: &mut Exclusive<'_>, inner: &Arc<Inner>, staging: &str) -> Result
     match reopen(inner, Some(&mut *ex.conn)) {
         Ok(()) => {
             let _ = std::fs::remove_file(&aside);
-            let _ = std::fs::remove_file(format!("{aside}.wal"));
+            let _ = std::fs::remove_file(&aside_wal);
             info!("database at {live} replaced; the previous file was removed after the switch");
             Ok(())
         }
         Err(e) => {
             warn!("opening the restored database failed ({e:#}); restoring the original file");
+            // The log at the live path is the new file's, if it has one: the
+            // original's was moved aside with it and comes back with it.
             let _ = std::fs::remove_file(&live);
-            let _ = std::fs::remove_file(format!("{live}.wal"));
-            let mut rollback = std::fs::rename(&aside, &live).context("renaming the original database back");
+            let _ = std::fs::remove_file(&live_wal);
+            let mut rollback = std::fs::rename(&aside, &live)
+                .context("renaming the original database back")
+                .and_then(|()| move_if_present(&aside_wal, &live_wal).context("renaming the original WAL back"));
             if rollback.is_ok() {
                 rollback = reopen(inner, Some(&mut *ex.conn));
             }
@@ -745,6 +771,14 @@ fn activate(ex: &mut Exclusive<'_>, inner: &Arc<Inner>, staging: &str) -> Result
                 Err(re) => Err(anyhow!("恢复失败且回滚也失败：{e:#}；回滚错误：{re:#}")),
             }
         }
+    }
+}
+
+/// Renames `from` to `to`, treating a missing `from` as already done.
+fn move_if_present(from: &str, to: &str) -> std::io::Result<()> {
+    match std::fs::rename(from, to) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        other => other,
     }
 }
 
