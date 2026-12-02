@@ -271,6 +271,37 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(repaired['size'], len(repaired_agent))
         self.assertEqual(state_marker.read_text(), 'existing state')
 
+    def test_hub_refuses_links_in_the_hub_owned_state_directory(self):
+        # /var/lib/romi belongs to the Hub account, so a compromised Hub can
+        # replace its entries with links. The root installer must neither
+        # follow them nor change the permissions of what they point at.
+        release = FixtureRelease(self.base, 'hub')
+        for name in ('tmp', 'distribution'):
+            with self.subTest(entry=name):
+                prefix = self.base / f'host-{name}'
+                outside = self.base / f'outside-{name}'
+                outside.mkdir()
+                outside.chmod(0o755)
+                state = prefix / 'var/lib/romi'
+                state.mkdir(parents=True)
+                (state / name).symlink_to(outside)
+                result = run('sh', str(release.install), '--root-prefix', str(prefix),
+                             '--site', 'https://hub.example.com', '--no-start')
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn('symbolic link', result.stderr)
+                self.assertEqual(outside.stat().st_mode & 0o777, 0o755)
+                self.assertEqual(list(outside.iterdir()), [])
+                self.assertFalse((prefix / 'opt/romi/hub/current').exists())
+
+        # An existing spill directory is the Hub's own; reinstalling leaves it.
+        run_checked('sh', str(release.install), '--root-prefix', str(self.prefix),
+                    '--site', 'https://hub.example.com', '--no-start')
+        spill = self.prefix / 'var/lib/romi/tmp'
+        spill.chmod(0o750)
+        run_checked('sh', str(release.install), '--root-prefix', str(self.prefix),
+                    '--site', 'https://hub.example.com', '--no-start')
+        self.assertEqual(spill.stat().st_mode & 0o777, 0o750)
+
     def test_hub_rejects_bad_arguments_and_non_root_production(self):
         release = FixtureRelease(self.base, 'hub')
         for site in ['http://hub.example.com', 'https://user@hub.example.com',
