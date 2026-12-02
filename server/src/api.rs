@@ -181,14 +181,15 @@ fn visible_nodes(app: &App, full: bool) -> Result<Vec<Value>, anyhow::Error> {
         agents.iter().map(|(id, agent)| (*id, agent.clone())).collect()
     };
     let none = Traffic::default();
+    // One setting for every row: read once, not once per node.
+    let grace = app.db.get("online_grace_minutes").and_then(|v| v.parse::<i64>().ok()).unwrap_or(5);
     Ok(nodes
         .iter()
         .filter(|n| full || n.public)
         .map(|n| {
             let current = connected.iter().find(|(id, _)| *id == n.id).map(|(_, agent)| agent.as_ref());
             let mut view = node_view(n, current, traffic.get(&n.id).unwrap_or(&none), full);
-            view["online_grace_minutes"] =
-                json!(app.db.get("online_grace_minutes").and_then(|v| v.parse::<i64>().ok()).unwrap_or(5));
+            view["online_grace_minutes"] = json!(grace);
             view
         })
         .collect())
