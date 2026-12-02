@@ -1726,6 +1726,24 @@ fn a_failed_backup_rolls_back_and_leaves_the_pool_reusable() {
     let _ = std::fs::remove_file(&copy);
 }
 
+/// A failure after the archive has started to be written -- here the final
+/// rename, onto a directory -- must not leave the half-written archive behind:
+/// it already holds the credential tables.
+#[test]
+fn a_backup_that_fails_late_leaves_no_partial_archive() {
+    let scratch = Scratch::new();
+    let dest = scratch.copy(".copy");
+    std::fs::create_dir_all(format!("{dest}/occupied")).unwrap();
+    let db = Db::open(&scratch.0).unwrap();
+    node(&db, 1);
+    assert!(db.backup_into(&dest).is_err(), "the rename onto a directory fails");
+    let partial = format!("{dest}.partial");
+    let left = std::path::Path::new(&partial).exists();
+    let _ = std::fs::remove_file(&partial);
+    let _ = std::fs::remove_dir_all(&dest);
+    assert!(!left, "the partial archive is removed");
+}
+
 /// Each archive resource limit is enforced independently. Limits are lowered
 /// here so the fixtures stay tiny.
 #[test]
