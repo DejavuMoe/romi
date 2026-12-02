@@ -434,19 +434,6 @@ fn stream_audience(app: &App, session: Option<&str>) -> Option<bool> {
 /// caller can take them all and close the status page to everyone else.
 const VIEWERS_PER_CLIENT: usize = 4;
 
-/// The unit a client is counted in. An IPv6 host is handed a whole /64 and can
-/// open each stream from a fresh address in it, so counting addresses would
-/// count nothing.
-fn viewer_key(ip: std::net::IpAddr) -> std::net::IpAddr {
-    match ip.to_canonical() {
-        std::net::IpAddr::V6(v6) => {
-            let s = v6.segments();
-            std::net::IpAddr::V6(std::net::Ipv6Addr::new(s[0], s[1], s[2], s[3], 0, 0, 0, 0))
-        }
-        v4 => v4,
-    }
-}
-
 /// One anonymous stream's claim on its client's allowance, released on drop --
 /// including when the upgrade never completes and the closure holding it is
 /// discarded.
@@ -457,7 +444,8 @@ pub(crate) struct ViewerSeat {
 
 impl ViewerSeat {
     fn take(app: &Shared, ip: std::net::IpAddr) -> Option<Self> {
-        let key = viewer_key(ip);
+        // Counted per client as `throttle_key` defines one: an IPv6 /64.
+        let key = crate::auth::throttle_key(ip);
         let mut held = app.anonymous_viewers.lock().unwrap_or_else(|e| e.into_inner());
         let count = held.entry(key).or_default();
         if *count >= VIEWERS_PER_CLIENT {
