@@ -318,3 +318,37 @@ test('status tiles filter the fleet and search narrows it', async ({ page, hub }
   await expect(cards).toHaveCount(3)
   await expect(never).toHaveAttribute('aria-pressed', 'false')
 })
+
+test('a dropped stream reads as reconnecting while the poll still answers, until it returns', async ({ page, hub }) => {
+  await seed(hub)
+  const streams = []
+  await page.routeWebSocket('**/api/ws', (ws) => {
+    const stream = { ws, frames: 0 }
+    streams.push(stream)
+    const server = ws.connectToServer()
+    server.onMessage((message) => { stream.frames++; ws.send(message) })
+  })
+  await open(page)
+  const notice = page.getByText('实时连接已断开，正在重连。以下数据停留在最后一次更新。')
+  const badge = page.locator('.hero-top .live')
+  await expect.poll(() => streams.some((s) => s.frames > 0)).toBe(true)
+  await expect(badge).toHaveAttribute('data-live', 'true')
+  await expect(badge).toContainText('实时')
+  await expect(notice).toHaveCount(0)
+
+  // Only the stream drops; /api/nodes keeps answering through the fallback poll.
+  for (const { ws } of [...streams]) await ws.close()
+  const dropped = streams.length
+  await expect(notice).toBeVisible()
+  await expect(badge).toHaveAttribute('data-live', 'false')
+  await expect(badge).toHaveText('连接中断，正在重连')
+  await expect(page.locator('.card-grid')).toHaveClass(/is-stale/)
+  await expect(page.locator('.footer-live')).toHaveText('连接中断')
+
+  // The page reconnects on its own five seconds later.
+  await expect.poll(() => streams.slice(dropped).some((s) => s.frames > 0), { timeout: 15_000 }).toBe(true)
+  await expect(notice).toHaveCount(0)
+  await expect(badge).toHaveAttribute('data-live', 'true')
+  await expect(page.locator('.card-grid')).not.toHaveClass(/is-stale/)
+  await expect(page.locator('.footer-live')).toHaveText('实时连接')
+})

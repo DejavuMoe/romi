@@ -55,6 +55,10 @@ export function useNodes() {
   const [closed, setClosed] = useState(false)
   // One more on every list received, for the marks that pulse with the stream.
   const [tick, setTick] = useState(0)
+  // False from the moment the stream drops until it delivers again. The poll
+  // keeps the list fresh meanwhile, but at a fifth of the rate, so the page
+  // must not keep calling itself live.
+  const [streaming, setStreaming] = useState(true)
 
   const again = useRef<() => void>(() => {})
 
@@ -92,11 +96,13 @@ export function useNodes() {
       try {
         socket = new WebSocket(url)
       } catch {
+        setStreaming(false)
         poll ??= setInterval(fetchOnce, 5000)
         return
       }
       socket.onmessage = (event) => {
         receive(JSON.parse(event.data).nodes)
+        setStreaming(true)
         // The stream has returned; the poll was only covering for it.
         if (poll) {
           clearInterval(poll)
@@ -106,6 +112,7 @@ export function useNodes() {
       socket.onerror = () => socket?.close()
       socket.onclose = () => {
         if (closed) return
+        setStreaming(false)
         poll ??= setInterval(fetchOnce, 5000)
         retry = setTimeout(connect, 5000)
       }
@@ -120,7 +127,7 @@ export function useNodes() {
     }
   }, [])
 
-  // Live while lists keep arriving, by stream or by the fallback poll; a failed
-  // request is what ends it.
-  return { nodes, error, closed, tick, connected: !error, retry: () => again.current() }
+  // Live while the stream delivers. A dropped stream or a failed request ends
+  // it; the fallback poll only keeps the last list from going stale.
+  return { nodes, error, closed, tick, connected: streaming && !error, retry: () => again.current() }
 }

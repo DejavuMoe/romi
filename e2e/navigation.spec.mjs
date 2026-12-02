@@ -171,3 +171,33 @@ test('the admin detail records live pushes into its three sparklines', async ({ 
   await expect(page.locator('.vitals .spark .spark-line')).toHaveCount(3)
   await expect(page.locator('.vitals .spark.is-idle')).toHaveCount(0)
 })
+
+test('the panel stops calling itself live while its stream is down', async ({ page, hub }) => {
+  await hub.node('断线节点', true)
+  const streams = []
+  await page.routeWebSocket('**/api/ws', ws => {
+    const stream = { ws, frames: 0 }
+    streams.push(stream)
+    const server = ws.connectToServer()
+    server.onMessage(message => { stream.frames++; ws.send(message) })
+  })
+  await signIn(page)
+  const notice = page.getByText('实时连接已断开，正在重连。列表停留在最后一次更新。')
+  const side = page.locator('.side-live')
+  // The stream opened before sign-in was refused; wait for the signed-in one.
+  await expect.poll(() => streams.some(s => s.frames > 0)).toBe(true)
+  await expect(side).toHaveAttribute('data-live', 'true')
+  await expect(notice).toHaveCount(0)
+
+  // Only the stream drops; /api/nodes keeps answering through the fallback poll.
+  for (const { ws } of [...streams]) await ws.close()
+  const dropped = streams.length
+  await expect(notice).toBeVisible()
+  await expect(side).toHaveAttribute('data-live', 'false')
+  await expect(page.locator('.toolbar-meta')).toHaveAttribute('data-live', 'false')
+
+  await expect.poll(() => streams.slice(dropped).some(s => s.frames > 0), { timeout: 15_000 }).toBe(true)
+  await expect(notice).toHaveCount(0)
+  await expect(side).toHaveAttribute('data-live', 'true')
+  await expect(page.locator('.toolbar-meta')).toHaveAttribute('data-live', 'true')
+})

@@ -138,6 +138,9 @@ export function useNodes() {
   const [reload, setReload] = useState(0)
   const [tick, setTick] = useState(0)
   const [updated, setUpdated] = useState(0)
+  // False from the moment the stream drops until it delivers again; the poll
+  // that covers the gap refreshes at a fifth of the rate and is not live.
+  const [streaming, setStreaming] = useState(true)
 
   useEffect(() => {
     let socket: WebSocket | null = null
@@ -197,12 +200,14 @@ export function useNodes() {
       try {
         socket = new WebSocket(url)
       } catch {
+        setStreaming(false)
         poll ??= setInterval(fetchOnce, 5000)
         return
       }
       socket.onmessage = (event) => {
         const frame = JSON.parse(event.data)
         receive(frame)
+        setStreaming(true)
         // The stream has returned; the poll was only covering for it.
         if (poll) {
           clearInterval(poll)
@@ -212,6 +217,7 @@ export function useNodes() {
       socket.onerror = () => socket?.close()
       socket.onclose = () => {
         if (closed) return
+        setStreaming(false)
         poll ??= setInterval(fetchOnce, 5000)
         retry = setTimeout(connect, 5000)
       }
@@ -222,8 +228,13 @@ export function useNodes() {
   }, [reload])
 
   // `refresh` is also how the panel resumes after signing in: the effect reruns,
-  // which is what restarts a stream stopped by the 401 above.
-  return { nodes, admin, error, tick, updated, connected: nodes !== null && !error, refresh: () => setReload((n) => n + 1) }
+  // which is what restarts a stream stopped by the 401 above. The new stream is
+  // given the same benefit of the doubt as the first one.
+  const refresh = () => {
+    setStreaming(true)
+    setReload((n) => n + 1)
+  }
+  return { nodes, admin, error, tick, updated, connected: nodes !== null && streaming && !error, refresh }
 }
 
 
