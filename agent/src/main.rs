@@ -240,7 +240,7 @@ async fn run() -> Result<()> {
             eprintln!("session ended: {e:#}");
         }
         wait = reconnect_wait(wait, connected.map_or(Duration::ZERO, |t: Instant| t.elapsed()));
-        tokio::time::sleep(Duration::from_secs(wait)).await;
+        tokio::time::sleep(jittered(wait, random_unit())).await;
     }
 }
 
@@ -256,8 +256,37 @@ fn reconnect_wait(previous: u64, lasted: Duration) -> u64 {
     if lasted >= Duration::from_secs(30) {
         1
     } else {
-        (previous * 2).clamp(1, 60)
+        (previous * 2).clamp(1, MAX_WAIT)
     }
+}
+
+/// Ceiling of the reconnect backoff, in seconds; jitter never exceeds it.
+const MAX_WAIT: u64 = 60;
+
+/// The actual sleep for a backoff of `base` seconds: spread over ±20% by
+/// `unit` (in `[0, 1)`) and capped at [`MAX_WAIT`].
+///
+/// Without it every agent of a restarted hub retries on the same schedule and
+/// the whole fleet arrives in the same second, at every step of the backoff.
+/// Only the sleep is spread; the doubling in [`reconnect_wait`] keeps working
+/// from the unjittered value, so the ceiling and the climb are unchanged.
+fn jittered(base: u64, unit: f64) -> Duration {
+    let factor = 0.8 + 0.4 * unit.clamp(0.0, 1.0);
+    Duration::from_secs_f64((base as f64 * factor).min(MAX_WAIT as f64))
+}
+
+/// A value in `[0, 1)` that differs between agents and between calls.
+///
+/// No cryptographic quality is needed, so no dependency either: std's
+/// `RandomState` is seeded per process from the OS and advances on every
+/// construction, and the clock and process id are mixed in on top.
+fn random_unit() -> f64 {
+    use std::hash::{BuildHasher, Hasher};
+    let mut hasher = std::collections::hash_map::RandomState::new().build_hasher();
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
+    hasher.write_u128(now.as_nanos());
+    hasher.write_u32(std::process::id());
+    (hasher.finish() >> 11) as f64 / (1u64 << 53) as f64
 }
 
 /// Deadline covering every stage of establishing a connection: resolution,
@@ -596,6 +625,30 @@ mod tests {
         assert_eq!(reconnect_wait(60, Duration::from_secs(3600)), 1);
         // Connected but dropped too early to prove anything: still a retreat.
         assert_eq!(reconnect_wait(4, Duration::from_secs(29)), 8);
+    }
+
+    /// The sleep spreads ±20% around each backoff step so agents of a
+    /// restarted hub do not reconnect in lockstep, yet never passes the 60s
+    /// ceiling.
+    #[test]
+    fn reconnect_sleeps_are_jittered_within_bounds() {
+        let secs = |base, unit| jittered(base, unit).as_secs_f64();
+        for base in [1u64, 2, 4, 8, 16, 32, 60] {
+            for unit in [0.0, 0.25, 0.5, 0.75, 0.999_999] {
+                let s = secs(base, unit);
+                assert!(s >= base as f64 * 0.8 - 1e-9, "{base}s at {unit}: {s}");
+                assert!(s <= (base as f64 * 1.2).min(60.0) + 1e-9, "{base}s at {unit}: {s}");
+            }
+        }
+        assert!((secs(1, 0.0) - 0.8).abs() < 1e-9);
+        assert!((secs(10, 0.999_999) - 12.0).abs() < 1e-3);
+        assert_eq!(jittered(60, 0.999_999), Duration::from_secs(60));
+        assert!(secs(32, 0.0) < secs(32, 0.5) && secs(32, 0.5) < secs(32, 0.999_999));
+
+        let draws: Vec<f64> = (0..64).map(|_| random_unit()).collect();
+        assert!(draws.iter().all(|u| (0.0..1.0).contains(u)), "{draws:?}");
+        // Distinct draws: a constant source would put every agent back in step.
+        assert!(draws.windows(2).any(|w| w[0].to_bits() != w[1].to_bits()), "{draws:?}");
     }
 
     #[test]
