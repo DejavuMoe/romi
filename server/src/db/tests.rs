@@ -59,7 +59,9 @@ impl Scratch {
 
 impl Drop for Scratch {
     fn drop(&mut self) {
-        for suffix in ["", ".wal", ".copy", ".good", ".imported", ".jsonl", ".old", ".replaced", ".replaced.wal"] {
+        for suffix in
+            ["", ".wal", ".copy", ".good", ".imported", ".jsonl", ".old", ".replaced", ".replaced.wal"]
+        {
             let _ = std::fs::remove_file(format!("{}{suffix}", self.0));
         }
         let _ = std::fs::remove_dir_all(format!("{}.tmp", self.0));

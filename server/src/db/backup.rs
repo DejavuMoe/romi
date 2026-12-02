@@ -765,9 +765,10 @@ fn activate(ex: &mut Exclusive<'_>, inner: &Arc<Inner>, staging: &str) -> Result
             // original's was moved aside with it and comes back with it.
             let _ = std::fs::remove_file(&live);
             let _ = std::fs::remove_file(&live_wal);
-            let mut rollback = std::fs::rename(&aside, &live)
-                .context("renaming the original database back")
-                .and_then(|()| move_if_present(&aside_wal, &live_wal).context("renaming the original WAL back"));
+            let mut rollback =
+                std::fs::rename(&aside, &live).context("renaming the original database back").and_then(
+                    |()| move_if_present(&aside_wal, &live_wal).context("renaming the original WAL back"),
+                );
             if rollback.is_ok() {
                 rollback = reopen(inner, Some(&mut *ex.conn));
             }
