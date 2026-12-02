@@ -470,6 +470,19 @@ impl Drop for ViewerSeat {
     }
 }
 
+/// The session a live stream is opened under, if any.
+///
+/// The digest rather than the result: signing out must reach a stream already
+/// running, and only the row it names can report whether it has.
+///
+/// A WebSocket handshake is a GET, so `SameSite=Lax` sends the cookie along
+/// from any same-site page, and nothing stops that page reading the frames. A
+/// handshake from another origin is therefore treated as anonymous, whatever
+/// cookie it carries: it gets the public frame, or 401 with the page closed.
+fn stream_session(app: &App, headers: &HeaderMap) -> Option<String> {
+    current_session(headers).filter(|hash| app.db.session_valid(hash)).filter(|_| same_origin(app, headers))
+}
+
 /// Live stream for the browser. Each connection runs its own timer -- simpler to
 /// reason about than a fan-out channel -- over a shared snapshot, so a timer
 /// costs no more than a send.
@@ -479,9 +492,7 @@ pub async fn live_ws(
     headers: HeaderMap,
     upgrade: WebSocketUpgrade,
 ) -> Response {
-    // The digest rather than the result: signing out must reach a stream already
-    // running, and only the row it names can report whether it has.
-    let session = current_session(&headers).filter(|hash| app.db.session_valid(hash));
+    let session = stream_session(&app, &headers);
     if session.is_none() && !app.public_page() {
         return (StatusCode::UNAUTHORIZED, "sign-in required").into_response();
     }
@@ -573,6 +584,88 @@ pub(crate) fn https_domain(site: &str) -> Option<reqwest::Url> {
     .then_some(url)
 }
 
+/// The serialized origin (`scheme://host[:port]`, default port omitted) of a
+/// URL or `Origin` value, or `None` when it has none -- including the opaque
+/// `null` a browser sends from a sandboxed frame or a `data:` page.
+fn serialized_origin(value: &str) -> Option<String> {
+    let origin = reqwest::Url::parse(value).ok()?.origin();
+    origin.is_tuple().then(|| origin.ascii_serialization())
+}
+
+/// Whether the request's `Origin`, when it carries one, is one of `expected`.
+/// A request without the header passes: only a browser sends it, and a browser
+/// sends it on every cross-origin write, so its absence is a same-origin
+/// navigation, an older browser relying on `SameSite`, or a non-browser client
+/// that has to hold the session cookie itself.
+fn origin_allowed(headers: &HeaderMap, expected: &[&str]) -> bool {
+    headers.get(header::ORIGIN).is_none_or(|origin| {
+        origin
+            .to_str()
+            .ok()
+            .and_then(serialized_origin)
+            .is_some_and(|origin| expected.contains(&origin.as_str()))
+    })
+}
+
+/// The origin this request was addressed to: its Host, under the scheme the
+/// trusted proxy reports, or `--site`'s scheme without one, or plain http for a
+/// hub answering directly.
+fn request_origin(app: &App, headers: &HeaderMap) -> Option<String> {
+    let host = headers.get(header::HOST)?.to_str().ok()?;
+    let scheme = crate::forwarded_proto(headers).unwrap_or(if app.site.starts_with("https://") {
+        "https"
+    } else {
+        "http"
+    });
+    if !matches!(scheme, "http" | "https") {
+        return None;
+    }
+    serialized_origin(&format!("{scheme}://{host}"))
+}
+
+/// Whether a request carrying the session cookie may act on it: it sent no
+/// `Origin`, or the one it sent is this request's own origin or `--site`'s.
+///
+/// `SameSite=Lax` keeps the cookie off cross-site subrequests, but not off
+/// same-site ones: a page on a sibling subdomain, or another service on the
+/// same host under a different port, is the same site and would otherwise
+/// drive the panel with the operator's session.
+pub(crate) fn same_origin(app: &App, headers: &HeaderMap) -> bool {
+    let own = request_origin(app, headers);
+    let site = serialized_origin(&app.site);
+    let expected: Vec<&str> = own.iter().chain(site.iter()).map(String::as_str).collect();
+    origin_allowed(headers, &expected)
+}
+
+/// Refuses a cookie-authenticated write from another origin before it reaches
+/// a handler. Applied to `/api/*` except `/api/agent/*`, whose callers present
+/// a bearer token rather than a cookie and are not browsers; reads are left to
+/// the handlers, which return nothing a cross-origin page can read.
+pub async fn reject_cross_origin_writes(
+    State(app): State<Shared>,
+    request: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> Response {
+    let path = request.uri().path();
+    let write = !matches!(
+        *request.method(),
+        axum::http::Method::GET | axum::http::Method::HEAD | axum::http::Method::OPTIONS
+    );
+    if write
+        && path.starts_with("/api/")
+        && !path.starts_with("/api/agent/")
+        && !same_origin(&app, request.headers())
+    {
+        debug!(
+            "refused {} {path}: Origin {:?} is not this hub's",
+            request.method(),
+            request.headers().get(header::ORIGIN)
+        );
+        return (StatusCode::FORBIDDEN, "cross-origin request refused").into_response();
+    }
+    next.run(request).await
+}
+
 /// Host and the proxy's scheme describe this request; --site must not turn an IP
 /// entry point into a domain entry point. The listener remains behind the trusted
 /// reverse proxy, which must preserve Host and set X-Forwarded-Proto.
@@ -607,8 +700,7 @@ fn provisioning_allowed(app: &App, headers: &HeaderMap) -> bool {
         return false;
     };
     let expected = url.origin().ascii_serialization();
-    let allowed =
-        headers.get(header::ORIGIN).is_none_or(|origin| origin.to_str().ok() == Some(expected.as_str()));
+    let allowed = origin_allowed(headers, &[expected.as_str()]);
     if !allowed {
         debug!("provisioning refused: Origin {:?} is not {expected}", headers.get(header::ORIGIN));
     }
@@ -1396,6 +1488,20 @@ pub async fn db_restore(
     headers: HeaderMap,
     body: axum::body::Body,
 ) -> Response {
+    // The panel always sends this type. A form post cannot, so a cross-site
+    // `<form>` cannot deliver a chunk even where no Origin reached the hub.
+    let octets = headers
+        .get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.split(';').next())
+        .is_some_and(|essence| essence.trim().eq_ignore_ascii_case("application/octet-stream"));
+    if !octets {
+        return (
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            "restore chunks must be sent as application/octet-stream",
+        )
+            .into_response();
+    }
     // One fixed path, which is what allows the file's own length to constitute
     // the entire protocol.
     // ponytail: one upload in flight per hub. Two started simultaneously land on
@@ -1940,7 +2046,7 @@ mod tests {
             Admin,
             State(app.clone()),
             Query(Chunk { offset: 0, total: bytes.len() as u64 }),
-            HeaderMap::new(),
+            octet_stream(),
             axum::body::Body::from(bytes),
         )
         .await;
@@ -1959,6 +2065,124 @@ mod tests {
             .collect();
         assert!(left.is_empty(), "left beside the database: {left:?}");
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    fn octet_stream() -> HeaderMap {
+        HeaderMap::from_iter([(header::CONTENT_TYPE, "application/octet-stream".parse().unwrap())])
+    }
+
+    /// Only the panel's own type is accepted. A cross-site `<form>` can send a
+    /// body only as a form or plain text, so this refuses it even when no
+    /// Origin reached the hub to be compared.
+    #[tokio::test]
+    async fn a_restore_chunk_must_be_an_octet_stream() {
+        let dir = std::env::temp_dir().join(format!("monitor-restore-type-{}", &random_token()[..16]));
+        std::fs::create_dir_all(&dir).unwrap();
+        let live = dir.join("live.db").to_string_lossy().into_owned();
+        let app = std::sync::Arc::new(App::for_test(Db::open(&live).unwrap()));
+        for kind in
+            [None, Some("text/plain"), Some("application/x-www-form-urlencoded"), Some("multipart/form-data")]
+        {
+            let headers = kind.map_or_else(HeaderMap::new, |kind| {
+                HeaderMap::from_iter([(header::CONTENT_TYPE, kind.parse().unwrap())])
+            });
+            let refused = db_restore(
+                Admin,
+                State(app.clone()),
+                Query(Chunk { offset: 0, total: 4 }),
+                headers,
+                axum::body::Body::from("abcd"),
+            )
+            .await;
+            assert_eq!(refused.status(), StatusCode::UNSUPPORTED_MEDIA_TYPE, "{kind:?}");
+        }
+        assert!(!std::path::Path::new(&format!("{live}.upload")).exists(), "nothing was received");
+        // Parameters and case do not matter.
+        let mut headers = octet_stream();
+        headers.insert(header::CONTENT_TYPE, "Application/Octet-Stream; x=1".parse().unwrap());
+        let partial = db_restore(
+            Admin,
+            State(app.clone()),
+            Query(Chunk { offset: 0, total: 8 }),
+            headers,
+            "abcd".into(),
+        )
+        .await;
+        assert_eq!(partial.status(), StatusCode::OK);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn an_origin_must_be_the_one_the_request_was_addressed_to() {
+        let with = |site: &str, pairs: &[(&str, &str)]| {
+            let app = App { site: site.into(), ..app() };
+            let headers =
+                HeaderMap::from_iter(pairs.iter().map(|(k, v)| {
+                    (header::HeaderName::from_bytes(k.as_bytes()).unwrap(), v.parse().unwrap())
+                }));
+            same_origin(&app, &headers)
+        };
+        let proxied = [("host", "monitor.example.com"), ("x-forwarded-proto", "https")];
+        let from = |origin: &'static str| {
+            let mut pairs = proxied.to_vec();
+            pairs.push(("origin", origin));
+            pairs
+        };
+
+        // No Origin: left to SameSite.
+        assert!(with("", &proxied));
+        assert!(with("", &[]));
+        // The request's own origin, default port written or not.
+        assert!(with("", &from("https://monitor.example.com")));
+        assert!(with("", &from("https://monitor.example.com:443")));
+        assert!(with("", &from("https://MONITOR.example.com")));
+        // Another scheme, port, sibling subdomain or the opaque origin is not.
+        for origin in [
+            "http://monitor.example.com",
+            "https://monitor.example.com:8443",
+            "https://evil.example.com",
+            "null",
+            "not a url",
+        ] {
+            assert!(!with("", &from(origin)), "{origin}");
+        }
+        // Without a forwarded scheme the --site scheme applies, then plain http.
+        let direct = [("host", "127.0.0.1:28080"), ("origin", "http://127.0.0.1:28080")];
+        assert!(with("", &direct));
+        assert!(!with("https://monitor.example.com", &direct));
+        // --site's own origin is accepted as well, for a proxy that rewrites Host.
+        let rewritten = [
+            ("host", "127.0.0.1:28080"),
+            ("x-forwarded-proto", "https"),
+            ("origin", "https://monitor.example.com"),
+        ];
+        assert!(with("https://monitor.example.com", &rewritten));
+        assert!(!with("", &rewritten));
+        // An Origin with no Host to compare it with is refused.
+        assert!(!with("", &[("origin", "https://monitor.example.com")]));
+    }
+
+    /// A live stream from another origin carries the cookie -- the handshake is
+    /// a GET -- but must not be served the admin frame on it.
+    #[test]
+    fn a_cross_origin_stream_is_not_given_the_session() {
+        let app = app();
+        let token = random_token();
+        app.db.create_session(&crate::auth::sha256(&token), Utc::now().timestamp() + 3600).unwrap();
+        let mut headers = domain_headers();
+        headers.insert(header::COOKIE, format!("{}={token}", crate::auth::COOKIE).parse().unwrap());
+
+        assert!(stream_session(&app, &headers).is_some(), "no Origin: the session stands");
+        headers.insert(header::ORIGIN, "https://monitor.example.com".parse().unwrap());
+        assert!(stream_session(&app, &headers).is_some(), "same origin: the session stands");
+        headers.insert(header::ORIGIN, "https://evil.example.com".parse().unwrap());
+        assert!(stream_session(&app, &headers).is_none(), "another origin streams as anonymous");
+        // Which then means 401 while the status page is closed, and the public
+        // frame while it is open.
+        assert!(!app.public_page());
+        assert_eq!(stream_audience(&app, None), None);
+        app.db.set("public_page", "on").unwrap();
+        assert_eq!(stream_audience(&app, None), Some(false));
     }
 
     /// A connected agent holding one report. The receiver is returned because

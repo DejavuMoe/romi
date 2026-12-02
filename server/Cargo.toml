@@ -50,6 +50,8 @@ serde_urlencoded = "0.7"
 # Only the tests need a movable clock; the relay deadline spans minutes.
 # dev-dependencies do not reach the shipped binary.
 tokio = { version = "1", features = ["test-util"] }
+# Drives the assembled router in tests; already in the tree through axum.
+tower = { version = "0.5", features = ["util"] }
 
 [[bin]]
 name = "romi-bench"
