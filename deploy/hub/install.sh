@@ -305,14 +305,36 @@ fi
 # the failure surfaces only as "Permission denied" at exec time.
 install -d -m 0755 "$(dirname "$OPT_ROOT")"
 install -d -m 0755 "$OPT_ROOT" "$OPT_RELEASES"
+
+# /var/lib/romi belongs to the Hub account, which can replace any entry in it
+# with a symbolic link. Refuse links and non-directories there rather than
+# following them as root, and never change ownership through a link. The state
+# directory itself sits in root-owned /var/lib, so an operator may point it
+# elsewhere with a link; "$STATE_DIR/." names that link's target.
+require_real_dir() {
+    if [ -L "$1" ] || { [ -e "$1" ] && [ ! -d "$1" ]; }; then
+        die "$1 is a symbolic link or not a directory; refusing to use it"
+    fi
+}
+require_real_dir "$STATE_DIR/tmp"
+require_real_dir "$DIST_ROOT"
+if [ "$REAL_SYSTEM" = 1 ] && [ -d "$DIST_ROOT" ]; then
+    [ "$(stat -c %u "$DIST_ROOT")" = 0 ] || die "$DIST_ROOT is not owned by root; refusing to use it"
+fi
 install -d -m 0750 "$STATE_DIR"
 # DuckDB spill files contain database rows; match the Hub's owner-only policy.
-install -d -m 0700 "$STATE_DIR/tmp"
+# An existing directory is the Hub's own and is left as it is.
+if [ ! -d "$STATE_DIR/tmp" ]; then
+    mkdir -m 0700 "$STATE_DIR/tmp"
+    if [ "$REAL_SYSTEM" = 1 ]; then
+        chown -h "$HUB_USER:$HUB_GROUP" "$STATE_DIR/tmp"
+    fi
+fi
 install -d -m 0750 "$DIST_ROOT"
 install -d -m 0750 "$ETC_DIR"
 if [ "$REAL_SYSTEM" = 1 ]; then
-    chown "$HUB_USER:$HUB_GROUP" "$STATE_DIR" "$STATE_DIR/tmp"
-    chown "root:$HUB_GROUP" "$DIST_ROOT" "$ETC_DIR"
+    chown -h "$HUB_USER:$HUB_GROUP" "$STATE_DIR/."
+    chown -h "root:$HUB_GROUP" "$DIST_ROOT" "$ETC_DIR"
 fi
 
 if [ -e "$OPT_VERSION" ]; then
@@ -352,7 +374,7 @@ install -d -m 0750 "$dist_stage"
 install -m 0640 "$BIN_AGENT" "$dist_stage/romi-agent"
 install -m 0640 "$dist_tmp" "$dist_stage/distribution.json"
 if [ "$REAL_SYSTEM" = 1 ]; then
-    chown "root:$HUB_GROUP" "$dist_stage" "$dist_stage/romi-agent" "$dist_stage/distribution.json"
+    chown -h "root:$HUB_GROUP" "$dist_stage" "$dist_stage/romi-agent" "$dist_stage/distribution.json"
 fi
 # Other supported Agents travel in the verified Hub archive, never from a
 # mutable remote download. Each target has separate metadata and immutable URL.
@@ -369,7 +391,7 @@ for agent_target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu x86_64-un
         "$version" "$agent_target" "${agent_target%%-*}" "$extra_sha" "$extra_size" > "$extra_dir/distribution.json"
     chmod 0640 "$extra_dir/distribution.json"
     if [ "$REAL_SYSTEM" = 1 ]; then
-        chown "root:$HUB_GROUP" "$extra_dir" "$extra_dir/romi-agent" "$extra_dir/distribution.json"
+        chown -h "root:$HUB_GROUP" "$extra_dir" "$extra_dir/romi-agent" "$extra_dir/distribution.json"
     fi
 done
 if [ -e "$DIST_DIR" ]; then
@@ -381,7 +403,7 @@ if [ -e "$DIST_DIR" ]; then
         install -d -m 0750 "$DIST_DIR/$agent_target"
         mv -f "$dist_stage/$agent_target/romi-agent" "$DIST_DIR/$agent_target/romi-agent"
         mv -f "$dist_stage/$agent_target/distribution.json" "$DIST_DIR/$agent_target/distribution.json"
-        if [ "$REAL_SYSTEM" = 1 ]; then chown "root:$HUB_GROUP" "$DIST_DIR/$agent_target"; fi
+        if [ "$REAL_SYSTEM" = 1 ]; then chown -h "root:$HUB_GROUP" "$DIST_DIR/$agent_target"; fi
         rmdir "$dist_stage/$agent_target"
     done
     rmdir "$dist_stage"
@@ -395,7 +417,7 @@ env_stage="$ETC_DIR/.hub.env.$$"
 printf 'ROMI_SITE=%s\n' "$SITE" > "$env_tmp"
 install -m 0640 "$env_tmp" "$env_stage"
 if [ "$REAL_SYSTEM" = 1 ]; then
-    chown "root:$HUB_GROUP" "$env_stage"
+    chown -h "root:$HUB_GROUP" "$env_stage"
 fi
 mv -f "$env_stage" "$HUB_ENV"
 
@@ -414,7 +436,7 @@ unit_stage="$UNIT_PATH.$$"
 [ ! -e "$unit_stage" ] || die "temporary unit path already exists: $unit_stage"
 install -m "$UNIT_MODE" "$unit_tmp" "$unit_stage"
 if [ "$REAL_SYSTEM" = 1 ]; then
-    chown "root:root" "$unit_stage"
+    chown -h "root:root" "$unit_stage"
 fi
 mv -f "$unit_stage" "$UNIT_PATH"
 
