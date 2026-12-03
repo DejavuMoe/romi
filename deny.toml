@@ -19,19 +19,6 @@ yanked = "deny"
 # One file serves both manifests; an entry for the Hub alone is unused for the Agent.
 unused-ignored-advisory = "allow"
 ignore = [
-    # zip 6.0.0 is a build-dependency of libduckdb-sys, used only to unpack a
-    # downloaded prebuilt libduckdb (DUCKDB_DOWNLOAD_LIB). The Hub builds the
-    # bundled sources, which never call it, and does not link zip. The fixed
-    # zip (>= 9.0.5) needs a newer libduckdb-sys.
-    # Remove these entries in the DuckDB upgrade that moves server/Cargo.lock
-    # off zip 6 (cargo tree -i zip shows none below 9.0.5).
-    { id = "RUSTSEC-2026-0367", reason = "zip 6.0.0 is a libduckdb-sys build-dependency, used only with DUCKDB_DOWNLOAD_LIB; the bundled Hub build never runs it and does not link it. Remove when libduckdb-sys no longer resolves zip < 9.0.5 (cargo tree -i zip)" },
-    { id = "RUSTSEC-2026-0368", reason = "zip 6.0.0 is a libduckdb-sys build-dependency, used only with DUCKDB_DOWNLOAD_LIB; the bundled Hub build never runs it and does not link it. Remove when libduckdb-sys no longer resolves zip < 9.0.5 (cargo tree -i zip)" },
-    { id = "RUSTSEC-2026-0369", reason = "zip 6.0.0 is a libduckdb-sys build-dependency, used only with DUCKDB_DOWNLOAD_LIB; the bundled Hub build never runs it and does not link it. Remove when libduckdb-sys no longer resolves zip < 9.0.5 (cargo tree -i zip)" },
-    { id = "RUSTSEC-2026-0429", reason = "zip 6.0.0 is a libduckdb-sys build-dependency, used only with DUCKDB_DOWNLOAD_LIB; the bundled Hub build never runs it and does not link it. Remove when libduckdb-sys no longer resolves zip < 9.0.5 (cargo tree -i zip)" },
-    { id = "RUSTSEC-2026-0545", reason = "zip 6.0.0 is a libduckdb-sys build-dependency, used only with DUCKDB_DOWNLOAD_LIB; the bundled Hub build never runs it and does not link it. Remove when libduckdb-sys no longer resolves zip < 9.0.5 (cargo tree -i zip)" },
-    { id = "RUSTSEC-2026-0547", reason = "zip 6.0.0 is a libduckdb-sys build-dependency, used only with DUCKDB_DOWNLOAD_LIB; the bundled Hub build never runs it and does not link it. Remove when libduckdb-sys no longer resolves zip < 9.0.5 (cargo tree -i zip)" },
-    { id = "RUSTSEC-2026-0548", reason = "zip 6.0.0 is a libduckdb-sys build-dependency, used only with DUCKDB_DOWNLOAD_LIB; the bundled Hub build never runs it and does not link it. Remove when libduckdb-sys no longer resolves zip < 9.0.5 (cargo tree -i zip)" },
     # chrono is unmaintained with no patched release; the advisory recommends
     # jiff or time. The Hub uses it directly and DuckDB's arrow crates pull it.
     { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained, no patched release; used by the Hub and by DuckDB's arrow crates. Remove when server/Cargo.lock no longer contains chrono (Hub moved to jiff or time and arrow dropped it), or when the advisory is withdrawn" },
