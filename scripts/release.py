@@ -218,7 +218,6 @@ def component_sources(component: str):
             ("docs/storage.md", "docs/storage.md", 0o644),
             ("deploy/hub/install.sh", "deploy/hub/install.sh", 0o755),
             ("deploy/hub/romi-hub.service.in", "deploy/hub/romi-hub.service.in", 0o644),
-            ("deploy/hub/romi-hub.openrc.in", "deploy/hub/romi-hub.openrc.in", 0o644),
         )
     if component == "agent":
         return (
@@ -755,7 +754,6 @@ def fixture_release_inputs(root: Path) -> Path:
     for relative in (
         "deploy/hub/install.sh",
         "deploy/hub/romi-hub.service.in",
-        "deploy/hub/romi-hub.openrc.in",
         "deploy/agent/install.sh",
         "deploy/agent/romi-agent.service.in",
         "deploy/agent/romi-agent.openrc.in",

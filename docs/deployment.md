@@ -1,7 +1,8 @@
 # 部署与升级
 
-Hub 运行在 glibc 2.36 或更高的 Linux 主机上（如 Debian 12+），只有 GNU 构建；Alpine 等 musl 系统不能运行 Hub，请在 GNU 发行版主机上运行它。
-Agent 支持 Debian（systemd）与 Alpine（OpenRC），安装器支持 `--init auto|systemd|openrc`；
+Hub 只支持 glibc 2.36 或更高、以 systemd 为 init 的 Linux 主机（如 Debian 12+），只有 GNU 构建；
+Alpine 等 musl 或 OpenRC 系统不能运行 Hub，请在 GNU 发行版的 systemd 主机上运行它，安装器在没有 systemd 的主机上报错退出。
+Agent 支持 Debian（systemd）与 Alpine（OpenRC），Agent 安装器支持 `--init auto|systemd|openrc`；
 平台矩阵与工件见[发布](release.md)。Hub/Agent 都以独立非 root 账号运行。Hub 仅监听回环，外部 HTTPS 由反向代理终止。
 原生安装需要 shell、curl、sha256sum 和系统账号管理工具；Hub 需要系统 libstdc++。
 Agent Docker 镜像见下文「Agent Docker」一节；不提供 Hub Docker 交付，也不提供从可变 master 源码执行 `curl | sh` 的安装路径。
@@ -20,7 +21,7 @@ Hub 从发布包安装，Agent 从你的 Hub 安装。两者使用不同的来�
 安装器不下载源码或二进制，也不自行校验 attestation 或 `SHA256SUMS`；它检查 `release.json`（Hub 组件、公开发行、版本与 target）并运行两个二进制的 `--version`，拒绝 release candidate 与本地快照。
 `--site` 必须是 `https://` 加域名（可带端口），不能是 IP、localhost，也不能带路径、查询或 userinfo。
 Hub 默认监听 `127.0.0.1:28080`，可用 `--port` 修改（Nginx 的 `proxy_pass` 需同步）。
-`--no-start` 不启动 Hub；在已运行的系统上，安装器仍会先停止 Hub 再切换 `current`，之后需手动 `systemctl start romi-hub` 或 `rc-service romi-hub start`。
+`--no-start` 不启动 Hub；在已运行的系统上，安装器仍会先停止 Hub 再切换 `current`，之后需手动 `systemctl start romi-hub`。
 
 ### 接入 Agent
 
@@ -70,7 +71,7 @@ Hub 安装成功并配置了内置 Agent 分发后：
 /etc/romi/
     hub.env                     # ROMI_SITE，0640 root:romi
     agent.env                   # Agent 的地址、令牌与间隔，0600
-/etc/systemd/system/romi-hub.service 或 /etc/init.d/romi-hub
+/etc/systemd/system/romi-hub.service
 ```
 
 目录用途：
@@ -88,7 +89,7 @@ Hub 安装成功并配置了内置 Agent 分发后：
 Hub 使用专用系统账号 `romi`，无交互 shell。Agent 使用专用系统账号 `romi-agent`，
 同样无交互 shell。两者都不获得 Linux capabilities。
 
-Hub 的服务文件来自 release 归档中的 `deploy/hub/romi-hub.service.in` 或 `romi-hub.openrc.in`。
+Hub 的 systemd unit 来自 release 归档中的 `deploy/hub/romi-hub.service.in`。
 Agent 总是使用 `install.sh` 内嵌的 unit 与 OpenRC 脚本，从不读取脚本所在目录中的模板文件；`deploy/agent/romi-agent.service.in` 是与内嵌 unit 保持一致的审阅副本。
 systemd 下，安装器先对指向新版本目录的临时副本执行 `systemd-analyze verify`（如果可用），通过后才安装。
 每次安装都按本次参数重写 `hub.env` 与服务文件。
@@ -234,7 +235,7 @@ romi 不实现自更新、Hub 触发的远程更新或远程命令执行。
 
 ## 升级与备份
 
-升级前先在面板「数据」页做一次应用备份，再在**新 release 的解压目录**运行安装器，并重复首次安装时的 `--port` 与 `--init`：
+升级前先在面板「数据」页做一次应用备份，再在**新 release 的解压目录**运行安装器，并重复首次安装时的 `--port`：
 
 ```sh
 sudo sh deploy/hub/install.sh --site https://hub.example.com
@@ -245,6 +246,8 @@ sudo sh deploy/hub/install.sh --site https://hub.example.com
 
 只把 `current` 改回旧版本不能回退：旧 Hub 会因分发目录版本与自身不符而拒绝启动，数据库 schema 若已迁移也会被旧 Hub 拒绝打开（见[存储](storage.md)）。
 回到旧版本需要用旧 release 的安装器重新安装，并恢复升级前的应用备份。
+
+原先运行在 Alpine（musl 构建）或 OpenRC 上的 Hub 不能原地升级：在 glibc 2.36+ 的 systemd 主机上安装新版本，再恢复旧 Hub 的应用备份。
 
 备份必须使用 romi 的一致性备份接口（面板「数据」页或 API），
 不要直接复制正在运行的 DuckDB 文件、WAL 或 spill 目录；release 目录的版本化与数据库安全无关。
@@ -399,4 +402,4 @@ sudo journalctl -u romi-hub -n 100 --no-pager
 sudo journalctl -u romi-agent -n 100 --no-pager
 ```
 
-OpenRC 使用 `rc-service romi-hub status` / `rc-service romi-agent status` 检查服务，日志位置见 [Alpine / OpenRC](#alpine-openrc)。反馈问题前去掉日志中的令牌、注册 key 和其他凭据。
+OpenRC 上的 Agent 使用 `rc-service romi-agent status` 检查服务，日志位置见 [Alpine / OpenRC](#alpine-openrc)。反馈问题前去掉日志中的令牌、注册 key 和其他凭据。
