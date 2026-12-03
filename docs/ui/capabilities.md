@@ -11,13 +11,13 @@
 | public | `/` | 概览与按状态筛选、按名称/地区/系统搜索、卡片/列表切换、站点默认视图、节点搜索面板（`/`、⌘K 或 Ctrl+K）、中英文与明暗切换、地球与昼夜图、进入详情/登录；状态页未公开时显示登录提示 | `web/src/App.tsx`、`Fleet.tsx`、`Globe.tsx`、`DayMap.tsx`、`Palette.tsx`、`Shell.tsx` |
 | node-detail | `/node/{id}`、`/admin/node/{id}` | 资源（CPU、RAM/ZRAM/Swap、磁盘、进程、TCP/UDP）、监测（逐任务延迟、范围与丢包，可削峰）与流量（上传/下载）三个页签，各自时间窗；图表/表格、同步十字线与拖选缩放；实时指标与系统信息；登录后显示地址与备注；返回/深链 | `web/src/components/NodeDetail.tsx` |
 | login | `/admin/` 未登录态 | 账号密码（唯一登录方式）、错误提示、密码显示开关、语言与主题 | `admin/src/components/Login.tsx`、`auth.rs` |
-| nodes | `/admin/nodes` | 关注节点、名称/IP/标识搜索、状态筛选、资源/网络管理列表、双栈 IP 复制、Agent 版本、优先级；四页签检查器、新建/编辑/删除、带宽/协议、安装、轮换、流量修正与账单；三步添加等待首次上报 | `sections/nodes.tsx`、`sections/node-forms.tsx` |
+| nodes | `/admin/nodes` | 关注节点、按名称/地区/系统/IP/接入标识搜索、与公开页一致的四种状态筛选、每行的详情入口、资源/网络管理列表、双栈 IP 复制、Agent 版本、优先级；四页签检查器、新建/编辑/删除、带宽/协议、安装、轮换、流量修正与账单；三步添加等待首次上报 | `sections/nodes.tsx`、`sections/node-forms.tsx` |
 | registration | 后台弹窗 | 开启/关闭注册窗口、复制短期命令、倒计时、窗口开启后新增节点列表；说明新节点默认公开、名称为随机的 `node-xxxxxx`、可在节点设置中修改 | `useRegisterWindow`、`RegisterDialog` |
 | probes | `/admin/ping` | 新增/编辑/删除 host:port、间隔、节点指派；节点可筛选，可全选、仅选在线或清空 | `sections/probes.tsx`；`api::save_ping_task` |
 | notifications | `/admin/notify` | Telegram/Webhook、凭据不回显、模板在光标处插入占位符与预览、Webhook 请求体 JSON 校验、按渠道测试且各渠道操作独立忙态、未保存禁用测试、提醒规则、节点离线开关 | `sections/notify.tsx`；`notify.rs` |
 | data | `/admin/data` | 数据统计、下载备份、上传恢复（须填写当前密码并勾选已保留当前备份；密码错误就地提示并保留输入，尝试过多在复选框下提示；校验阶段不可取消）、取消、维护确认与周期配置；刷新失败时保留已显示的数据并提供重试 | `sections/data.tsx`；`api::db_*` |
 | security | `/admin/security` | 修改账号/密码（需当前密码；改名也须同时设置至少 12 位的新密码）、会话删除（先确认）；会话列表读取失败在卡片内提示并可重试 | `sections/security.tsx`；`auth.rs` |
-| settings | `/admin/settings` | 站点名、分钟保留期、公开页及默认视图、连续在线阈值、本地 GeoLite Country 更新；字段就地校验，有未保存修改时显示保存条，可保存或放弃 | `sections/settings.tsx`；`api::save_settings`、`geo.rs` |
+| settings | `/admin/settings` | 站点名、分钟保留期、公开页及默认视图、连续在线阈值、本地 GeoLite Country 更新；字段就地校验；站点、历史与在线两张卡片各自保存或放弃，保存一张不影响另一张未保存的输入 | `sections/settings.tsx`；`api::save_settings`、`geo.rs` |
 
 ## 领域对象与权限
 
@@ -58,7 +58,7 @@
 
 ## 交互、可访问性与限制
 
-当前使用 React、原生表单控件（下拉为原生 `select`）、Radix Dialog（弹窗、检查器与搜索面板）、CSS 实现的图标按钮提示、SVG 历史图，以及 canvas 地球与昼夜图；有可见焦点、明暗主题、减少动画样式。
+当前使用 React、表单控件（下拉是自绘的按钮加列表，键盘操作与原生一致；日期与文件仍用原生控件，外观按设计变量绘制）、Radix Dialog（弹窗、检查器与搜索面板）、CSS 实现的图标按钮提示、SVG 历史图，以及 canvas 地球与昼夜图；有可见焦点、明暗主题、减少动画样式。
 节点详情的历史页签按 ARIA tabs 实现：整组只占一个 Tab 停留点，方向键与 Home/End 切换并环绕、焦点跟随；页签的 `aria-controls` 只指向页面中存在的面板，面板以 `aria-labelledby` 指回所选页签。
 公开卡片的链接只含节点名，点击卡片任意处都进入详情；状态、资源与账单数字作为卡片自身文字朗读，不被 `aria-label` 覆盖。
 状态块是可按下的按钮，卡片/列表是单选组；搜索面板用方向键选择、Enter 打开、Esc 关闭。
