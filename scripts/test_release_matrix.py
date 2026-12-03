@@ -32,7 +32,7 @@ class MatrixTests(unittest.TestCase):
                     format=1, target=target, version=identity.version, source_commit=identity.commit,
                     rustc='rustc fixture', rustc_host=target, binaries=binaries,
                     image=release.IMAGES[target], native_machine=target.split('-')[0],
-                    smoke='success', openrc='success' if target.endswith('musl') else 'not-applicable')))
+                    smoke='success')))
             for arch in matrix.ARCHES:
                 directory = inputs / ('container-' + arch)
                 directory.mkdir()
