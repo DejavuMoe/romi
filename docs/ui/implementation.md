@@ -1,6 +1,6 @@
 # 界面实现契约
 
-已批准的界面为 v15「晨昏」。规格在 `designs/romi-next/revision-v15/`：`public.html` 是状态页，`index.html` 是管理面板，`system.html` 是视觉规范。状态和源文件映射由 `designs/romi-next/ui-contract.json` 管理；v15 的状态页、管理面板与视觉规范三个 surface 均为 implemented。v16（`designs/romi-next/revision-v16/`）只改管理面板的恢复备份与批量注册两个对话框，其余以 v15 为准；`control-panel-v16` 为 implemented。
+界面规格是 `designs/romi-next/` 中的原型（v15「晨昏」）：`public.html` 是状态页，`index.html` 是管理面板，`system.html` 是视觉规范。原型只有一份，就地修改，历史在 Git 中。评审状态由 `designs/romi-next/design-review.json` 管理，状态和源文件映射由 `designs/romi-next/ui-contract.json` 管理，三个 surface 为 `public-status`、`control-panel` 和 `design-system`。
 状态页、节点详情、后台登录与导航、节点管理，以及监测、通知、数据、安全和站点设置五个分区都使用 v15 组件，界面文字全部经 `T()`，有英文词条。详情采用 SVG 历史图表，可切换表格、同步十字线和拖选时间范围；资源图数量为奇数时，首图占满一行。后台推送与公开页复用同一采样缓存，详情和检查器的实时曲线由收到的推送积累。
 
 后台节点页显示需要关注的节点、资源与网络管理列表。管理操作打开全高的右侧检查器，分概览、设置、账单与流量、安装四个页签；保存行保持可达。添加节点依次命名、显示一次性令牌与安装命令、等待真实首次上报。注册窗口列表按 Hub 返回的创建时间与窗口起始 ID 区分新节点，重载后仍可读取；创建时间仅在管理员节点响应中返回。部分字段更新和未编辑流量计数保持不变。

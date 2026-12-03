@@ -57,6 +57,6 @@ const server = createServer((request, response) => {
 server.listen(PORT, '127.0.0.1', () => {
   const base = `http://127.0.0.1:${PORT}`
   console.log(`design preview on ${base}`)
-  console.log(`  admin  ${base}/romi-next/revision-v12/index.html`)
-  console.log(`  public ${base}/romi-next/revision-v12/public.html`)
+  console.log(`  admin  ${base}/romi-next/index.html`)
+  console.log(`  public ${base}/romi-next/public.html`)
 })

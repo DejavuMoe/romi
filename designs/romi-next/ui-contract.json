@@ -13,238 +13,33 @@
   "designSources": "design-sources.json",
   "surfaces": [
     {
-      "id": "control-panel-v14",
+      "id": "control-panel",
       "contentProfile": "operational-strict",
       "prototype": {
-        "entry": "revision-v14/index.html",
-        "assetPath": "revision-v14/index.html",
+        "entry": "index.html",
+        "assetPath": "index.html",
         "files": [
-          "revision-v14/index.html",
-          "revision-v14/app.jsx",
-          "revision-v14/screens.jsx",
-          "revision-v14/components.jsx",
-          "revision-v14/fixtures.js",
-          "revision-v14/styles.css"
-        ],
-        "states": [
-          "ready",
-          "loading",
-          "empty",
-          "error",
-          "offline",
-          "permission",
-          "confirmation",
-          "progress",
-          "cancel",
-          "retry"
-        ],
-        "stableIds": [
-          "main",
-          "nodes",
-          "node-detail",
-          "login",
-          "probes",
-          "notifications",
-          "data",
-          "security",
-          "settings"
-        ]
-      },
-      "production": {
-        "routeOrWindow": "/admin/* including /admin/node/{id}",
-        "files": [
-          "admin/src/App.tsx",
-          "admin/src/components/Admin.tsx",
-          "admin/src/components/sections/common.tsx",
-          "admin/src/components/sections/nodes.tsx",
-          "admin/src/components/sections/node-forms.tsx",
-          "admin/src/components/sections/probes.tsx",
-          "admin/src/components/sections/notify.tsx",
-          "admin/src/components/sections/data.tsx",
-          "admin/src/components/sections/security.tsx",
-          "admin/src/components/sections/settings.tsx",
-          "admin/src/components/Login.tsx",
-          "web/src/components/NodeDetail.tsx",
-          "styles/theme.css",
-          "styles/layout.css",
-          "admin/src/components/Navigation.tsx",
-          "shared/nodes.ts",
-          "shared/format.ts",
-          "server/src/api.rs",
-          "server/src/db/schema.rs",
-          "server/src/db/queries.rs",
-          "agent/src/collect.rs",
-          "server/src/auth.rs",
-          "server/src/geo.rs"
-        ],
-        "interfaces": [
-          "GET /api/me",
-          "GET /api/nodes",
-          "WS /api/ws",
-          "GET /api/nodes/{id}/metrics",
-          "POST /api/nodes",
-          "GET /api/nodes/{id}/metrics",
-          "POST/DELETE /api/register-window",
-          "GET/POST/DELETE /api/ping-tasks",
-          "GET/PUT /api/settings; POST /api/notify/test",
-          "GET /api/db; GET /api/db/backup; POST /api/db/restore; POST /api/db/maintenance",
-          "GET/PUT /api/settings; GET/DELETE /api/sessions",
-          "GET/PUT /api/settings",
-          "POST /api/auth/login",
-          "GET/POST/DELETE /api/geolite"
-        ],
-        "tests": [
-          "e2e/admin.spec.mjs",
-          "e2e/public.spec.mjs",
-          "e2e/visual-contract.spec.mjs",
-          "e2e/approved-v12.spec.mjs",
-          "e2e/approved-v13.spec.mjs",
-          "e2e/approved-v14.spec.mjs"
-        ]
-      },
-      "views": [
-        {
-          "id": "nodes",
-          "route": "/admin/",
-          "interface": "POST /api/nodes"
-        },
-        {
-          "id": "node-detail",
-          "route": "/admin/node/{id}",
-          "interface": "GET /api/nodes/{id}/metrics"
-        },
-        {
-          "id": "registration",
-          "route": "/admin/",
-          "interface": "POST/DELETE /api/register-window"
-        },
-        {
-          "id": "probes",
-          "route": "/admin/ping",
-          "interface": "GET/POST/DELETE /api/ping-tasks"
-        },
-        {
-          "id": "notifications",
-          "route": "/admin/notify",
-          "interface": "GET/PUT /api/settings; POST /api/notify/test"
-        },
-        {
-          "id": "data",
-          "route": "/admin/data",
-          "interface": "GET /api/db; GET /api/db/backup; POST /api/db/restore; POST /api/db/maintenance"
-        },
-        {
-          "id": "security",
-          "route": "/admin/security",
-          "interface": "GET/PUT /api/settings; GET/DELETE /api/sessions"
-        },
-        {
-          "id": "settings",
-          "route": "/admin/settings",
-          "interface": "GET/PUT /api/settings; GET/POST/DELETE /api/geolite"
-        },
-        {
-          "id": "login",
-          "route": "/admin/",
-          "interface": "POST /api/auth/login"
-        }
-      ],
-      "status": "implemented"
-    },
-    {
-      "id": "public-status-v14",
-      "contentProfile": "operational-strict",
-      "prototype": {
-        "entry": "revision-v14/public.html",
-        "assetPath": "revision-v14/public.html",
-        "files": [
-          "revision-v14/public.html",
-          "revision-v14/app.jsx",
-          "revision-v14/screens.jsx",
-          "revision-v14/components.jsx",
-          "revision-v14/fixtures.js",
-          "revision-v14/styles.css"
-        ],
-        "states": [
-          "ready",
-          "loading",
-          "empty",
-          "error",
-          "offline",
-          "permission",
-          "confirmation",
-          "progress",
-          "cancel",
-          "retry"
-        ],
-        "stableIds": [
-          "main",
-          "public",
-          "node-detail"
-        ]
-      },
-      "production": {
-        "routeOrWindow": "/node/{id}",
-        "files": [
-          "web/src/components/NodeDetail.tsx",
-          "web/src/components/ui/controls.tsx",
-          "web/src/components/ui/feedback.tsx",
-          "styles/public.css",
-          "shared/format.ts",
-          "server/src/api.rs",
-          "server/src/db/schema.rs",
-          "server/src/db/queries.rs",
-          "agent/src/collect.rs"
-        ],
-        "interfaces": [
-          "GET /api/nodes",
-          "WS /api/ws",
-          "GET /api/nodes/{id}/metrics"
-        ],
-        "tests": [
-          "e2e/public.spec.mjs",
-          "e2e/approved-v13.spec.mjs",
-          "e2e/approved-v14.spec.mjs",
-          "e2e/hardening.spec.mjs"
-        ]
-      },
-      "views": [
-        {
-          "id": "node-detail",
-          "route": "/node/{id}",
-          "interface": "GET /api/nodes/{id}/metrics"
-        }
-      ],
-      "status": "implemented"
-    },
-    {
-      "id": "control-panel-v15",
-      "contentProfile": "operational-strict",
-      "prototype": {
-        "entry": "revision-v15/index.html",
-        "assetPath": "revision-v15/index.html",
-        "files": [
-          "revision-v15/index.html",
-          "revision-v15/i18n.js",
-          "revision-v15/locale-en.js",
-          "revision-v15/icons.js",
-          "revision-v15/land.js",
-          "revision-v15/geo.js",
-          "revision-v15/fixtures.js",
-          "revision-v15/format.js",
-          "revision-v15/sim.js",
-          "revision-v15/ui.jsx",
-          "revision-v15/charts.jsx",
-          "revision-v15/atlas.jsx",
-          "revision-v15/fleet.jsx",
-          "revision-v15/detail.jsx",
-          "revision-v15/palette.jsx",
-          "revision-v15/admin-nodes.jsx",
-          "revision-v15/admin-sections.jsx",
-          "revision-v15/admin.jsx",
-          "revision-v15/styles.css",
-          "revision-v15/pages.css",
-          "revision-v15/admin.css"
+          "index.html",
+          "i18n.js",
+          "locale-en.js",
+          "icons.js",
+          "land.js",
+          "geo.js",
+          "fixtures.js",
+          "format.js",
+          "sim.js",
+          "ui.jsx",
+          "charts.jsx",
+          "atlas.jsx",
+          "fleet.jsx",
+          "detail.jsx",
+          "palette.jsx",
+          "admin-nodes.jsx",
+          "admin-sections.jsx",
+          "admin.jsx",
+          "styles.css",
+          "pages.css",
+          "admin.css"
         ],
         "states": [
           "ready",
@@ -323,7 +118,7 @@
           "POST/DELETE /api/register-window",
           "GET/POST/DELETE /api/ping-tasks",
           "GET/PUT /api/settings; POST /api/notify/test",
-          "GET /api/db; GET /api/db/backup; POST /api/db/restore; POST /api/db/maintenance",
+          "GET /api/db; GET /api/db/backup; POST /api/db/restore/authorize; POST /api/db/restore; POST /api/db/maintenance",
           "GET/PUT /api/settings; GET/DELETE /api/sessions",
           "GET/PUT /api/settings",
           "POST /api/auth/login",
@@ -337,7 +132,10 @@
           "e2e/approved-v13.spec.mjs",
           "e2e/approved-v14.spec.mjs",
           "e2e/v15-admin.spec.mjs",
-          "e2e/v15-sections.spec.mjs"
+          "e2e/v15-sections.spec.mjs",
+          "e2e/v16-restore.spec.mjs",
+          "e2e/navigation.spec.mjs",
+          "admin/src/lib/api.test.ts"
         ]
       },
       "views": [
@@ -369,7 +167,7 @@
         {
           "id": "data",
           "route": "/admin/data",
-          "interface": "GET /api/db; GET /api/db/backup; POST /api/db/restore; POST /api/db/maintenance"
+          "interface": "GET /api/db; GET /api/db/backup; POST /api/db/restore/authorize; POST /api/db/restore; POST /api/db/maintenance"
         },
         {
           "id": "security",
@@ -390,30 +188,30 @@
       "status": "implemented"
     },
     {
-      "id": "public-status-v15",
+      "id": "public-status",
       "contentProfile": "operational-strict",
       "prototype": {
-        "entry": "revision-v15/public.html",
-        "assetPath": "revision-v15/public.html",
+        "entry": "public.html",
+        "assetPath": "public.html",
         "files": [
-          "revision-v15/public.html",
-          "revision-v15/i18n.js",
-          "revision-v15/locale-en.js",
-          "revision-v15/icons.js",
-          "revision-v15/land.js",
-          "revision-v15/geo.js",
-          "revision-v15/fixtures.js",
-          "revision-v15/format.js",
-          "revision-v15/sim.js",
-          "revision-v15/ui.jsx",
-          "revision-v15/charts.jsx",
-          "revision-v15/atlas.jsx",
-          "revision-v15/fleet.jsx",
-          "revision-v15/detail.jsx",
-          "revision-v15/palette.jsx",
-          "revision-v15/public.jsx",
-          "revision-v15/styles.css",
-          "revision-v15/pages.css"
+          "public.html",
+          "i18n.js",
+          "locale-en.js",
+          "icons.js",
+          "land.js",
+          "geo.js",
+          "fixtures.js",
+          "format.js",
+          "sim.js",
+          "ui.jsx",
+          "charts.jsx",
+          "atlas.jsx",
+          "fleet.jsx",
+          "detail.jsx",
+          "palette.jsx",
+          "public.jsx",
+          "styles.css",
+          "pages.css"
         ],
         "states": [
           "ready",
@@ -478,30 +276,30 @@
       "status": "implemented"
     },
     {
-      "id": "design-system-v15",
+      "id": "design-system",
       "contentProfile": "operational-strict",
       "prototype": {
-        "entry": "revision-v15/system.html",
-        "assetPath": "revision-v15/system.html",
+        "entry": "system.html",
+        "assetPath": "system.html",
         "files": [
-          "revision-v15/system.html",
-          "revision-v15/i18n.js",
-          "revision-v15/locale-en.js",
-          "revision-v15/icons.js",
-          "revision-v15/land.js",
-          "revision-v15/geo.js",
-          "revision-v15/fixtures.js",
-          "revision-v15/format.js",
-          "revision-v15/sim.js",
-          "revision-v15/ui.jsx",
-          "revision-v15/charts.jsx",
-          "revision-v15/atlas.jsx",
-          "revision-v15/fleet.jsx",
-          "revision-v15/system.jsx",
-          "revision-v15/styles.css",
-          "revision-v15/pages.css",
-          "revision-v15/admin.css",
-          "revision-v15/system.css"
+          "system.html",
+          "i18n.js",
+          "locale-en.js",
+          "icons.js",
+          "land.js",
+          "geo.js",
+          "fixtures.js",
+          "format.js",
+          "sim.js",
+          "ui.jsx",
+          "charts.jsx",
+          "atlas.jsx",
+          "fleet.jsx",
+          "system.jsx",
+          "styles.css",
+          "pages.css",
+          "admin.css",
+          "system.css"
         ],
         "states": [
           "ready",
@@ -540,95 +338,6 @@
         ]
       },
       "views": [],
-      "status": "implemented"
-    },
-    {
-      "id": "control-panel-v16",
-      "contentProfile": "operational-strict",
-      "prototype": {
-        "entry": "revision-v16/index.html",
-        "assetPath": "revision-v16/index.html",
-        "files": [
-          "revision-v16/index.html",
-          "revision-v16/i18n.js",
-          "revision-v16/locale-en.js",
-          "revision-v16/icons.js",
-          "revision-v16/land.js",
-          "revision-v16/geo.js",
-          "revision-v16/fixtures.js",
-          "revision-v16/format.js",
-          "revision-v16/sim.js",
-          "revision-v16/ui.jsx",
-          "revision-v16/charts.jsx",
-          "revision-v16/atlas.jsx",
-          "revision-v16/fleet.jsx",
-          "revision-v16/detail.jsx",
-          "revision-v16/palette.jsx",
-          "revision-v16/admin-nodes.jsx",
-          "revision-v16/admin-sections.jsx",
-          "revision-v16/admin.jsx",
-          "revision-v16/styles.css",
-          "revision-v16/pages.css",
-          "revision-v16/admin.css"
-        ],
-        "states": [
-          "ready",
-          "loading",
-          "empty",
-          "error",
-          "offline",
-          "permission",
-          "confirmation",
-          "progress",
-          "cancel",
-          "retry"
-        ],
-        "stableIds": [
-          "main",
-          "login",
-          "nodes",
-          "node-detail",
-          "probes",
-          "notify",
-          "data",
-          "security",
-          "settings"
-        ]
-      },
-      "production": {
-        "routeOrWindow": "/admin/data restore dialog; /admin/ batch registration dialog",
-        "files": [
-          "admin/src/components/sections/data.tsx",
-          "admin/src/components/sections/node-forms.tsx",
-          "admin/src/lib/api.ts",
-          "shared/locale-en.ts",
-          "server/src/api.rs",
-          "server/src/auth.rs"
-        ],
-        "interfaces": [
-          "POST /api/db/restore/authorize; POST /api/db/restore",
-          "POST/DELETE /api/register-window"
-        ],
-        "tests": [
-          "e2e/v16-restore.spec.mjs",
-          "e2e/v15-sections.spec.mjs",
-          "e2e/v15-admin.spec.mjs",
-          "e2e/navigation.spec.mjs",
-          "admin/src/lib/api.test.ts"
-        ]
-      },
-      "views": [
-        {
-          "id": "data",
-          "route": "/admin/data",
-          "interface": "POST /api/db/restore/authorize; POST /api/db/restore"
-        },
-        {
-          "id": "registration",
-          "route": "/admin/",
-          "interface": "POST/DELETE /api/register-window"
-        }
-      ],
       "status": "implemented"
     }
   ]

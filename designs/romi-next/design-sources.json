@@ -254,10 +254,10 @@
       "licenseOrPermission": "ISC (vendor/lucide-LICENSE.txt)",
       "localCopies": [
         "vendor/lucide-LICENSE.txt",
-        "revision-v15/icons.js"
+        "icons.js"
       ],
       "observations": [
-        "81 SVG icon bodies, selected in revision-v15/tools/build-assets.mjs, are inlined into revision-v15/icons.js."
+        "81 SVG icon bodies, selected in tools/build-assets.mjs, are inlined into icons.js."
       ],
       "limitations": [
         "Icon geometry only; no copy or behaviour is taken from the package."
@@ -278,14 +278,14 @@
       "approvedByUser": false,
       "licenseOrPermission": "world-atlas ISC; Natural Earth 1:110m land, public domain",
       "localCopies": [
-        "revision-v15/land.js"
+        "land.js"
       ],
       "observations": [
-        "Land polygons rasterised to a 0.5 degree grid and run-length encoded into revision-v15/land.js (77403 of 259200 cells are land)."
+        "Land polygons rasterised to a 0.5 degree grid and run-length encoded into land.js (77403 of 259200 cells are land)."
       ],
       "limitations": [
         "Coastlines at 1:110m only; no borders, place names or country shapes are used.",
-        "The globe samples this mask at evenly spread points; country and region positions in revision-v15/geo.js are approximate representative points, not boundaries."
+        "The globe samples this mask at evenly spread points; country and region positions in geo.js are approximate representative points, not boundaries."
       ]
     }
   ]

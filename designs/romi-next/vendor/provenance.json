@@ -24,17 +24,17 @@
     "license": "ISC"
   },
   {
-    "path": "revision-v15/icons.js",
+    "path": "icons.js",
     "url": "https://cdn.jsdelivr.net/npm/lucide-static@1.34.0/icons/",
     "sha256": "9bee8519dab6f23004860b4a33150b65bb16096cb8d9960ab0d50828fb21dd2f",
     "license": "ISC",
-    "generatedBy": "revision-v15/tools/build-assets.mjs"
+    "generatedBy": "tools/build-assets.mjs"
   },
   {
-    "path": "revision-v15/land.js",
+    "path": "land.js",
     "url": "https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/land-110m.json",
     "sha256": "ba5569cf087442bb88420202c8ec1c653771e42ec414f496e0349403698d39f5",
     "license": "ISC; Natural Earth data in the public domain",
-    "generatedBy": "revision-v15/tools/build-assets.mjs"
+    "generatedBy": "tools/build-assets.mjs"
   }
 ]

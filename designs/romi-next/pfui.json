@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "kind": "app",
+  "platform": "web",
+  "medium": "ui",
+  "lint": {
+    "disable": [],
+    "severity": {},
+    "ignore": [
+      "vendor/**",
+      "captures/**",
+      "tools/**",
+      "icons.js",
+      "land.js"
+    ]
+  }
+}

@@ -12,4 +12,4 @@
 - 复制图标贴近值，桌面悬浮/聚焦显示，触屏保留淡色提示。导航开关不改变底层布局。
 - 产品文案只表达对象、操作、状态和必要帮助；设计解释、实现过程和任务指令不进入产品内容。
 
-当前界面规格在 `designs/romi-next/revision-v15/`，状态与源文件映射见 `ui-contract.json`，能力和边界见[UI 能力](../ui/capabilities.md)。
+当前界面规格是 `designs/romi-next/` 中的原型，状态与源文件映射见其中的 `ui-contract.json`，能力和边界见[UI 能力](../ui/capabilities.md)。
