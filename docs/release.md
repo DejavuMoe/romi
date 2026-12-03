@@ -29,7 +29,8 @@ Hub 归档包含受控分发所需的全部四个目标的 Agent；Agent 归档�
 ## 一份工件贯穿验收与发布
 
 1. CI 完成前端/Rust/脚本、smoke 和 E2E。
-2. Linux platforms 验证四个平台：逐个运行 smoke，musl 另做真实 OpenRC 安装演练，并验证 Docker 宿主指标，上传已验证工件。
+2. Linux platforms 在四个平台原生构建：GNU 运行 Hub/Agent smoke，musl 只构建 Agent 并核对静态链接与版本；
+   再用 GNU Hub 验证 musl Agent 的原生与 Docker 宿主指标，以及从 Hub 分发安装到 Alpine 的真实 OpenRC 演练，上传已验证工件。
 3. 在最终 master SHA 手动运行 Release：用只存在于 runner 的临时标签组合相同 SHA 的平台工件，验证发行形状，
    并对 x86_64 GNU 包运行 smoke、live-capacity 与 E2E。此步骤不发布。
 4. Release Rehearsal 使用第 3 步的确定字节，在 x86_64/aarch64 GNU 包上验证 systemd、Nginx/TLS、注册、同版本重装与重启持久性；

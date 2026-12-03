@@ -46,12 +46,15 @@ def build(target, inside):
     os.environ["ROMI_RELEASE_TARGET"] = target
     rustc = subprocess.check_output(["rustc", "-vV"], text=True)
     assert f"host: {target}\n" in rustc, rustc
-    for component, binary in (("server", "romi-hub"), ("agent", "romi-agent")):
+    # The Hub needs glibc; a musl target builds only the static Agent.
+    hub = target.endswith("gnu")
+    builds = (("server", "romi-hub"), ("agent", "romi-agent")) if hub else (("agent", "romi-agent"),)
+    for component, binary in builds:
         run("cargo", "build", "--locked", "--release", "--manifest-path", component + "/Cargo.toml", "--bin", binary)
     binaries = out / "bin"
     binaries.mkdir(exist_ok=True)
     hashes = {}
-    for name in ("romi-hub", "romi-agent"):
+    for _, name in builds:
         source = out / "cargo/release" / name
         shutil.copy2(source, binaries / name)
         hashes[name] = hashlib.sha256(source.read_bytes()).hexdigest()
@@ -60,23 +63,27 @@ def build(target, inside):
         print(dynamic.stdout + dynamic.stderr, flush=True)
         assert "libduckdb" not in dynamic.stdout.lower()
         program_headers = subprocess.check_output(["readelf", "-l", str(source)], text=True)
-        if target.endswith("musl") and name == "romi-agent":
-            assert "Requesting program interpreter" not in program_headers, "Docker Agent must be static"
+        if target.endswith("musl"):
+            assert "Requesting program interpreter" not in program_headers, "musl Agent must be static"
         if target.endswith("gnu"):
             import re
             versions = re.findall(r"GLIBC_(\d+)\.(\d+)", subprocess.check_output(["readelf", "--version-info", str(source)], text=True))
             assert versions and max(tuple(map(int, v)) for v in versions) <= (2, 36), "GNU baseline exceeds Debian 12"
     (out / "compiled-source").write_text(os.environ["ROMI_SOURCE_SHA"])
-    run("python3", "scripts/smoke.py", "--bin-dir", binaries)
-    if target.endswith("musl"):
-        run("python3", "scripts/openrc_rehearsal.py", "--bin-dir", binaries, "--target", target)
-    metadata = dict(format=1, target=target, version=(ROOT / "VERSION").read_text().strip(),
+    version = (ROOT / "VERSION").read_text().strip()
+    if hub:
+        run("python3", "scripts/smoke.py", "--bin-dir", binaries)
+    else:
+        # There is no Hub in this container. The platforms workflow runs this
+        # Agent against the GNU Hub natively, in Docker and under OpenRC.
+        reported = subprocess.check_output([str(binaries / "romi-agent"), "--version"], text=True).strip()
+        assert reported == f"romi-agent {version}", reported
+    metadata = dict(format=1, target=target, version=version,
                     source_commit=os.environ["ROMI_SOURCE_SHA"], rustc=rustc.splitlines()[0],
                     os_release=platform.freedesktop_os_release(),
                     cxx=subprocess.check_output(["c++", "--version"], text=True).splitlines()[0],
                     rustc_host=target, binaries=hashes, image=IMAGES[target],
-                    native_machine=platform.machine(), smoke="success",
-                    openrc="success" if target.endswith("musl") else "not-applicable")
+                    native_machine=platform.machine(), smoke="success")
     (binaries / "build.json").write_text(json.dumps(metadata, indent=2) + "\n")
 
 

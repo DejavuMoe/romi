@@ -55,8 +55,6 @@ def native_identity(directory, target, identity):
     actual = tuple(metadata.get(k) for k in ('source_commit', 'version', 'target', 'smoke'))
     if actual != expected or metadata.get('native_machine') != target.split('-')[0]:
         raise release.ReleaseError(f'{target}: mismatched or unverified native build')
-    if target.endswith('musl') and metadata.get('openrc') != 'success':
-        raise release.ReleaseError(f'{target}: real OpenRC acceptance is missing')
     for name in map(release.binary_filename, release.components(target)):
         if metadata.get('binaries', {}).get(name) != sha(directory / name):
             raise release.ReleaseError(f'{target}/{name}: binary digest mismatch')

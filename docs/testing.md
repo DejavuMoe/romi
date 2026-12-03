@@ -48,7 +48,7 @@ Hub 构建要求已生成的前端页面，直接调用 Cargo 前先运行 `make
 
 重点包括会话、匿名隔离、保存/刷新、错误恢复、详情导航、资源缺样、复制、默认视图和移动导航。
 桌面/移动 Chromium 模拟不等于真实 iOS/Safari、触摸硬件或读屏器验收。
-真实 HTTPS 反向代理与 systemd 由 Release Rehearsal 验证，OpenRC 由 Linux platforms 的 musl 任务验证，见[发布](release.md)；
+真实 HTTPS 反向代理与 systemd 由 Release Rehearsal 验证，Agent 的 OpenRC 安装由 Linux platforms 的 OpenRC 任务对 GNU Hub 验证，见[发布](release.md)；
 备份与恢复由 Rust 存储测试和 E2E 覆盖；跨版本升级没有自动演练。
 
 失败报告在 `playwright-report/`、`test-results/`，均不提交。截图和日志不得包含凭据、数据库或浏览器认证状态。
