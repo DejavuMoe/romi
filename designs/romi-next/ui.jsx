@@ -91,7 +91,11 @@ const useId = (prefix = "f") => {
 
 // Label above, one message line below that holds the hint or, in its place, the
 // error, so a refusal never moves the controls around it.
-function Field({ label, hint, error, children, className, htmlFor, optional, inline }) {
+// A field that can report an error keeps a line for it, so a message that
+// appears never pushes the controls below.
+function Field(props) {
+  const { label, hint, error, children, className, htmlFor, optional, inline } = props
+  const reserve = hint || error || "error" in props
   const id = useId("field")
   const control = htmlFor || `${id}-control`
   const messageId = `${id}-message`
@@ -109,10 +113,10 @@ function Field({ label, hint, error, children, className, htmlFor, optional, inl
         {optional && <span className="field-optional">{T("可选")}</span>}
       </label>
       {enhanced}
-      {(hint || error) && (
+      {reserve && (
         <p className={cx("field-message", error && "is-error")} id={messageId} role={error ? "alert" : undefined}>
           {error ? <Icon name="circle-alert" size={12} /> : null}
-          <span>{error || hint}</span>
+          {(error || hint) && <span>{error || hint}</span>}
         </p>
       )}
     </div>
@@ -146,28 +150,127 @@ function Textarea({ className, ...rest }) {
   return <textarea className={cx("input", "textarea", className)} {...rest} />
 }
 
-function Select({ className, children, ...rest }) {
+// One choice from a short list. A button shows the value and opens a listbox in
+// the top layer, so the list is drawn by the system on every engine and is
+// never clipped by a scrolling sheet. Options are <option> children; onChange
+// receives { target: { value } } like a native select.
+function Select({ className, children, value, defaultValue, onChange, disabled, id, ...aria }) {
+  const options = React.Children.toArray(children).map((o) => ({ value: String(o.props.value ?? o.props.children), label: o.props.children }))
+  const own = useId("select")
+  const listId = `${id || own}-list`
+  const [inner, setInner] = useState(defaultValue ?? options[0]?.value)
+  const current = String(value ?? inner)
+  const chosen = Math.max(0, options.findIndex((o) => o.value === current))
+  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState(chosen)
+  const button = useRef(null)
+  const list = useRef(null)
+  const typed = useRef({ text: "", at: 0 })
+  const show = () => { if (!disabled) { setActive(chosen); setOpen(true) } }
+  const choose = (i) => {
+    setOpen(false)
+    if (options[i].value === current) return
+    setInner(options[i].value)
+    onChange && onChange({ target: { value: options[i].value } })
+  }
+  useLayoutEffect(() => {
+    if (!open) return
+    const el = list.current
+    const trigger = button.current
+    const r = trigger.getBoundingClientRect()
+    el.showPopover && el.showPopover()
+    el.style.minWidth = `${r.width}px`
+    const h = el.offsetHeight
+    const below = innerHeight - r.bottom
+    el.style.left = `${Math.max(8, Math.min(r.left, innerWidth - el.offsetWidth - 8))}px`
+    el.style.top = `${below < h + 12 && r.top > below ? Math.max(8, r.top - h - 4) : r.bottom + 4}px`
+    const close = () => setOpen(false)
+    const outside = (e) => { if (!el.contains(e.target) && !trigger.contains(e.target)) close() }
+    const scrolled = (e) => { if (!el.contains(e.target)) close() }
+    // Ahead of a sheet's own Escape: the first press closes only the list.
+    const escape = (e) => { if (e.key === "Escape") { e.stopPropagation(); close() } }
+    trigger.addEventListener("keydown", escape)
+    addEventListener("pointerdown", outside, true)
+    addEventListener("resize", close)
+    addEventListener("scroll", scrolled, true)
+    return () => {
+      trigger.removeEventListener("keydown", escape)
+      removeEventListener("pointerdown", outside, true)
+      removeEventListener("resize", close)
+      removeEventListener("scroll", scrolled, true)
+    }
+  }, [open])
+  useEffect(() => {
+    if (open) list.current?.querySelector(".is-active")?.scrollIntoView({ block: "nearest" })
+  }, [open, active])
+  const key = (e) => {
+    const move = (to) => { e.preventDefault(); open ? setActive((to + options.length) % options.length) : show() }
+    if (e.key === "ArrowDown") move(active + 1)
+    else if (e.key === "ArrowUp") move(active - 1)
+    else if (e.key === "Home" && open) move(0)
+    else if (e.key === "End" && open) move(options.length - 1)
+    else if ((e.key === "Enter" || e.key === " ") && open) { e.preventDefault(); choose(active) }
+    else if (e.key === "Tab" && open) setOpen(false)
+    else if (e.key.length === 1 && e.key !== " " && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const t = typed.current
+      t.text = e.timeStamp - t.at > 600 ? e.key : t.text + e.key
+      t.at = e.timeStamp
+      const hit = options.findIndex((o) => String(o.label).toLowerCase().startsWith(t.text.toLowerCase()))
+      if (hit >= 0) open ? setActive(hit) : choose(hit)
+    }
+  }
   return (
     <span className={cx("select", className)}>
-      <select {...rest}>{children}</select>
-      <Icon name="chevron-down" />
+      <button
+        ref={button}
+        type="button"
+        id={id}
+        className="select-button"
+        role="combobox"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-activedescendant={open ? `${listId}-${active}` : undefined}
+        disabled={disabled}
+        onClick={() => (open ? setOpen(false) : show())}
+        onKeyDown={key}
+        {...aria}
+      >
+        <span className="select-value">{options[chosen]?.label}</span>
+        <Icon name="chevron-down" />
+      </button>
+      {open && (
+        <ul ref={list} id={listId} className="select-list" role="listbox" popover="manual">
+          {options.map((o, i) => (
+            <li
+              key={o.value}
+              id={`${listId}-${i}`}
+              role="option"
+              aria-selected={i === chosen}
+              className={cx("select-option", i === active && "is-active")}
+              onPointerMove={() => setActive(i)}
+              onClick={() => { choose(i); button.current.focus() }}
+            >
+              <span>{o.label}</span>
+              {i === chosen && <Icon name="check" size={14} />}
+            </li>
+          ))}
+        </ul>
+      )}
     </span>
   )
 }
 
-// A figure and its unit in one frame. The field's label and message belong to
-// the input; the unit is a select of its own, named by unitLabel. Each unit is
-// a value, or a [value, shown] pair where the stored value reads differently.
 function UnitInput({ unit, units, unitLabel, onUnit, ...rest }) {
   return (
     <span className="input-group">
       <input className="input" inputMode="decimal" {...rest} />
-      <select className="input-unit" aria-label={unitLabel} value={unit} onChange={(e) => onUnit(e.target.value)}>
+      <Select className="select-unit" aria-label={unitLabel} value={unit} onChange={(e) => onUnit(e.target.value)}>
         {units.map((u) => {
           const [value, shown = value] = [].concat(u)
           return <option key={value} value={value}>{shown}</option>
         })}
-      </select>
+      </Select>
     </span>
   )
 }

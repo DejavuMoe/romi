@@ -596,12 +596,18 @@ textarea::-webkit-resizer {
   gap: 6px;
   min-width: 0;
 }
-/* A choice wider than a narrow form scrolls instead of widening it. */
+/* A choice wider than a narrow form shares the row in equal parts and lets a
+   long label take two lines, so every option stays in view. */
 .field > .segmented {
   justify-self: start;
   max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
+}
+.field > .segmented [role="radio"] {
+  min-width: 0;
+  padding-block: 6px;
+  line-height: var(--lh-snug);
+  white-space: normal;
+  text-align: center;
 }
 .field-label {
   display: flex;
@@ -632,7 +638,7 @@ textarea::-webkit-resizer {
   color: var(--bad-ink);
 }
 .input,
-.select select {
+.select-button {
   width: 100%;
   min-height: var(--control);
   padding: 0 12px;
@@ -648,23 +654,23 @@ textarea::-webkit-resizer {
   opacity: 1;
 }
 .input:hover,
-.select select:hover {
+.select-button:hover {
   border-color: var(--line-3);
 }
 .input:focus,
-.select select:focus,
+.select-button:focus,
 .input-group:focus-within {
   border-color: var(--accent);
   box-shadow: var(--ring-focus);
 }
 /* The ring is the border and its halo; the outline stays for forced colours. */
 .input:focus-visible,
-.select select:focus-visible {
+.select-button:focus-visible {
   outline: 2px solid transparent;
   outline-offset: 0;
 }
 .field.has-error .input,
-.field.has-error .select select,
+.field.has-error .select-button,
 .field.has-error .input-group {
   border-color: var(--bad);
 }
@@ -673,7 +679,7 @@ textarea::-webkit-resizer {
   box-shadow: var(--ring-bad);
 }
 .input:disabled,
-.select select:disabled {
+.select-button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
@@ -742,12 +748,19 @@ textarea::-webkit-resizer {
   position: relative;
   display: block;
 }
-.select select {
-  appearance: none;
+.select-button {
+  display: flex;
+  align-items: center;
   padding-right: 36px;
+  text-align: left;
   cursor: pointer;
 }
-.select .icon {
+.select-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.select-button .icon {
   position: absolute;
   right: 11px;
   top: 50%;
@@ -755,68 +768,62 @@ textarea::-webkit-resizer {
   color: var(--text-3);
   pointer-events: none;
 }
-/* The open list, where the engine lets a select be drawn: the same surface,
-   radius and rows as the search panel. A phone keeps its system picker, and an
-   engine without base-select shows its own list. */
-@media (hover: hover) and (pointer: fine) {
-  @supports (appearance: base-select) {
-    .select select,
-    select.input-unit,
-    .select select::picker(select),
-    select.input-unit::picker(select) {
-      appearance: base-select;
-    }
-    .select select,
-    select.input-unit {
-      align-items: center;
-    }
-    .select select::picker-icon,
-    select.input-unit::picker-icon {
-      display: none;
-    }
-    .select select::picker(select),
-    select.input-unit::picker(select) {
-      margin-block: 4px;
-      padding: 4px;
-      border: 1px solid var(--line-2);
-      border-radius: var(--r-md);
-      background: var(--surface);
-      color: var(--text);
-      box-shadow: var(--shadow-2);
-    }
-    .select option,
-    select.input-unit option {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-height: var(--control-sm);
-      padding: 0 10px;
-      border-radius: var(--r-sm);
-      background: transparent;
-      color: var(--text);
-      font-size: var(--fs-base);
-      cursor: pointer;
-    }
-    .select option:hover,
-    .select option:focus-visible,
-    select.input-unit option:hover,
-    select.input-unit option:focus-visible {
-      background: var(--surface-3);
-      outline: 2px solid transparent;
-    }
-    .select option:checked,
-    select.input-unit option:checked {
-      color: var(--accent-ink);
-      font-weight: 500;
-    }
-    .select option::checkmark,
-    select.input-unit option::checkmark {
-      order: 1;
-      margin-left: auto;
-      color: var(--accent-ink);
-      font-size: var(--fs-sm);
-    }
-  }
+/* The open list: the surface, radius and rows of the search panel, in the top
+   layer. The reset undoes what the engine gives a popover. */
+.select-list {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  max-height: min(320px, calc(100vh - 16px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-2);
+  list-style: none;
+}
+.select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--control-sm);
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-base);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.select-option.is-active {
+  background: var(--surface-3);
+}
+.select-option[aria-selected="true"] {
+  color: var(--accent-ink);
+  font-weight: 500;
+}
+/* A unit beside a figure: the same select inside the field's frame. */
+.select-unit {
+  flex: none;
+}
+.select-unit .select-button {
+  width: auto;
+  min-width: 76px;
+  height: 100%;
+  padding: 0 32px 0 10px;
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-md);
+  box-shadow: none;
+}
+.select-unit .select-button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
 }
 .switch-row,
 .check-row {
@@ -1896,9 +1903,10 @@ button.legend-item:hover {
 }
 
 /* ---- motion ---------------------------------------------------------------- */
+/* Moving between pages is a short cross-fade of the whole page. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: var(--t-slow);
+  animation-duration: var(--t);
 }
 .theme-transition::view-transition-old(root),
 .theme-transition::view-transition-new(root) {

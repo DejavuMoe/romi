@@ -66,7 +66,7 @@ function NodeCard({ node, beat, onOpen, index = 0, href }) {
   const spark = window.romiSim.spark(node.id)
   const pending = T("待上报")
   return (
-    <article className="node-card" data-status={f.status} data-tone={f.tone} style={{ "--i": index, viewTransitionName: `node-${node.id}` }}>
+    <article className="node-card" data-status={f.status} data-tone={f.tone} style={{ "--i": index }}>
       <header className="nc-head">
         <div className="nc-title">
           <h3>

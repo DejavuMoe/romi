@@ -64,7 +64,7 @@ function BillingPanel({ node }) {
   const cycleDays = { monthly: 30, quarterly: 91, semiannual: 182, yearly: 365, biennial: 730, triennial: 1095 }[node.billing_cycle] || 30
   const left = exp.days == null ? null : Math.max(0, exp.days)
   return (
-    <section className="panel" aria-labelledby="billing-title">
+    <section className="panel panel-billing" aria-labelledby="billing-title">
       <h2 id="billing-title" className="panel-title"><Icon name="wallet" size={16} />{T("账单")}</h2>
       <div className="billing-main">
         <Ring value={left ?? cycleDays} max={cycleDays} size={64} stroke={5} tone={exp.tone === "bad" ? "bad" : exp.tone === "warn" ? "warn" : exp.days == null ? "muted" : "accent"}>
@@ -76,7 +76,7 @@ function BillingPanel({ node }) {
         </div>
       </div>
       {node.expires_at && (
-        <dl className="facts">
+        <dl className="facts billing-facts">
           <Fact label={T("到期日期")}>{node.expires_at}</Fact>
         </dl>
       )}
@@ -352,7 +352,7 @@ function NodeDetail({ node, beat, theme, admin, onBack, backLabel = T("全部节
         <Icon name="arrow-left" size={16} />
         {backLabel}
       </a>
-      <header className="detail-head" style={{ viewTransitionName: `node-${node.id}` }}>
+      <header className="detail-head">
         <div className="detail-id">
           <div className="detail-where">
             {node.country ? <Region code={node.country} full /> : <span className="muted">{T("未定位")}</span>}
@@ -388,8 +388,10 @@ function NodeDetail({ node, beat, theme, admin, onBack, backLabel = T("全部节
         <VitalTile icon="activity" label={T("进程")} value={m ? m.procs : null} sub={high("procs")} spark={spark} get={(p) => p.procs} beat={beat} color="var(--trend)" />
       </div>
       <div className="panels">
-        <TrafficPanel node={node} threshold={threshold} />
-        <BillingPanel node={node} />
+        <div className="panel-stack">
+          <BillingPanel node={node} />
+          <TrafficPanel node={node} threshold={threshold} />
+        </div>
         <SystemPanel node={node} admin={admin} />
       </div>
       <HistorySection key={node.id} node={node} admin={admin} scenarioState={scenarioState} />

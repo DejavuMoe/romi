@@ -1201,8 +1201,27 @@
 }
 .panels {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.8fr) minmax(0, 1.2fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+}
+/* Billing is a short strip above traffic: the two are read together, and
+   neither leaves an empty half-card beside the system facts. */
+.panel-stack {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 12px;
+  min-width: 0;
+}
+.panel-billing {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 20px;
+}
+.panel-billing .panel-title {
+  grid-column: 1 / -1;
+}
+.billing-facts {
+  text-align: right;
 }
 .panel {
   display: grid;
@@ -1513,12 +1532,6 @@
     padding: 0 0 0 32px;
     border-top: 0;
     border-left: 1px solid var(--line);
-  }
-  .panels {
-    grid-template-columns: 1fr 1fr;
-  }
-  .panels .panel:last-child {
-    grid-column: 1 / -1;
   }
 }
 @media (max-width: 900px) {
