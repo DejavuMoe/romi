@@ -1269,6 +1269,56 @@ fn maintenance_reclaims_space_and_reports_only_what_it_measured() {
     assert_eq!(db.metrics(kept, 0, 60).unwrap().len(), 1);
 }
 
+/// The compaction copy is sized from the indexed history before it starts:
+/// within the configured ceiling nothing changes, above it the ceiling is
+/// raised as far as the host allows, and past the host budget the copy is
+/// refused instead of being left to exhaust memory mid-commit.
+#[test]
+fn the_compaction_memory_is_estimated_raised_and_refused_before_the_copy() {
+    // 3 M rows: 128 MiB + 80 B/row is about 357 MiB, under 512 MB.
+    assert_eq!(backup::compaction_memory_limit("512MB", 3_000_000, Some(8 << 30)).unwrap(), None);
+    // The 100-node, 30-day bench history after a 15-day prune: 10.8 M rows.
+    let raised = backup::compaction_memory_limit("512MB", 10_800_000, Some(8 << 30)).unwrap().unwrap();
+    assert_eq!(raised, "952MiB");
+    // A host of 1 GiB has a 768 MiB budget: refused, and the error says what to do.
+    let refused = backup::compaction_memory_limit("512MB", 10_800_000, Some(1 << 30)).unwrap_err();
+    let refused = format!("{refused:#}");
+    assert!(refused.contains("未压缩") && refused.contains("--db-memory"), "{refused}");
+    // An operator who configured more than the host reports is not second-guessed.
+    assert_eq!(backup::compaction_memory_limit("2GB", 10_800_000, Some(1 << 30)).unwrap(), None);
+    // No host figure: the estimate alone decides.
+    assert!(backup::compaction_memory_limit("512MB", 13_000_000, None).unwrap().is_some());
+}
+
+/// A compaction the host cannot afford is refused while the database is
+/// untouched: the error comes back, the rows and the writer are still there.
+#[test]
+fn a_refused_compaction_leaves_the_database_usable() {
+    let scratch = Scratch::new();
+    // 1.2 M indexed rows need about 220 MiB, above this hub's 128 MB.
+    let options = Options { memory_limit: "128MB".into(), threads: 2, ..Default::default() };
+    let db = Db::open_with(&scratch.0, options).unwrap();
+    let id = node(&db, 1);
+    for start in [1_000_000_000i64, 1_800_000_000] {
+        db.exec(&format!(
+            "INSERT INTO metric (node_id, ts, cpu, mem_used, swap_used, disk_used, net_rx, net_tx, tcp, udp, procs)
+             SELECT {id}, {start} + i * 60, 1, i, i, i, i, i, 1, 1, 1 FROM range(0, 600000) r(i)"
+        ))
+        .unwrap();
+        db.exec("CHECKPOINT").unwrap();
+    }
+    db.exec("DELETE FROM metric WHERE ts < 1100000000").unwrap();
+    backup::TEST_HOST_MEMORY.store(64 * 1024 * 1024, std::sync::atomic::Ordering::SeqCst);
+    let refused = db.maintenance(3_650);
+    backup::TEST_HOST_MEMORY.store(0, std::sync::atomic::Ordering::SeqCst);
+    let refused = format!("{:#}", refused.unwrap_err());
+    assert!(refused.contains("未压缩"), "{refused}");
+    assert_eq!(db.scalar("SELECT COUNT(*) FROM metric").unwrap(), 600_000);
+    db.insert_metric(id, 1_900_000_000, &serde_json::json!({"cpu": 1.0})).unwrap();
+    assert!(db.maintenance(3_650).unwrap().compacted, "with the real host budget the copy runs");
+    assert_eq!(db.scalar("SELECT COUNT(*) FROM metric").unwrap(), 600_001);
+}
+
 /// A small deletion must not trigger a full rewrite, and the report must say so
 /// rather than claim space it did not return.
 #[test]
