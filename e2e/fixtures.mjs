@@ -7,7 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { test as base, expect } from '@playwright/test'
 
 // Public test data, used only on the disposable loopback Hub created below.
-const PASSWORD = 'romi-e2e-only-password'
+export const PASSWORD = 'romi-e2e-only-password'
 
 export const test = base.extend({
   // Playwright requires an object pattern even when no fixtures are requested.

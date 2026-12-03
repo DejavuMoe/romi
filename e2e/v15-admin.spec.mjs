@@ -73,6 +73,8 @@ test('registration lists only nodes added after the window opened and survives r
   try {
     await page.getByRole('button', { name: '批量注册', exact: true }).click()
     const dialog = page.getByRole('dialog')
+    // Registered nodes are named by the Hub, not after their hostname.
+    await expect(dialog.getByText(/新节点默认公开，名称为随机的 node-xxxxxx，可在节点设置中修改；/)).toBeVisible()
     await dialog.getByRole('button', { name: '开启一小时窗口', exact: true }).click()
     await expect(dialog.getByText('等待节点注册', { exact: true })).toBeVisible()
     await hub.node('Joined window')
@@ -87,6 +89,16 @@ test('registration lists only nodes added after the window opened and survives r
     await dialog.getByRole('button', { name: '立即关闭', exact: true }).click()
     await expect(dialog.getByRole('button', { name: '开启一小时窗口', exact: true })).toBeVisible()
     expect((await hub.request('/api/settings')).register_key).toBe('')
+  } finally { panel.close() }
+})
+
+test('the registration dialog says how registered nodes are named, in English too', async ({ page, hub }) => {
+  const panel = await securePanel(page, hub)
+  try {
+    await page.getByRole('button', { name: 'English', exact: true }).click()
+    await page.getByRole('button', { name: 'Bulk registration', exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByText(/New nodes are public by default and get a random name, node-xxxxxx, which you can change in the node's settings\./)).toBeVisible()
   } finally { panel.close() }
 })
 
