@@ -46,7 +46,7 @@ def seed(args, path, now):
     connection.execute("INSERT INTO ping_node SELECT task.id,node.id FROM ping_task task CROSS JOIN node")
     started = time.perf_counter()
     # Time-major order resembles arrival on a live Hub, not a pre-clustered best case.
-    connection.execute(f"""INSERT INTO metric SELECT n, {start}+t*60, CAST((n+t)%101 AS DOUBLE),
+    connection.execute(f"""INSERT INTO metric (node_id,ts,cpu,mem_used,swap_used,disk_used,net_rx,net_tx,tcp,udp,procs) SELECT n, {start}+t*60, CAST((n+t)%101 AS DOUBLE),
         1000000000+n,0,2000000000+n,1000+t%100,2000+t%100,5,2,40
         FROM range(1,{args.nodes+1}) nodes(n) CROSS JOIN range({minutes}) times(t) ORDER BY t,n""")
     connection.execute(f"""INSERT INTO ping_record SELECT n, p, {start}+t*60,
