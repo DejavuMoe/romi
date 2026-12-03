@@ -10,6 +10,30 @@
 - 小节随候选提交一起提交，因此不写候选提交自身的 SHA：版本标签指向的提交就是它适用的源树。
 - CI、Linux platforms、Release 与 Release Rehearsal 的结果以 GitHub 上同一提交的运行记录为准（查询方法见[发布](release.md)），不复制到本页。
 
+## v0.3.0
+
+2026-12-03 执行。本版本的完整检查交给同一提交的 CI 与 Linux platforms；下表只列发版前在本地执行过的检查。除版本一致性检查外，它们执行在候选提交的前一个提交上，两者只差版本号、本小节和发布说明。构建和运行时检查在 Debian Linux 的 ext4 工作区执行。
+
+| 检查 | 结果 | 范围 |
+| --- | --- | --- |
+| `make check-linux` | 通过 | 脚本、版本与许可、两端前端 lint/单测、fmt、Clippy；Hub 203、DuckDB 引擎 9、Agent 33 项测试通过 |
+| `make release-binaries` 后 `scripts/smoke.py --release` | 通过 | release Hub/Agent：登录、节点、引擎版本 v2.0.1、凭据轮换、真实 Agent 指标与版本化分发 |
+| 从 v0.2.0 升级 | 通过 | 用校验过 SHA-256 的 v0.2.0 发布包写库，再用本版本 release Hub 打开：schema 3 迁移到 4，续期锚点等于迁移时的到期日，节点、设置、探测任务与历史保持，v0.2.0 与本版本的 Agent 均能上报；v0.2.0 能恢复升级前的备份，并按预期拒绝升级后的数据库与本版本导出的备份 |
+| `python scripts/version.py check` | 通过 | 候选提交上的 VERSION、两份 Cargo 清单与锁文件、Agent 镜像标签和本小节 |
+
+在更早的提交上执行、之后未重跑的检查：
+
+- 512 MB 内存上限、100 个节点 30 天历史（约 1300 万行带主键的历史）：清理 15 天加维护压缩，在 v0.2.0 升级来的库和本版本新建的库上各完成 2 次以上，实例未失效，剩余行数与 DuckDB 1.5.5 的结果逐表一致；删除节点在两种文件格式下完成，Hub 未退出。执行时尚未合并 schema 4 的改动，该改动不涉及清理、压缩和删除节点。
+- `scripts/platform_build.py --target x86_64-unknown-linux-gnu`：Debian 12 构建镜像内编译和容器内 smoke 通过，符号要求最高 GLIBC_2.34。执行时尚未加入压缩、删除节点与清理的内存修复。
+- 10 个 Agent 接入 90 秒、各 3 次取中位数：Hub 空闲 RSS 39,760 KiB、峰值 72,132 KiB、CPU 2.16%（同机 DuckDB 1.5.5 为 34,304 KiB、68,944 KiB、1.10%）。分析基准只各运行 1 次，不满足[基准](bench.md)要求的次数，不作为性能结论。
+
+未覆盖：
+
+- 同一候选提交的远端 CI、四个平台、OpenRC Agent 演练、候选组装与 Release Rehearsal；这些结果需由该提交的实际工作流提供。
+- aarch64 构建未在本地执行。自动维护失败后不再于重启时立即重试，只有调度逻辑的单元测试，没有端到端复现。
+- 本版本写过的 1.x 格式数据库在崩溃后留下的 WAL 能否被 DuckDB 1.5.5 重放。
+- 真实服务器部署、真实 iOS/Safari、触摸硬件与读屏器；`make live-capacity`、`make check-docs` 与完整 E2E 未在最终源树上本地执行。
+
 ## v0.2.0
 
 2026-10-01 执行。构建和运行时检查在 Debian Linux 的 ext4 工作区执行；需要 Git 元数据或修改临时 Git 仓库的发布工具检查在 Windows 检出中执行。
