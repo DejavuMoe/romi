@@ -77,7 +77,7 @@ function BillingPanel({ node }) {
       </div>
       {node.expires_at && (
         <dl className="facts billing-facts">
-          <Fact label={T("到期日期")}>{node.expires_at}</Fact>
+          <Fact label={T("到期日期")}>{fmt.date(node.expires_at)}</Fact>
         </dl>
       )}
     </section>
@@ -90,7 +90,7 @@ function TrafficPanel({ node, threshold }) {
       <h2 id="traffic-title" className="panel-title"><Icon name="arrow-down-up" size={16} />{T("流量")}</h2>
       <QuotaBar node={node} threshold={threshold} />
       <dl className="facts facts-2">
-        <Fact label={T("计费方式")}>{fmt.MODES[node.traffic_mode]}</Fact>
+        <Fact label={T("流量计算方式")}>{fmt.MODES[node.traffic_mode]}</Fact>
         <Fact label={T("每月重置日")}>{T("{n} 日", { n: node.traffic_reset_day || 1 })}</Fact>
         <Fact label={T("今日下载 / 上传")}><span className="num">{fmt.bytes(node.day_rx)} / {fmt.bytes(node.day_tx)}</span></Fact>
         <Fact wide label={T("累计下载 / 上传")}><span className="num">{fmt.bytes(node.total_rx)} / {fmt.bytes(node.total_tx)}</span></Fact>
@@ -232,7 +232,7 @@ function HistorySection({ node, admin, scenarioState, onRetry }) {
   const table = asTable && !noHistory ? (tab === "latency" ? latencyRows() : { ts, charts, step }) : null
   const tableLabel = T("{tab}历史 · {range}", {
     tab: tabs.find((t) => t.value === tab).label,
-    range: zoom ? `${fmt.full(zoom[0] * 1000)} – ${fmt.full(zoom[1] * 1000)}` : T((available.find((r) => r.hours === hours) || available[0]).label),
+    range: zoom ? `${fmt.dateTime(zoom[0] * 1000)} – ${fmt.dateTime(zoom[1] * 1000)}` : T((available.find((r) => r.hours === hours) || available[0]).label),
   })
   const coarse = matchMedia("(pointer: coarse)").matches
   return (
@@ -261,7 +261,7 @@ function HistorySection({ node, admin, scenarioState, onRetry }) {
       {zoom && (
         <div className="zoom-note">
           <Icon name="search" size={14} />
-          <span className="num">{fmt.full(zoom[0] * 1000)} – {fmt.full(zoom[1] * 1000)}</span>
+          <span className="num">{fmt.dateTime(zoom[0] * 1000)} – {fmt.dateTime(zoom[1] * 1000)}</span>
           <button type="button" className="link-button" onClick={() => setZoom(null)}>{T("恢复完整范围")}</button>
         </div>
       )}
@@ -367,7 +367,7 @@ function NodeDetail({ node, beat, theme, admin, onBack, backLabel = T("全部节
           <p className="detail-uptime num">
             <span>{T("连续在线")} <b>{fmt.continuousUptime(node)}</b></span>
             <span>{T("本次启动")} <b>{m ? fmt.uptime(m.uptime) : "—"}</b></span>
-            {!node.online && node.last_seen > 0 && <span>{T("最后上报")} <b>{fmt.full(node.last_seen * 1000)}</b></span>}
+            {!node.online && node.last_seen > 0 && <span>{T("最后上报")} <b>{fmt.dateTime(node.last_seen * 1000)}</b></span>}
           </p>
           {admin && (
             <div className="detail-actions">

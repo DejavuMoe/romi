@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "generator": "prototype-first-ui/collect_dom_content.js",
-  "capturedAt": "2026-12-03T12:15:47.079Z",
+  "capturedAt": "2026-12-03T14:25:01.580Z",
   "page": {
     "url": "http://127.0.0.1:4311/romi-next/system.html?theme=light",
     "reviewState": {
@@ -3422,24 +3422,12 @@
       "redacted": false
     },
     {
-      "id": "dom-2b8eaefa",
+      "id": "dom-b104204e",
       "text": "Monthly",
       "kind": "text",
       "channel": "text",
-      "location": "select#field-5-control > option:nth-of-type(1)",
-      "visibility": "visually-hidden",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-bf1e379a",
-      "text": "Yearly",
-      "kind": "text",
-      "channel": "text",
-      "location": "select#field-5-control > option:nth-of-type(2)",
-      "visibility": "visually-hidden",
+      "location": "button#field-5-control > span.select-value",
+      "visibility": "visible",
       "attribute": null,
       "reference": null,
       "jsonPath": null,
@@ -3458,14 +3446,14 @@
       "redacted": false
     },
     {
-      "id": "dom-2b17289f",
+      "id": "dom-5131c110",
       "text": "Changing the username or password requires your current password.",
       "kind": "accessible-reference",
       "channel": "aria-describedby",
-      "location": "input#field-6-control",
+      "location": "input#field-7-control",
       "visibility": "visible",
       "attribute": "aria-describedby",
-      "reference": "field-6-message",
+      "reference": "field-7-message",
       "jsonPath": null,
       "redacted": false
     },
@@ -3482,11 +3470,11 @@
       "redacted": false
     },
     {
-      "id": "dom-f2be1eeb",
+      "id": "dom-d579a212",
       "text": "Changing the username or password requires your current password.",
       "kind": "text",
       "channel": "text",
-      "location": "p#field-6-message > span",
+      "location": "p#field-7-message > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -3494,8 +3482,8 @@
       "redacted": false
     },
     {
-      "id": "dom-ef3c9596",
-      "text": "Monthly traffic quota",
+      "id": "dom-4e006db9",
+      "text": "Traffic quota per period",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(6) > label.field-label > span",
@@ -3506,23 +3494,23 @@
       "redacted": false
     },
     {
-      "id": "dom-7a40ccb4",
+      "id": "dom-b97d2515",
       "text": "0 means unlimited",
       "kind": "accessible-reference",
       "channel": "aria-describedby",
-      "location": "input#field-7-control",
+      "location": "input#field-8-control",
       "visibility": "visible",
       "attribute": "aria-describedby",
-      "reference": "field-7-message",
+      "reference": "field-8-message",
       "jsonPath": null,
       "redacted": false
     },
     {
-      "id": "dom-09233ab2",
+      "id": "dom-d9f69715",
       "text": "0 means unlimited",
       "kind": "text",
       "channel": "text",
-      "location": "p#field-7-message > span",
+      "location": "p#field-8-message > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -3542,11 +3530,11 @@
       "redacted": false
     },
     {
-      "id": "dom-9e0755e3",
+      "id": "dom-3f4b72d6",
       "text": "Free",
       "kind": "attribute",
       "channel": "placeholder",
-      "location": "input#field-8-control",
+      "location": "input#field-9-control",
       "visibility": "visible",
       "attribute": "placeholder",
       "reference": null,
@@ -3554,23 +3542,23 @@
       "redacted": false
     },
     {
-      "id": "dom-dd47583a",
+      "id": "dom-57e091c1",
       "text": "Leave empty or 0 for free",
       "kind": "accessible-reference",
       "channel": "aria-describedby",
-      "location": "input#field-8-control",
+      "location": "input#field-9-control",
       "visibility": "visible",
       "attribute": "aria-describedby",
-      "reference": "field-8-message",
+      "reference": "field-9-message",
       "jsonPath": null,
       "redacted": false
     },
     {
-      "id": "dom-d3c484c4",
+      "id": "dom-1485951f",
       "text": "Currency",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(7) > span.input-group > select.input-unit",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(7) > span.input-group > span.select.select-unit > button.select-button",
       "visibility": "visible",
       "attribute": "aria-label",
       "reference": null,
@@ -3578,71 +3566,23 @@
       "redacted": false
     },
     {
-      "id": "dom-e77b5d9f",
+      "id": "dom-6172809a",
       "text": "USD",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(7) > span.input-group > select.input-unit > option:nth-of-type(1)",
-      "visibility": "visually-hidden",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(7) > span.input-group > span.select.select-unit > button.select-button > span.select-value",
+      "visibility": "visible",
       "attribute": null,
       "reference": null,
       "jsonPath": null,
       "redacted": false
     },
     {
-      "id": "dom-3163bcd0",
-      "text": "CNY",
-      "kind": "text",
-      "channel": "text",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(7) > span.input-group > select.input-unit > option:nth-of-type(2)",
-      "visibility": "visually-hidden",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-eedff645",
-      "text": "EUR",
-      "kind": "text",
-      "channel": "text",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(7) > span.input-group > select.input-unit > option:nth-of-type(3)",
-      "visibility": "visually-hidden",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-fb85c0ed",
-      "text": "GBP",
-      "kind": "text",
-      "channel": "text",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(7) > span.input-group > select.input-unit > option:nth-of-type(4)",
-      "visibility": "visually-hidden",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-73c13e6e",
-      "text": "JPY",
-      "kind": "text",
-      "channel": "text",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(7) > span.input-group > select.input-unit > option:nth-of-type(5)",
-      "visibility": "visually-hidden",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-503d0a3a",
+      "id": "dom-d95f4a3f",
       "text": "Leave empty or 0 for free",
       "kind": "text",
       "channel": "text",
-      "location": "p#field-8-message > span",
+      "location": "p#field-9-message > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -3734,11 +3674,11 @@
       "redacted": false
     },
     {
-      "id": "dom-f20c2057",
+      "id": "dom-c6bdc4a5",
       "text": "Provider, purpose",
       "kind": "text",
       "channel": "text",
-      "location": "textarea#field-11-control",
+      "location": "textarea#field-13-control",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -4466,8 +4406,8 @@
       "redacted": false
     },
     {
-      "id": "dom-6b7ef0c7",
-      "text": "night",
+      "id": "dom-1cb9e1bb",
+      "text": "day",
       "kind": "data-attribute",
       "channel": "data-*",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(30) > div.sys-items > span.sky:nth-of-type(3)",
@@ -4478,8 +4418,8 @@
       "redacted": false
     },
     {
-      "id": "dom-b7de400f",
-      "text": "Night locally",
+      "id": "dom-cfcd952e",
+      "text": "Daytime locally",
       "kind": "data-attribute",
       "channel": "data-*",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(30) > div.sys-items > span.sky:nth-of-type(3)",
@@ -4490,8 +4430,8 @@
       "redacted": false
     },
     {
-      "id": "dom-bce3412f",
-      "text": "Night locally",
+      "id": "dom-bbb80cce",
+      "text": "Daytime locally",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(30) > div.sys-items > span.sky:nth-of-type(3) > span",
@@ -4934,8 +4874,8 @@
       "redacted": false
     },
     {
-      "id": "dom-dd052457",
-      "text": "801 GiB",
+      "id": "dom-f6ba94f8",
+      "text": "798 GiB",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(32) > div.sys-items > div.sys-quota > div.quota > div.quota-foot:nth-of-type(2) > span:nth-of-type(1) > b",
@@ -5162,8 +5102,8 @@
       "redacted": false
     },
     {
-      "id": "dom-6991492f",
-      "text": "Couldn't load sessions",
+      "id": "dom-a9d421cf",
+      "text": "Can't load sign-in sessions right now",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(34) > div.sys-items > div.sys-empties > div.empty.is-error:nth-of-type(2) > p.empty-title",
@@ -5750,8 +5690,8 @@
       "redacted": false
     },
     {
-      "id": "dom-fa00a9b1",
-      "text": "Network rate, 14:19 to 20:15",
+      "id": "dom-315109f1",
+      "text": "Network rate, 16:28 to 22:24",
       "kind": "attribute",
       "channel": "aria-label",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-chart:nth-of-type(39) > figure.chart > div.chart-plot:nth-of-type(1)",
@@ -5798,8 +5738,8 @@
       "redacted": false
     },
     {
-      "id": "dom-8eb9d803",
-      "text": "16:00",
+      "id": "dom-bdb6aded",
+      "text": "18:00",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-chart:nth-of-type(39) > figure.chart > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(1)",
@@ -5810,8 +5750,8 @@
       "redacted": false
     },
     {
-      "id": "dom-0d8b3dba",
-      "text": "18:00",
+      "id": "dom-2a5b7e8f",
+      "text": "20:00",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-chart:nth-of-type(39) > figure.chart > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(2)",
@@ -5822,8 +5762,8 @@
       "redacted": false
     },
     {
-      "id": "dom-d9e31e0a",
-      "text": "20:00",
+      "id": "dom-ea8139b0",
+      "text": "22:00",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-chart:nth-of-type(39) > figure.chart > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(3)",
@@ -5846,8 +5786,8 @@
       "redacted": false
     },
     {
-      "id": "dom-41bf4135",
-      "text": "9.9 MiB/s",
+      "id": "dom-579240a1",
+      "text": "10.1 MiB/s",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-chart:nth-of-type(39) > figure.chart > div.chart-legend:nth-of-type(2) > span.legend-item:nth-of-type(1) > strong",
@@ -5870,8 +5810,8 @@
       "redacted": false
     },
     {
-      "id": "dom-23777810",
-      "text": "6.2 MiB/s",
+      "id": "dom-c26048af",
+      "text": "6.3 MiB/s",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-chart:nth-of-type(39) > figure.chart > div.chart-legend:nth-of-type(2) > span.legend-item:nth-of-type(2) > strong",
@@ -9074,23 +9014,23 @@
       "redacted": false
     },
     {
-      "id": "dom-48a9e126",
+      "id": "dom-4a844670",
       "text": "Whole number 0–999999; higher comes first",
       "kind": "accessible-reference",
       "channel": "aria-describedby",
-      "location": "input#field-17-control",
+      "location": "input#field-19-control",
       "visibility": "visible",
       "attribute": "aria-describedby",
-      "reference": "field-17-message",
+      "reference": "field-19-message",
       "jsonPath": null,
       "redacted": false
     },
     {
-      "id": "dom-94dc19d6",
+      "id": "dom-b52e8f54",
       "text": "Whole number 0–999999; higher comes first",
       "kind": "text",
       "channel": "text",
-      "location": "p#field-17-message > span",
+      "location": "p#field-19-message > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -9110,23 +9050,23 @@
       "redacted": false
     },
     {
-      "id": "dom-42ad3f32",
+      "id": "dom-06e77295",
       "text": "Enter a whole number from 3 to 60",
       "kind": "accessible-reference",
       "channel": "aria-describedby",
-      "location": "input#field-18-control",
+      "location": "input#field-20-control",
       "visibility": "visible",
       "attribute": "aria-describedby",
-      "reference": "field-18-message",
+      "reference": "field-20-message",
       "jsonPath": null,
       "redacted": false
     },
     {
-      "id": "dom-011f47b0",
+      "id": "dom-e9ae83e5",
       "text": "Enter a whole number from 3 to 60",
       "kind": "text",
       "channel": "text",
-      "location": "p#field-18-message > span",
+      "location": "p#field-20-message > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -9146,24 +9086,12 @@
       "redacted": false
     },
     {
-      "id": "dom-b41d08f1",
+      "id": "dom-6a2ceb3a",
       "text": "Monthly",
       "kind": "text",
       "channel": "text",
-      "location": "select#field-19-control > option:nth-of-type(1)",
-      "visibility": "visually-hidden",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-9518827b",
-      "text": "Yearly",
-      "kind": "text",
-      "channel": "text",
-      "location": "select#field-19-control > option:nth-of-type(2)",
-      "visibility": "visually-hidden",
+      "location": "button#field-21-control > span.select-value",
+      "visibility": "visible",
       "attribute": null,
       "reference": null,
       "jsonPath": null,
@@ -9182,14 +9110,14 @@
       "redacted": false
     },
     {
-      "id": "dom-47cf0bfd",
+      "id": "dom-80a5de44",
       "text": "Changing the username or password requires your current password.",
       "kind": "accessible-reference",
       "channel": "aria-describedby",
-      "location": "input#field-20-control",
+      "location": "input#field-23-control",
       "visibility": "visible",
       "attribute": "aria-describedby",
-      "reference": "field-20-message",
+      "reference": "field-23-message",
       "jsonPath": null,
       "redacted": false
     },
@@ -9206,11 +9134,11 @@
       "redacted": false
     },
     {
-      "id": "dom-6ea793ad",
+      "id": "dom-a59a6b1e",
       "text": "Changing the username or password requires your current password.",
       "kind": "text",
       "channel": "text",
-      "location": "p#field-20-message > span",
+      "location": "p#field-23-message > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -9218,8 +9146,8 @@
       "redacted": false
     },
     {
-      "id": "dom-6047cd87",
-      "text": "Monthly traffic quota",
+      "id": "dom-5a7128ba",
+      "text": "Traffic quota per period",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(6) > label.field-label > span",
@@ -9230,23 +9158,23 @@
       "redacted": false
     },
     {
-      "id": "dom-abc4e6c6",
+      "id": "dom-d3d0d609",
       "text": "0 means unlimited",
       "kind": "accessible-reference",
       "channel": "aria-describedby",
-      "location": "input#field-21-control",
+      "location": "input#field-24-control",
       "visibility": "visible",
       "attribute": "aria-describedby",
-      "reference": "field-21-message",
+      "reference": "field-24-message",
       "jsonPath": null,
       "redacted": false
     },
     {
-      "id": "dom-23c80e98",
+      "id": "dom-22c30331",
       "text": "0 means unlimited",
       "kind": "text",
       "channel": "text",
-      "location": "p#field-21-message > span",
+      "location": "p#field-24-message > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -9266,11 +9194,11 @@
       "redacted": false
     },
     {
-      "id": "dom-b2a1b14f",
+      "id": "dom-fdf0f5e0",
       "text": "Free",
       "kind": "attribute",
       "channel": "placeholder",
-      "location": "input#field-22-control",
+      "location": "input#field-25-control",
       "visibility": "visible",
       "attribute": "placeholder",
       "reference": null,
@@ -9278,23 +9206,23 @@
       "redacted": false
     },
     {
-      "id": "dom-f35f1700",
+      "id": "dom-8beeeadd",
       "text": "Leave empty or 0 for free",
       "kind": "accessible-reference",
       "channel": "aria-describedby",
-      "location": "input#field-22-control",
+      "location": "input#field-25-control",
       "visibility": "visible",
       "attribute": "aria-describedby",
-      "reference": "field-22-message",
+      "reference": "field-25-message",
       "jsonPath": null,
       "redacted": false
     },
     {
-      "id": "dom-151775c3",
+      "id": "dom-ec65e066",
       "text": "Currency",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(7) > span.input-group > select.input-unit",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(7) > span.input-group > span.select.select-unit > button.select-button",
       "visibility": "visible",
       "attribute": "aria-label",
       "reference": null,
@@ -9302,71 +9230,23 @@
       "redacted": false
     },
     {
-      "id": "dom-dcb5ef3e",
+      "id": "dom-53aca861",
       "text": "USD",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(7) > span.input-group > select.input-unit > option:nth-of-type(1)",
-      "visibility": "visually-hidden",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(7) > span.input-group > span.select.select-unit > button.select-button > span.select-value",
+      "visibility": "visible",
       "attribute": null,
       "reference": null,
       "jsonPath": null,
       "redacted": false
     },
     {
-      "id": "dom-9fcfaf09",
-      "text": "CNY",
-      "kind": "text",
-      "channel": "text",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(7) > span.input-group > select.input-unit > option:nth-of-type(2)",
-      "visibility": "visually-hidden",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-948e1648",
-      "text": "EUR",
-      "kind": "text",
-      "channel": "text",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(7) > span.input-group > select.input-unit > option:nth-of-type(3)",
-      "visibility": "visually-hidden",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-848b16a0",
-      "text": "GBP",
-      "kind": "text",
-      "channel": "text",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(7) > span.input-group > select.input-unit > option:nth-of-type(4)",
-      "visibility": "visually-hidden",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-e94cc2bb",
-      "text": "JPY",
-      "kind": "text",
-      "channel": "text",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(7) > span.input-group > select.input-unit > option:nth-of-type(5)",
-      "visibility": "visually-hidden",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-3f39af9c",
+      "id": "dom-f2238c93",
       "text": "Leave empty or 0 for free",
       "kind": "text",
       "channel": "text",
-      "location": "p#field-22-message > span",
+      "location": "p#field-25-message > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -9458,11 +9338,11 @@
       "redacted": false
     },
     {
-      "id": "dom-f506ffd8",
+      "id": "dom-b82c87b4",
       "text": "Provider, purpose",
       "kind": "text",
       "channel": "text",
-      "location": "textarea#field-25-control",
+      "location": "textarea#field-29-control",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -10190,8 +10070,8 @@
       "redacted": false
     },
     {
-      "id": "dom-2c187d3c",
-      "text": "night",
+      "id": "dom-f13ae018",
+      "text": "day",
       "kind": "data-attribute",
       "channel": "data-*",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(30) > div.sys-items > span.sky:nth-of-type(3)",
@@ -10202,8 +10082,8 @@
       "redacted": false
     },
     {
-      "id": "dom-8e0a1990",
-      "text": "Night locally",
+      "id": "dom-0e45d339",
+      "text": "Daytime locally",
       "kind": "data-attribute",
       "channel": "data-*",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(30) > div.sys-items > span.sky:nth-of-type(3)",
@@ -10214,8 +10094,8 @@
       "redacted": false
     },
     {
-      "id": "dom-ae89abaa",
-      "text": "Night locally",
+      "id": "dom-78cff26b",
+      "text": "Daytime locally",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(30) > div.sys-items > span.sky:nth-of-type(3) > span",
@@ -10658,8 +10538,8 @@
       "redacted": false
     },
     {
-      "id": "dom-32e20400",
-      "text": "801 GiB",
+      "id": "dom-7ba70ba3",
+      "text": "798 GiB",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(32) > div.sys-items > div.sys-quota > div.quota > div.quota-foot:nth-of-type(2) > span:nth-of-type(1) > b",
@@ -10886,8 +10766,8 @@
       "redacted": false
     },
     {
-      "id": "dom-a90197c2",
-      "text": "Couldn't load sessions",
+      "id": "dom-3bf1364c",
+      "text": "Can't load sign-in sessions right now",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(34) > div.sys-items > div.sys-empties > div.empty.is-error:nth-of-type(2) > p.empty-title",
@@ -11474,8 +11354,8 @@
       "redacted": false
     },
     {
-      "id": "dom-bf3902aa",
-      "text": "Network rate, 14:19 to 20:15",
+      "id": "dom-9823deda",
+      "text": "Network rate, 16:28 to 22:24",
       "kind": "attribute",
       "channel": "aria-label",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-chart:nth-of-type(39) > figure.chart > div.chart-plot:nth-of-type(1)",
@@ -11522,8 +11402,8 @@
       "redacted": false
     },
     {
-      "id": "dom-dff3f6f4",
-      "text": "16:00",
+      "id": "dom-5de7a2aa",
+      "text": "18:00",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-chart:nth-of-type(39) > figure.chart > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(1)",
@@ -11534,8 +11414,8 @@
       "redacted": false
     },
     {
-      "id": "dom-c2bc9c5d",
-      "text": "18:00",
+      "id": "dom-b0ab4d4c",
+      "text": "20:00",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-chart:nth-of-type(39) > figure.chart > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(2)",
@@ -11546,8 +11426,8 @@
       "redacted": false
     },
     {
-      "id": "dom-16897aa1",
-      "text": "20:00",
+      "id": "dom-ef054423",
+      "text": "22:00",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-chart:nth-of-type(39) > figure.chart > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(3)",
@@ -11570,8 +11450,8 @@
       "redacted": false
     },
     {
-      "id": "dom-43fbb416",
-      "text": "9.9 MiB/s",
+      "id": "dom-4195e2e0",
+      "text": "10.1 MiB/s",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-chart:nth-of-type(39) > figure.chart > div.chart-legend:nth-of-type(2) > span.legend-item:nth-of-type(1) > strong",
@@ -11594,8 +11474,8 @@
       "redacted": false
     },
     {
-      "id": "dom-0e8eea07",
-      "text": "6.2 MiB/s",
+      "id": "dom-ab514848",
+      "text": "6.3 MiB/s",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-chart:nth-of-type(39) > figure.chart > div.chart-legend:nth-of-type(2) > span.legend-item:nth-of-type(2) > strong",

@@ -122,25 +122,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.side-live {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--ok-ink);
-  font-size: var(--fs-sm);
-  font-weight: 500;
-  line-height: 1;
-}
-.side-live .live-dot {
-  width: 6px;
-  height: 6px;
-}
-.side-live[data-live="false"] {
-  color: var(--warn-ink);
-}
-.side-live[data-live="false"] .live-dot {
-  animation: none;
-}
 .admin-main {
   min-width: 0;
 }
@@ -152,7 +133,8 @@
   align-items: center;
   gap: 12px;
   height: 60px;
-  padding: 0 28px;
+  /* The bar spans the column; its content keeps the page's measure. */
+  padding: 0 max(var(--gutter), calc((100% - var(--page-max)) / 2 + var(--gutter)));
   border-bottom: 1px solid var(--line);
   background: var(--bg);
 }
@@ -161,25 +143,27 @@
 }
 .admin-title {
   display: flex;
-  align-items: baseline;
-  gap: 12px;
+  align-items: center;
+  gap: 10px;
   min-width: 0;
   margin-right: auto;
 }
-.admin-title h1 {
+/* The section name reads the same whether it is the page's h1 or, above a
+   node's own heading, a plain line. */
+.admin-title-text {
+  font-family: var(--font-display);
   font-size: var(--fs-xl);
+  font-weight: 600;
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
-.admin-subtitle {
-  color: var(--text-3);
-  font-size: var(--fs-md);
-  white-space: nowrap;
-}
+/* The public page's measure: the same width, gutter and gap between sections. */
 .admin-content {
   display: grid;
-  gap: 20px;
-  max-width: 1480px;
-  padding: 24px 28px 48px;
+  gap: 28px;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 24px var(--gutter) 40px;
 }
 .admin-content:focus {
   outline: none;
@@ -246,7 +230,7 @@
   background: none;
 }
 .attention-card:hover {
-  transform: translateY(-1px);
+  transform: translateY(-2px);
   box-shadow: 0 0 0 1px var(--line-2), var(--shadow-2);
 }
 .attention-name {
@@ -288,35 +272,75 @@
   gap: 8px;
   margin-left: auto;
 }
-.toolbar-text {
-  color: var(--text-3);
+/* How fresh the list is, quiet beside the actions. */
+.toolbar-end .live {
+  margin-right: 8px;
 }
-/* When the list last changed, quiet beside the actions. */
-.toolbar-meta {
+/* How many rows a filter or a search leaves, and the way back to all. */
+.toolbar-result {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  margin-right: 8px;
-  color: var(--text-3);
-  font-size: var(--fs-sm);
-  line-height: 1;
-  white-space: nowrap;
+  gap: 4px;
 }
-.toolbar-meta .live-dot {
-  width: 6px;
-  height: 6px;
-  color: var(--ok);
-}
-.toolbar-meta[data-live="false"] .live-dot {
-  color: var(--warn);
-  animation: none;
-}
-.toolbar-meta .num + .num::before {
-  content: "·";
-  margin-right: 8px;
-}
+/* The field gives way before the filter leaves its row. */
 .search-wide {
-  width: min(360px, 100%);
+  flex: 1 1 240px;
+  max-width: 360px;
+}
+/* Five choices stay on one row at any width: where the words would not fit,
+   each state is its mark and its count, the words kept for screen readers. */
+@media (max-width: 1279px) {
+  .status-filter:lang(en) .status-dot + span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+}
+@media (max-width: 519px) {
+  .status-filter .status-dot + span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .status-filter button {
+    gap: 4px;
+    padding: 0 2px;
+  }
+}
+/* The page before its list arrives, in the page's own three bands. */
+.nodes-skeleton-cards {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(200px, 1fr);
+  gap: 10px;
+  padding-top: 32px;
+  overflow: hidden;
+}
+.nodes-skeleton-cards .skeleton {
+  height: 76px;
+}
+.nodes-skeleton-bar .skeleton {
+  height: var(--control);
+  border-radius: var(--r-md);
+}
+.nodes-skeleton-bar > .skeleton:nth-child(2) {
+  width: min(420px, 100%);
+}
+.nodes-skeleton-bar .toolbar-end .skeleton {
+  width: 220px;
+}
+.nodes-skeleton-rows {
+  display: grid;
+  gap: 12px;
+  padding: 16px 20px;
+}
+.nodes-skeleton-rows .skeleton {
+  height: 64px;
+  border-radius: var(--r-md);
 }
 .table-card {
   border-radius: var(--r-lg);
@@ -369,7 +393,7 @@
 .at-node {
   min-width: 220px;
 }
-/* The name starts 16px in, where the tags and the remark under it start. */
+/* Region and name, as the public list sets them; the state sits on the line under. */
 .at-name {
   display: flex;
   align-items: center;
@@ -386,20 +410,12 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin: 6px 0 0 16px;
+  gap: 6px 8px;
+  margin-top: 6px;
 }
-.status-text {
-  font-size: var(--fs-sm);
-  font-weight: 500;
-}
-.status-text[data-status="online"] { color: var(--ok-ink); }
-.status-text[data-status="reconnecting"] { color: var(--warn-ink); }
-.status-text[data-status="offline"] { color: var(--bad-ink); }
-.status-text[data-status="never"] { color: var(--idle-ink); }
 .at-remark {
   display: block;
-  margin: 6px 0 0 16px;
+  margin-top: 6px;
   color: var(--text-3);
   font-size: var(--fs-sm);
 }
@@ -427,23 +443,10 @@
   gap: 6px 8px;
   min-width: 168px;
 }
-.load-row {
+.load-cell .meter-cell {
   grid-column: 1 / -1;
-  display: grid;
   grid-template-columns: subgrid;
-  align-items: center;
 }
-.load-label {
-  color: var(--text-3);
-  font-size: var(--fs-sm);
-}
-.load-row b {
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  text-align: right;
-}
-.load-row[data-tone="warning"] b { color: var(--warn-ink); }
-.load-row[data-tone="critical"] b { color: var(--bad-ink); }
 /* The cell stays a table cell so its rule runs the full row height. */
 .at-net {
   font-size: var(--fs-md);
@@ -490,7 +493,29 @@
 .admin-table .at-actions {
   text-align: right;
 }
-/* The button is centred on the name's first line, which is one root line tall. */
+/* The node's page, then its settings. */
+.at-actions-row {
+  display: inline-flex;
+  gap: 8px;
+}
+/* With a mouse the settings button is its icon, named by its tip, so the row
+   fits the table; a phone card has the room to spell it out. */
+.at-manage .tip {
+  display: none;
+}
+@media (pointer: fine) and (min-width: 768px) {
+  .at-manage {
+    width: var(--control-sm);
+    padding: 0;
+  }
+  .at-manage .btn-label {
+    display: none;
+  }
+  .at-manage .tip {
+    display: block;
+  }
+}
+/* The buttons are centred on the name's first line, which is one root line tall. */
 .at-actions .btn {
   margin-top: calc((1rlh - var(--control-sm)) / 2);
 }
@@ -911,18 +936,10 @@
 }
 
 /* ---- section cards ------------------------------------------------------------ */
-/* A column, so a card stretched to its row's height can pin its last row to
-   the bottom and line up with the card beside it. */
+/* The card itself is shared (styles.css). It enters as a public node card
+   does; only a grid of like cards staggers, as the public grid does. */
 .card {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-  padding: 20px 20px 20px;
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--line), var(--shadow-1);
-  animation: rise var(--t-slow) var(--ease-out) both;
+  animation: rise var(--t-enter) var(--ease-out) both;
 }
 .card-head {
   display: flex;
@@ -930,18 +947,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
-}
-.card-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-family: var(--font-sans);
-  font-size: var(--fs-lg);
-  font-weight: 600;
-  letter-spacing: 0;
-}
-.card-title .icon {
-  color: var(--text-3);
+  /* As tall as a tag, so a head with one and a head without start their
+     cards' content on the same line. */
+  min-height: 20px;
 }
 .divider {
   height: 1px;
@@ -949,61 +957,30 @@
 }
 
 /* probes */
+/* A heading with its count, the actions at the right, then the cards. */
+.probe-page {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+}
 .probe-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-.probe-card {
-  display: grid;
-  gap: 14px;
-  padding: 16px 16px 16px 20px;
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--line), var(--shadow-1);
-  animation: rise var(--t-slow) var(--ease-out) both;
-}
-.probe-head {
-  display: flex;
-  align-items: flex-start;
   gap: 12px;
 }
-.probe-icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 38px;
-  height: 38px;
-  border-radius: var(--r-md);
-  background: var(--accent-soft);
-  color: var(--accent-ink);
+/* An odd one out takes the row, so no card sits beside an empty column. */
+.probe-grid > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
-.probe-title {
-  flex: 1;
-  min-width: 0;
+.probe-card {
+  animation-delay: calc(min(var(--i, 0), 8) * var(--t-stagger) + var(--t));
 }
-.probe-title h3 {
-  font-size: var(--fs-lg);
-}
-.probe-title p {
-  margin-top: 2px;
-  color: var(--text-3);
-  overflow-wrap: anywhere;
-}
+/* Row actions: small labelled buttons, here and on a session. */
 .probe-actions {
   display: flex;
-  gap: 2px;
-}
-.probe-facts {
-  display: flex;
-  gap: 24px;
-}
-.probe-facts dt {
-  color: var(--text-3);
-  font-size: var(--fs-sm);
-}
-.probe-facts dd {
-  font-weight: 600;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .node-chips {
   display: flex;
@@ -1048,6 +1025,13 @@
   padding: 4px 12px;
   border-radius: var(--r-md);
   box-shadow: inset 0 0 0 1px var(--line);
+}
+/* Where the node is, then its state. */
+.picker-list .check-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
 }
 
 /* notifications */
@@ -1203,7 +1187,7 @@
 .settings-layout {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 12px;
 }
 .card-wide {
   grid-column: 1 / -1;
@@ -1240,14 +1224,7 @@
 }
 .db-hero > div:first-child {
   display: grid;
-  gap: 8px;
-}
-.db-size {
-  font-family: var(--font-display);
-  font-size: var(--fs-4xl);
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: -0.035em;
+  gap: 2px;
 }
 .db-bar {
   display: flex;
@@ -1279,32 +1256,6 @@
   width: 10px;
   height: 10px;
   border-radius: var(--r-xs);
-}
-/* Hairlines between cells: each cell draws its right and bottom edge, and
-   the rounded frame clips the outer ones. */
-.stat-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  border-radius: var(--r-md);
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--line);
-  overflow: hidden;
-}
-.stat-grid > div {
-  padding: 12px 14px;
-  box-shadow: 1px 0 0 var(--line), 0 1px 0 var(--line);
-}
-.stat-grid dt {
-  color: var(--text-3);
-  font-size: var(--fs-sm);
-}
-.stat-grid dd {
-  margin-top: 2px;
-  font-size: var(--fs-lg);
-  font-weight: 600;
-}
-.stat-grid-sm dd {
-  font-size: var(--fs-base);
 }
 .queue {
   display: grid;
@@ -1373,9 +1324,9 @@
   justify-content: space-between;
   gap: 12px;
 }
-.maint-row .field {
-  flex: 1;
-  min-width: 180px;
+.maint-block {
+  display: grid;
+  gap: 12px;
 }
 
 /* security */
@@ -1397,15 +1348,9 @@
 .session-list li:last-child {
   border-bottom: 0;
 }
-.session-icon {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
+.session-list li > .icon {
   flex: none;
-  border-radius: var(--r-md);
-  background: var(--surface-3);
-  color: var(--text-2);
+  color: var(--text-3);
 }
 .session-text {
   display: grid;
@@ -1414,9 +1359,6 @@
 }
 
 /* settings */
-.settings-layout {
-  padding-bottom: 72px;
-}
 .view-choice {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1470,32 +1412,6 @@
 }
 .view-option[aria-checked="true"] .view-radio {
   box-shadow: inset 0 0 0 5px var(--accent);
-}
-.save-bar {
-  position: fixed;
-  z-index: 25;
-  left: calc(240px + 50%);
-  bottom: 24px;
-  translate: calc(-50% - 120px) 30px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 8px 8px 20px;
-  border-radius: var(--r-full);
-  background: var(--surface);
-  box-shadow: var(--shadow-3), 0 0 0 1px var(--line-2);
-  font-weight: 500;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--t) var(--ease), translate var(--t-slow) var(--spring);
-}
-.save-bar.is-visible {
-  opacity: 1;
-  translate: calc(-50% - 120px) 0;
-  pointer-events: auto;
-}
-.save-bar .btn {
-  border-radius: var(--r-full);
 }
 
 /* ---- sign-in ------------------------------------------------------------------ */
@@ -1614,9 +1530,6 @@
   .site-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .stat-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 @media (max-width: 1023px) {
   .admin {
@@ -1629,13 +1542,6 @@
     display: inline-flex;
     margin-left: -6px;
   }
-  .save-bar {
-    left: 50%;
-    translate: -50% 30px;
-  }
-  .save-bar.is-visible {
-    translate: -50% 0;
-  }
 }
 @media (max-width: 767px) {
   .probe-grid {
@@ -1645,18 +1551,14 @@
     height: 56px;
     padding: 0 14px 0 16px;
   }
-  .admin-subtitle {
-    display: none;
-  }
-  .admin-content {
-    padding: 16px 16px 40px;
-  }
   .toolbar-end {
     width: 100%;
     margin-left: 0;
   }
-  .toolbar-meta {
-    display: none;
+  /* The freshness line takes its own row above the two actions. */
+  .toolbar-end .live {
+    flex: 1 0 100%;
+    margin-right: 0;
   }
   .toolbar-end .btn {
     flex: 1;
@@ -1665,7 +1567,8 @@
     width: 100%;
   }
   .search-wide {
-    width: 100%;
+    flex-basis: 100%;
+    max-width: none;
   }
   .admin-table {
     min-width: 0;
@@ -1706,8 +1609,11 @@
   .admin-table .at-priority {
     align-self: start;
   }
+  .at-actions-row {
+    display: flex;
+  }
   .admin-table .at-actions .btn {
-    width: 100%;
+    flex: 1;
   }
   .admin-table .num-col {
     text-align: left;
@@ -1763,12 +1669,6 @@
   .window-state {
     flex-wrap: wrap;
   }
-  .stat-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .db-size {
-    font-size: var(--fs-3xl);
-  }
   .steps li span:last-child {
     display: none;
   }
@@ -1785,30 +1685,6 @@
   .attention-list > .attention-card {
     flex: 0 0 78%;
     scroll-snap-align: start;
-  }
-  /* On a phone the bar spans the screen: the note, then both buttons. The
-     page keeps room under its last card for the taller bar. */
-  .settings-layout {
-    padding-bottom: 80px;
-  }
-  .save-bar {
-    left: 16px;
-    right: 16px;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    padding: 8px 8px 8px 16px;
-    border-radius: var(--r-lg);
-    translate: 0 30px;
-  }
-  .save-bar.is-visible {
-    translate: 0 0;
-  }
-  .save-bar > span {
-    flex: 1 0 100%;
-    padding-top: 4px;
-  }
-  .save-bar .btn {
-    flex: 1;
   }
 }
 @media (pointer: coarse), (max-width: 767px) {

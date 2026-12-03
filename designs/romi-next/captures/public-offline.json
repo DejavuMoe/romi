@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "generator": "prototype-first-ui/collect_dom_content.js",
-  "capturedAt": "2026-12-03T12:06:41.942Z",
+  "capturedAt": "2026-12-03T14:15:56.296Z",
   "page": {
     "url": "http://127.0.0.1:4311/romi-next/public.html?state=offline&theme=light",
     "reviewState": {
@@ -303,8 +303,8 @@
       "redacted": false
     },
     {
-      "id": "dom-bb217b86",
-      "text": "已断开 · 20:06:39",
+      "id": "dom-f5a9ad28",
+      "text": "已断开 · 22:15:53",
       "kind": "text",
       "channel": "text",
       "location": "main#main > section.hero:nth-of-type(1) > div.hero-summary:nth-of-type(1) > div.hero-top:nth-of-type(1) > span.live > span.num:nth-of-type(2)",
@@ -2163,8 +2163,8 @@
       "redacted": false
     },
     {
-      "id": "dom-ed9a0fd2",
-      "text": "实时连接已断开，数据停在 20:06:39，正在重连。",
+      "id": "dom-36dc2458",
+      "text": "实时连接已断开，数据停在 22:15:53，正在重连。",
       "kind": "text",
       "channel": "text",
       "location": "main#main > section.fleet:nth-of-type(2) > div.notice:nth-of-type(2) > div.notice-text",
@@ -2775,8 +2775,8 @@
       "redacted": false
     },
     {
-      "id": "dom-f4f16a1a",
-      "text": "3.48 TiB",
+      "id": "dom-9bdfa844",
+      "text": "3.37 TiB",
       "kind": "text",
       "channel": "text",
       "location": "main#main > section.fleet:nth-of-type(2) > div.card-grid.is-stale:nth-of-type(3) > article.node-card:nth-of-type(1) > div.quota:nth-of-type(3) > div.quota-foot:nth-of-type(2) > span:nth-of-type(1) > b.ink-critical",
@@ -3471,8 +3471,8 @@
       "redacted": false
     },
     {
-      "id": "dom-01d29fc7",
-      "text": "7.66 TiB",
+      "id": "dom-562bada9",
+      "text": "7.42 TiB",
       "kind": "text",
       "channel": "text",
       "location": "main#main > section.fleet:nth-of-type(2) > div.card-grid.is-stale:nth-of-type(3) > article.node-card:nth-of-type(2) > div.quota:nth-of-type(3) > div.quota-foot:nth-of-type(2) > span:nth-of-type(1) > b.ink-critical",
@@ -4167,8 +4167,8 @@
       "redacted": false
     },
     {
-      "id": "dom-4cbeb6e6",
-      "text": "972 GiB",
+      "id": "dom-df54f061",
+      "text": "942 GiB",
       "kind": "text",
       "channel": "text",
       "location": "main#main > section.fleet:nth-of-type(2) > div.card-grid.is-stale:nth-of-type(3) > article.node-card:nth-of-type(3) > div.quota:nth-of-type(3) > div.quota-foot:nth-of-type(2) > span:nth-of-type(1) > b.ink-critical",
@@ -4323,8 +4323,8 @@
       "redacted": false
     },
     {
-      "id": "dom-82079ddd",
-      "text": "当地夜间",
+      "id": "dom-d0e11df3",
+      "text": "当地白天",
       "kind": "attribute",
       "channel": "aria-label",
       "location": "main#main > section.fleet:nth-of-type(2) > div.card-grid.is-stale:nth-of-type(3) > article.node-card:nth-of-type(4) > header.nc-head > div.nc-title > h3 > span.sky:nth-of-type(2)",
@@ -4335,8 +4335,8 @@
       "redacted": false
     },
     {
-      "id": "dom-82716a38",
-      "text": "night",
+      "id": "dom-50b36e24",
+      "text": "day",
       "kind": "data-attribute",
       "channel": "data-*",
       "location": "main#main > section.fleet:nth-of-type(2) > div.card-grid.is-stale:nth-of-type(3) > article.node-card:nth-of-type(4) > header.nc-head > div.nc-title > h3 > span.sky:nth-of-type(2)",
@@ -4347,8 +4347,8 @@
       "redacted": false
     },
     {
-      "id": "dom-88ae2845",
-      "text": "当地夜间",
+      "id": "dom-f92e8d0b",
+      "text": "当地白天",
       "kind": "data-attribute",
       "channel": "data-*",
       "location": "main#main > section.fleet:nth-of-type(2) > div.card-grid.is-stale:nth-of-type(3) > article.node-card:nth-of-type(4) > header.nc-head > div.nc-title > h3 > span.sky:nth-of-type(2)",
@@ -4863,8 +4863,8 @@
       "redacted": false
     },
     {
-      "id": "dom-2ea962dd",
-      "text": "2.18 TiB",
+      "id": "dom-ac96deb6",
+      "text": "2.11 TiB",
       "kind": "text",
       "channel": "text",
       "location": "main#main > section.fleet:nth-of-type(2) > div.card-grid.is-stale:nth-of-type(3) > article.node-card:nth-of-type(4) > div.quota:nth-of-type(3) > div.quota-foot:nth-of-type(2) > span:nth-of-type(1) > b.ink-critical",
@@ -5559,8 +5559,8 @@
       "redacted": false
     },
     {
-      "id": "dom-394e343f",
-      "text": "801 GiB",
+      "id": "dom-00dab210",
+      "text": "798 GiB",
       "kind": "text",
       "channel": "text",
       "location": "main#main > section.fleet:nth-of-type(2) > div.card-grid.is-stale:nth-of-type(3) > article.node-card:nth-of-type(5) > div.quota:nth-of-type(3) > div.quota-foot:nth-of-type(2) > span:nth-of-type(1) > b",
@@ -6255,8 +6255,8 @@
       "redacted": false
     },
     {
-      "id": "dom-d291738c",
-      "text": "4.39 TiB",
+      "id": "dom-ae07fc00",
+      "text": "4.26 TiB",
       "kind": "text",
       "channel": "text",
       "location": "main#main > section.fleet:nth-of-type(2) > div.card-grid.is-stale:nth-of-type(3) > article.node-card:nth-of-type(6) > div.quota:nth-of-type(3) > div.quota-foot:nth-of-type(2) > span:nth-of-type(1) > b.ink-critical",
@@ -6411,8 +6411,8 @@
       "redacted": false
     },
     {
-      "id": "dom-c58abf7e",
-      "text": "当地夜间",
+      "id": "dom-142a5d88",
+      "text": "当地白天",
       "kind": "attribute",
       "channel": "aria-label",
       "location": "main#main > section.fleet:nth-of-type(2) > div.card-grid.is-stale:nth-of-type(3) > article.node-card:nth-of-type(7) > header.nc-head > div.nc-title > h3 > span.sky:nth-of-type(2)",
@@ -6423,8 +6423,8 @@
       "redacted": false
     },
     {
-      "id": "dom-4fad2ad9",
-      "text": "night",
+      "id": "dom-7285ce75",
+      "text": "day",
       "kind": "data-attribute",
       "channel": "data-*",
       "location": "main#main > section.fleet:nth-of-type(2) > div.card-grid.is-stale:nth-of-type(3) > article.node-card:nth-of-type(7) > header.nc-head > div.nc-title > h3 > span.sky:nth-of-type(2)",
@@ -6435,8 +6435,8 @@
       "redacted": false
     },
     {
-      "id": "dom-5e9ff146",
-      "text": "当地夜间",
+      "id": "dom-51f763a0",
+      "text": "当地白天",
       "kind": "data-attribute",
       "channel": "data-*",
       "location": "main#main > section.fleet:nth-of-type(2) > div.card-grid.is-stale:nth-of-type(3) > article.node-card:nth-of-type(7) > header.nc-head > div.nc-title > h3 > span.sky:nth-of-type(2)",
@@ -6891,8 +6891,8 @@
       "redacted": false
     },
     {
-      "id": "dom-197f5d31",
-      "text": "上下行相加",
+      "id": "dom-205aebc5",
+      "text": "下载 + 上传",
       "kind": "text",
       "channel": "text",
       "location": "main#main > section.fleet:nth-of-type(2) > div.card-grid.is-stale:nth-of-type(3) > article.node-card:nth-of-type(7) > div.quota:nth-of-type(3) > div.quota-foot:nth-of-type(2) > span:nth-of-type(1)",
@@ -7587,8 +7587,8 @@
       "redacted": false
     },
     {
-      "id": "dom-c3d7b21a",
-      "text": "1.29 TiB",
+      "id": "dom-637657c6",
+      "text": "1.25 TiB",
       "kind": "text",
       "channel": "text",
       "location": "main#main > section.fleet:nth-of-type(2) > div.card-grid.is-stale:nth-of-type(3) > article.node-card:nth-of-type(8) > div.quota:nth-of-type(3) > div.quota-foot:nth-of-type(2) > span:nth-of-type(1) > b",
@@ -8151,8 +8151,8 @@
       "redacted": false
     },
     {
-      "id": "dom-0957e437",
-      "text": "上下行相加",
+      "id": "dom-8d01144f",
+      "text": "下载 + 上传",
       "kind": "text",
       "channel": "text",
       "location": "main#main > section.fleet:nth-of-type(2) > div.card-grid.is-stale:nth-of-type(3) > article.node-card:nth-of-type(9) > div.quota:nth-of-type(3) > div.quota-foot:nth-of-type(2) > span:nth-of-type(1)",
@@ -8211,8 +8211,8 @@
       "redacted": false
     },
     {
-      "id": "dom-2184b2ab",
-      "text": "尚未接入",
+      "id": "dom-c8e207ff",
+      "text": "—",
       "kind": "text",
       "channel": "text",
       "location": "main#main > section.fleet:nth-of-type(2) > div.card-grid.is-stale:nth-of-type(3) > article.node-card:nth-of-type(9) > footer.nc-foot > span:nth-of-type(3) > b",
@@ -8283,11 +8283,11 @@
       "redacted": false
     },
     {
-      "id": "dom-e49866db",
+      "id": "dom-878e4a4b",
       "text": "false",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "div#root > footer.footer > div.footer-inner > div.footer-meta:nth-of-type(1) > ul.footer-facts > li.footer-live:nth-of-type(1)",
+      "location": "div#root > footer.footer > div.footer-inner > div.footer-meta:nth-of-type(1) > ul.footer-facts > li:nth-of-type(1) > span.live",
       "visibility": "visible",
       "attribute": "data-live",
       "reference": null,
@@ -8295,11 +8295,11 @@
       "redacted": false
     },
     {
-      "id": "dom-82016bd1",
-      "text": "连接中断",
+      "id": "dom-e93dc18b",
+      "text": "已断开",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > footer.footer > div.footer-inner > div.footer-meta:nth-of-type(1) > ul.footer-facts > li.footer-live:nth-of-type(1)",
+      "location": "div#root > footer.footer > div.footer-inner > div.footer-meta:nth-of-type(1) > ul.footer-facts > li:nth-of-type(1) > span.live > span.num:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,

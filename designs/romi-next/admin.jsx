@@ -70,7 +70,7 @@ function Login({ site, theme, onTheme, onLogin, publicOpen, notice }) {
   )
 }
 
-function Sidebar({ route, go, counts, connected, account, onLogout, onNavigate, tone, beat, site }) {
+function Sidebar({ route, go, counts, connected, updated, account, onLogout, onNavigate, tone, beat, site }) {
   return (
     <div className="sidebar-inner">
       <a className="brand" href="#/nodes" onClick={(e) => { e.preventDefault(); go("nodes"); onNavigate && onNavigate() }}>
@@ -82,7 +82,7 @@ function Sidebar({ route, go, counts, connected, account, onLogout, onNavigate, 
             key={item.id}
             href={`#/${item.id}`}
             aria-current={route === item.id ? "page" : undefined}
-            onClick={(e) => { e.preventDefault(); go(item.id, { animate: false }); onNavigate && onNavigate() }}
+            onClick={(e) => { e.preventDefault(); go(item.id, { animate: location.hash !== `#/${item.id}` }); onNavigate && onNavigate() }}
           >
             <Icon name={item.icon} size={16} />
             <span>{T(item.label)}</span>
@@ -100,10 +100,7 @@ function Sidebar({ route, go, counts, connected, account, onLogout, onNavigate, 
           <span className="avatar" aria-hidden="true">{account.slice(0, 1).toUpperCase()}</span>
           <span className="side-account-text">
             <span className="side-account-name">{account}</span>
-            <span className="side-live" data-live={connected}>
-              <span className="live-dot"></span>
-              {connected ? T("实时连接") : T("连接中断")}
-            </span>
+            <LiveBadge connected={connected} updated={updated} clock={false} />
           </span>
           <IconButton label={T("退出登录")} icon="log-out" onClick={onLogout} tip="top" />
         </div>
@@ -115,7 +112,7 @@ function Sidebar({ route, go, counts, connected, account, onLogout, onNavigate, 
 function AdminApp() {
   const [theme, toggleTheme] = useTheme()
   const locale = useLocale()
-  const { nodes: live, tick, connected } = useFleet()
+  const { nodes: live, tick, connected, updated } = useFleet()
   const [route, go] = useRoute("nodes")
   const [loginNotice, setLoginNotice] = useState(takeNotice)
   // A page that reloads with a notice waiting has just lost its session.
@@ -173,27 +170,21 @@ function AdminApp() {
       </>
     )
 
-  const online = nodes.filter((n) => n.online).length
   const counts = { nodes: nodes.length, probes: probes.length }
   const retry = () => { setPageState("ready"); toast(T("已重新加载")) }
-  const titles = {
-    nodes: [T("节点"), nodes.length ? T("{n} 个节点 · {online} 在线", { n: nodes.length, online }) : ""],
-    probes: [T("监测"), ""],
-    notify: [T("通知"), ""],
-    data: [T("数据"), ""],
-    security: [T("安全"), ""],
-    settings: [T("设置"), ""],
-  }
-  const [title, subtitle] = selected ? [selected.name, ""] : titles[section]
+  // The bar names the section on every route. A node's page carries its own
+  // h1, so there the section name is not a second one.
+  const title = T(NAV.find((n) => n.id === section).label)
+  const Title = selected && !expired ? "p" : "h1"
 
   let page
   if (expired) {
     page = <Empty icon="lock" title={T("登录已失效")} detail={T("当前会话已结束，请重新登录后继续。")} action={T("重新登录")} onAction={() => logout("expired")} />
   } else if (route[0] === "node") {
     page = selected ? (
-      <NodeDetail node={selected} beat={tick} theme={theme} admin backLabel={T("节点")} onBack={() => go("nodes")} onManage={(n) => setInspect({ id: n.id, tab: "overview" })} scenarioState={scenario} threshold={Number(settings.notify_traffic) || 80} />
+      <NodeDetail node={selected} beat={tick} theme={theme} admin onBack={() => go("nodes")} onManage={(n) => setInspect({ id: n.id, tab: "overview" })} scenarioState={scenario} threshold={Number(settings.notify_traffic) || 80} />
     ) : (
-      <Empty icon="map-pin" title={T("节点不存在")} detail={T("它可能已被删除。")} action={T("返回节点")} onAction={() => go("nodes")} />
+      <Empty icon="map-pin" title={T("节点不存在")} detail={T("它可能已被删除。")} action={T("返回全部节点")} onAction={() => go("nodes")} />
     )
   } else if (section === "nodes") {
     page = (
@@ -204,6 +195,7 @@ function AdminApp() {
         state={pageState}
         onRetry={retry}
         connected={connected}
+        updated={updated}
         onInspect={(n) => setInspect({ id: n.id, tab: "overview" })}
         onOpen={openDetail}
         onAdd={() => setAdding(true)}
@@ -229,7 +221,7 @@ function AdminApp() {
   ]
 
   const sidebar = (onNavigate) => (
-    <Sidebar route={section} go={go} counts={counts} connected={connected} account={settings.admin_username} onLogout={() => logout("")} onNavigate={onNavigate} tone={tone} beat={tick} site={settings.site_name} />
+    <Sidebar route={section} go={go} counts={counts} connected={connected} updated={updated} account={settings.admin_username} onLogout={() => logout("")} onNavigate={onNavigate} tone={tone} beat={tick} site={settings.site_name} />
   )
 
   return (
@@ -241,8 +233,8 @@ function AdminApp() {
           <header className="admin-top">
             <IconButton className="menu-button" label={T("打开导航")} icon="menu" onClick={() => setMenu(true)} aria-expanded={menu} />
             <div className="admin-title">
-              <h1>{title}</h1>
-              {subtitle && <span className="admin-subtitle num">{subtitle}</span>}
+              <Title className="admin-title-text">{title}</Title>
+              {counts[section] !== undefined && <span className="count-badge num">{pageState === "ready" && !expired ? counts[section] : "—"}</span>}
             </div>
             <div className="topbar-actions">
               <button type="button" className="search-trigger" onClick={() => setPalette(true)}>

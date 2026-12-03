@@ -19,10 +19,9 @@ function attention(nodes, settings) {
   for (const n of nodes) {
     const f = nodeFacts(n)
     const reasons = []
-    const gap = Math.max(0, Date.now() / 1000 - n.last_seen)
-    if (f.status === "offline") reasons.push({ tone: "bad", icon: "wifi-off", text: T("离线 {time}", { time: gap < 60 ? T("{m} 分钟", { m: 1 }) : fmt.uptime(gap) }) })
-    if (f.status === "reconnecting") reasons.push({ tone: "warn", icon: "loader-circle", text: T("重连中") })
-    if (f.status === "never") reasons.push({ tone: "info", icon: "clock", text: T("尚未接入") })
+    const down = outage(n)
+    if (down) reasons.push({ tone: down.tone, icon: down.tone === "bad" ? "wifi-off" : "loader-circle", text: down.text })
+    if (f.status === "never") reasons.push({ tone: "info", icon: "clock", text: T("等待首次上报") })
     if (f.m) {
       if (f.cpu >= 85) reasons.push({ tone: "bad", icon: "cpu", text: `CPU ${f.cpu.toFixed(0)}%` })
       if (f.mem >= 85) reasons.push({ tone: "bad", icon: "memory-stick", text: T("内存 {pct}%", { pct: f.mem.toFixed(0) }) })
@@ -61,16 +60,17 @@ function AttentionBand({ items, onInspect }) {
     <section className="attention" aria-labelledby="attention-title">
       <div className="attention-head">
         <h2 id="attention-title">{T("需要关注")}</h2>
-        <span className="fleet-count num">{items.length}</span>
+        <span className="count-badge num">{items.length}</span>
       </div>
       <div ref={list} className="attention-list" style={{ "--cols": cols }}>
         {items.map(({ node, reasons }) => (
           <button type="button" key={node.id} className="attention-card" data-tone={reasons[0].tone} onClick={() => onInspect(node)}>
             <span className="attention-name">
-              <StatusDot status={fmt.connection(node)} />
+              <Region code={node.country} />
               <span>{node.name}</span>
             </span>
             <span className="attention-reasons">
+              <StatusBadge node={node} compact />
               {reasons.map((r, i) => (
                 <span key={i} className="tag" data-tone={r.tone === "info" ? undefined : r.tone}>
                   <Icon name={r.icon} size={12} />
@@ -90,20 +90,14 @@ function LoadCell({ node }) {
   const rows = [["CPU", f.cpu], [T("内存"), f.mem], [T("磁盘"), f.disk]]
   return (
     <span className="load-cell">
-      {rows.map(([label, v]) => (
-        <span key={label} className="load-row" data-tone={fmt.tone(v)}>
-          <span className="load-label">{label}</span>
-          <Meter value={v} thin />
-          <b className="num">{v == null ? "—" : `${Math.round(v)}%`}</b>
-        </span>
-      ))}
+      {rows.map(([label, v]) => <MeterCell key={label} inline label={label} value={v} />)}
     </span>
   )
 }
 
-function NodesTable({ nodes, beat, onInspect, onOpen }) {
+function NodesTable({ nodes, beat, onInspect, onOpen, stale }) {
   return (
-    <div className="table-card">
+    <div className={cx("table-card", stale && "is-stale")}>
       <table className="admin-table">
         <thead>
           <tr>
@@ -124,12 +118,11 @@ function NodesTable({ nodes, beat, onInspect, onOpen }) {
               <tr key={n.id} data-status={f.status} onClick={(e) => { if (!e.target.closest("a,button")) onInspect(n) }}>
                 <th scope="row" className="at-node">
                   <span className="at-name">
-                    <StatusDot status={f.status} beat={beat} />
+                    <Region code={n.country} />
                     <a href={`#/node/${n.id}`} onClick={(e) => openNode(e, n, onOpen)}>{n.name}</a>
                   </span>
                   <span className="at-tags">
-                    <Region code={n.country} />
-                    <span className={`status-text`} data-status={f.status}>{fmt.CONNECTION[f.status]}</span>
+                    <StatusBadge node={n} beat={beat} compact />
                     {!n.public && <span className="tag"><Icon name="lock" size={12} />{T("私有")}</span>}
                     {!n.notify && <span className="tag"><Icon name="bell" size={12} />{T("通知关闭")}</span>}
                   </span>
@@ -150,7 +143,16 @@ function NodesTable({ nodes, beat, onInspect, onOpen }) {
                 <td className="at-id"><span className="at-label">{T("接入标识")}</span><CopyValue value={`node-${n.id}`} label={T("{name} 接入标识", { name: n.name })} /></td>
                 <td className="at-priority num num-col"><span className="at-label">{T("优先级")}</span>{n.priority}</td>
                 <td className="at-actions">
-                  <Button size="sm" icon="sliders-horizontal" onClick={() => onInspect(n)} aria-label={T("管理 {name}", { name: n.name })}>{T("管理")}</Button>
+                  <span className="at-actions-row">
+                    <a className="btn btn-secondary btn-sm" href={`#/node/${n.id}`} aria-label={T("{name} 详情", { name: n.name })} onClick={(e) => openNode(e, n, onOpen)}>
+                      <span className="btn-label">{T("详情")}</span>
+                    </a>
+                    <button type="button" className="btn btn-secondary btn-sm at-manage" data-tip="left" onClick={() => onInspect(n)} aria-label={T("管理 {name}", { name: n.name })}>
+                      <Icon name="sliders-horizontal" />
+                      <span className="btn-label">{T("管理")}</span>
+                      <span className="tip" aria-hidden="true">{T("管理")}</span>
+                    </button>
+                  </span>
                 </td>
               </tr>
             )
@@ -161,26 +163,36 @@ function NodesTable({ nodes, beat, onInspect, onOpen }) {
   )
 }
 
-function NodesPage({ nodes, beat, settings, onInspect, onOpen, onAdd, onRegister, state, onRetry, connected }) {
+// The page before its first list arrives: the attention cards, the toolbar and
+// the table's rows, where each will be.
+function NodesSkeleton() {
+  return (
+    <div className="stack-page" role="status" aria-label={T("正在加载节点")}>
+      <div className="nodes-skeleton-cards">
+        {Array.from({ length: 4 }, (_, i) => <div key={i} className="skeleton"></div>)}
+      </div>
+      <div className="toolbar nodes-skeleton-bar">
+        <div className="skeleton search-wide"></div>
+        <div className="skeleton"></div>
+        <div className="toolbar-end"><div className="skeleton"></div></div>
+      </div>
+      <div className="table-card nodes-skeleton-rows">
+        {Array.from({ length: 6 }, (_, i) => <div key={i} className="skeleton"></div>)}
+      </div>
+    </div>
+  )
+}
+
+function NodesPage({ nodes, beat, settings, onInspect, onOpen, onAdd, onRegister, state, onRetry, connected, updated = window.romiSim.updated() }) {
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState("all")
-  // The time of the last push, which stops when the connection drops.
-  const updated = useMemo(() => Date.now(), [beat])
   const q = query.trim().toLowerCase()
-  const shown = nodes.filter(
-    (n) =>
-      [n.name, String(n.id), `node-${n.id}`, n.ipv4, n.ipv6, n.remark].some((v) => String(v || "").toLowerCase().includes(q)) &&
-      (filter === "all" || (filter === "online" ? n.online : !n.online)),
-  )
-  const online = nodes.filter((n) => n.online).length
-  if (state === "loading")
-    return (
-      <div className="stack-page" role="status" aria-label={T("正在加载节点")}>
-        <div className="skeleton" style={{ height: 84 }}></div>
-        <div className="skeleton" style={{ height: 420 }}></div>
-      </div>
-    )
-  if (state === "error") return <Empty error title={T("节点加载失败")} detail={T("请求失败，未改变任何数据。")} action={T("重试")} onAction={onRetry} />
+  const status = filter === "all" ? null : filter
+  const shown = nodes.filter((n) => nodeMatches(n, status, q, [n.id, `node-${n.id}`, n.ipv4, n.ipv6, n.remark]))
+  const counts = statusCounts(nodes)
+  const clear = () => { setQuery(""); setFilter("all") }
+  if (state === "loading") return <NodesSkeleton />
+  if (state === "error") return <Empty error title={T("暂时无法加载节点")} detail={T("请求失败，未改变任何数据。")} action={T("重试")} onAction={onRetry} />
   if (!nodes.length)
     return (
       <Empty
@@ -197,33 +209,38 @@ function NodesPage({ nodes, beat, settings, onInspect, onOpen, onAdd, onRegister
     <div className="stack-page">
       <AttentionBand items={attention(nodes, settings)} onInspect={onInspect} />
       <div className="toolbar">
-        <SearchField className="search-wide" label={T("搜索节点")} placeholder={T("搜索名称、IP 或节点标识")} value={query} onChange={setQuery} />
+        <SearchField className="search-wide" label={T("搜索节点")} placeholder={T("搜索名称、地区、系统、IP 或接入标识")} value={query} onChange={setQuery} />
         <Segmented
-          label={T("节点状态筛选")}
+          className="status-filter"
+          label={T("按状态筛选")}
           value={filter}
           onChange={setFilter}
           options={[
             { value: "all", label: T("全部"), count: nodes.length },
-            { value: "online", label: T("在线"), count: online },
-            { value: "offline", label: T("离线"), count: nodes.length - online },
+            ...STATUS_ORDER.map((key) => ({ value: key, status: key, label: fmt.CONNECTION[key], count: counts[key] })),
           ]}
         />
-        <div className="toolbar-end">
-          <span className="toolbar-meta" data-live={connected}>
-            <span className="live-dot"></span>
-            {q && <span className="num">{T("{n} 个匹配", { n: shown.length })}</span>}
-            <span className="num">{T("更新于 {time}", { time: fmt.clock(updated) })}</span>
+        {(status || q) && (
+          <span className="toolbar-result">
+            <span className="count-badge num">
+              <span aria-hidden="true">{shown.length}</span>
+              <span className="sr-only" role="status">{T("{n} 个匹配", { n: shown.length })}</span>
+            </span>
+            <button type="button" className="link-button" onClick={clear}>{T("清除筛选")}</button>
           </span>
+        )}
+        <div className="toolbar-end">
+          <LiveBadge connected={connected} updated={updated} />
           <Button icon="ticket" onClick={onRegister}>{T("批量注册")}</Button>
           <Button kind="primary" icon="plus" onClick={onAdd}>{T("添加节点")}</Button>
         </div>
       </div>
       {!canProvision() && <Notice tone="warn" icon="lock">{T("请通过 HTTPS 域名访问面板后添加或安装节点。")}</Notice>}
-      {!connected && <Notice tone="warn" icon="wifi-off">{T("实时连接已断开，数据停在 {time}，正在重连。", { time: fmt.clock(window.romiSim.updated()) })}</Notice>}
+      {!connected && <Notice tone="warn" icon="wifi-off">{T("实时连接已断开，数据停在 {time}，正在重连。", { time: fmt.clock(updated) })}</Notice>}
       {!shown.length ? (
-        <Empty icon="search" compact title={T("没有匹配的节点")} action={T("清除搜索")} onAction={() => { setQuery(""); setFilter("all") }} />
+        <Empty icon="search" compact title={T("没有匹配的节点")} action={T("清除筛选")} onAction={clear} />
       ) : (
-        <NodesTable nodes={shown} beat={beat} onInspect={onInspect} onOpen={onOpen} />
+        <NodesTable nodes={shown} beat={beat} onInspect={onInspect} onOpen={onOpen} stale={!connected} />
       )}
     </div>
   )
@@ -383,7 +400,7 @@ function BillingForm({ node, onSaved }) {
             </Select>
           </Field>
         </div>
-        <Field label={T("到期时间")} hint={T("YYYY-MM-DD；留空表示永不到期")} error={errors.expires_at}>
+        <Field label={T("到期日期")} hint={T("YYYY-MM-DD；留空表示永不到期")} error={errors.expires_at}>
           <Input type="date" value={v.expires_at} onChange={(e) => form.set("expires_at", e.target.value)} />
         </Field>
       </fieldset>
@@ -391,7 +408,7 @@ function BillingForm({ node, onSaved }) {
         <legend>{T("流量")}</legend>
         <div className="form-grid">
           {/* The stored unit stays GB or TB; both have always counted in powers of 1024. */}
-          <Field label={T("每月流量额度")} hint={T("0 表示不限。按 1024 进制：1 TB（十进制）≈ 931 GiB")} error={errors.limit}>
+          <Field label={T("本期流量额度")} hint={T("0 表示不限。按 1024 进制：1 TB（十进制）≈ 931 GiB")} error={errors.limit}>
             <UnitInput
               value={v.limit}
               onChange={(e) => form.set("limit", e.target.value)}
@@ -401,7 +418,7 @@ function BillingForm({ node, onSaved }) {
               onUnit={(u) => { if (!errors.limit) form.set("limit", String(+(Number(v.limit) * (u === "TB" ? 1 / 1024 : 1024)).toFixed(3))); form.set("unit", u) }}
             />
           </Field>
-          <Field label={T("每月重置日")} hint={T("1–31。本月流量按新周期重算，总流量不变")} error={errors.reset}>
+          <Field label={T("每月重置日")} hint={T("1–31。本期流量按新周期重算，累计流量不变")} error={errors.reset}>
             <Input inputMode="numeric" value={v.reset} onChange={(e) => form.set("reset", e.target.value)} />
           </Field>
         </div>
@@ -413,7 +430,7 @@ function BillingForm({ node, onSaved }) {
           <summary><Icon name="chevron-right" size={14} />{T("流量校正")}</summary>
           <p className="muted small">{T("按 GiB 填入需要校正的值，未修改的计数器继续正常累计。")}</p>
           <div className="form-grid">
-            {[["total_rx", T("累计下行")], ["total_tx", T("累计上行")], ["month_rx", T("本月下行")], ["month_tx", T("本月上行")]].map(([k, label]) => (
+            {[["total_rx", T("累计下载")], ["total_tx", T("累计上传")], ["month_rx", T("本期下载")], ["month_tx", T("本期上传")]].map(([k, label]) => (
               <Field key={k} label={T("{label}（GiB）", { label })} error={errors[k]}><Input inputMode="decimal" value={v[k]} onChange={(e) => form.set(k, e.target.value)} /></Field>
             ))}
           </div>
@@ -510,9 +527,9 @@ function Overview({ node, beat, onTab }) {
         <Fact label={T("接入标识")}><CopyValue value={`node-${node.id}`} label={T("接入标识")} /></Fact>
         <Fact label={T("Agent 版本")} mono>{node.agent_version || T("未上报")}</Fact>
         <Fact label={T("连续在线")}>{fmt.continuousUptime(node)}</Fact>
-        <Fact label={T("最后上报")}>{node.last_seen ? fmt.full(node.last_seen * 1000) : T("尚未接入")}</Fact>
+        <Fact label={T("最后上报")}>{node.last_seen ? fmt.dateTime(node.last_seen * 1000) : "—"}</Fact>
         <Fact label={T("账单")}>{fmt.price(node)}</Fact>
-        <Fact label={T("到期")}>{fmt.expiryLine(node)}</Fact>
+        <Fact label={T("到期日期")}>{fmt.expiryLine(node)}</Fact>
       </dl>
       <div className="quick-actions">
         <Button icon="pencil" onClick={() => onTab("settings")}>{T("编辑设置")}</Button>

@@ -57,7 +57,7 @@
   const money = (amount, currency) =>
     `${SYMBOLS[currency] ?? ""}${Number(amount).toFixed(2)}${SYMBOLS[currency] ? "" : ` ${currency}`}`
   const CYCLES = { monthly: "月付", quarterly: "季付", semiannual: "半年付", yearly: "年付", biennial: "两年付", triennial: "三年付", once: "一次性" }
-  const MODES = { sum: "上下行相加", max: "取较大值", up: "仅上行", down: "仅下行" }
+  const MODES = { sum: "下载 + 上传", max: "取较大值", up: "仅上传", down: "仅下载" }
   const translated = (table) => Object.fromEntries(Object.entries(table).map(([k, v]) => [k, T(v)]))
 
   function monthUsage(node) {
@@ -77,7 +77,7 @@
   const CONNECTION = { online: "在线", reconnecting: "重连中", offline: "离线", never: "未连接" }
   const connectionLabel = (node, now) => T(CONNECTION[connection(node, now)])
   function continuousUptime(node, now = nowSec()) {
-    if (!node.last_seen) return T("尚未接入")
+    if (!node.last_seen) return "—"
     if (node.online) return node.online_since ? uptime(Math.max(0, now - node.online_since)) : T("待上报")
     return now - node.last_seen <= (node.online_grace_minutes ?? 5) * 60 ? T("等待恢复") : T("已中断")
   }
@@ -94,11 +94,11 @@
     if (days === 0) return { text: T("今日到期"), tone: "warn", days }
     return { text: T("{n} 天后到期", { n: days }), tone: days <= 7 ? "warn" : "muted", days }
   }
-  // The date and how far off it is, for a row that is already labelled "到期".
+  // The date and how far off it is, for a row that is already labelled "到期日期".
   function expiryLine(node) {
     const { days, text } = expiry(node)
     if (days === null) return text
-    return `${node.expires_at} · ${days > 0 ? T("{n} 天后", { n: days }) : text}`
+    return `${date(node.expires_at)} · ${days > 0 ? T("{n} 天后", { n: days }) : text}`
   }
   // The length of one history bucket.
   const bucket = (seconds) =>
@@ -140,14 +140,30 @@
     clock: { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false },
     hhmm: { hour: "2-digit", minute: "2-digit", hour12: false },
     mdhhmm: { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false },
-    full: { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false },
+    stamp: { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" },
     day: { month: "short", day: "numeric" },
   }
   const dt = (shape) => (formatters[`${I.intl}/${shape}`] ||= new Intl.DateTimeFormat(I.intl, SHAPES[shape]))
   const shortDate = (d) => (I.locale === "zh-CN" ? T("{m} 月 {d} 日", { m: d.getMonth() + 1, d: d.getDate() }) : dt("day").format(d))
   const clock = (ms) => dt("clock").format(ms)
   const clockFor = (hours) => dt(hours <= 24 ? "hhmm" : "mdhhmm").format
-  const full = (ms) => dt("full").format(ms)
+  // The one date and the one date-time of the product: 2026-12-03 and
+  // 2026-12-03 20:33 in local time, the same in every language. A stored
+  // YYYY-MM-DD is a calendar day and is shown as it is.
+  const stamp = (value) => Object.fromEntries(dt("stamp").formatToParts(new Date(value)).map((p) => [p.type, p.value]))
+  const known = (value) => value != null && value !== "" && !Number.isNaN(new Date(value).getTime())
+  function date(value) {
+    if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value
+    if (!known(value)) return "—"
+    const p = stamp(value)
+    return `${p.year}-${p.month}-${p.day}`
+  }
+  function dateTime(value) {
+    if (!known(value)) return "—"
+    const p = stamp(value)
+    return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`
+  }
+  const full = dateTime
   function ago(seconds) {
     if (seconds < 60) return T("刚刚")
     if (seconds < 3600) return T("{n} 分钟前", { n: Math.floor(seconds / 60) })
@@ -198,7 +214,7 @@
     numericError, dateError,
     UNITS, unitOf, bytes, bytesParts, pair, quotaPair, rate, rateParts, percent, axisBytes, uptime, money,
     monthUsage, connection, connectionLabel, continuousUptime, daysUntil, expiry, expiryLine, bucket, osName, bandwidth, tone,
-    price, nextReset, periodStart, projection, shortDate, clock, clockFor, full, ago, timeTicks, niceMax,
+    price, nextReset, periodStart, projection, shortDate, date, dateTime, clock, clockFor, full, ago, timeTicks, niceMax,
     // Labels in the page's language, read when used.
     get FOREVER() { return T("永不到期") },
     get CYCLES() { return translated(CYCLES) },

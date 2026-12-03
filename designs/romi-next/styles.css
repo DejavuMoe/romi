@@ -1367,6 +1367,88 @@ tr:hover .copy-button {
   color: var(--text-3);
 }
 
+/* ---- cards ----------------------------------------------------------------- */
+/* One card on both sides: `.panel` lays its content out as a grid, `.card` as
+   a column so a card stretched to its row's height can pin its last row to
+   the bottom and line up with the card beside it. */
+.panel,
+.card {
+  gap: 16px;
+  min-width: 0;
+  padding: 16px 20px 20px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line), var(--shadow-1);
+}
+.panel {
+  display: grid;
+  align-content: start;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+}
+.panel-title,
+.card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-family: var(--font-sans);
+  font-size: var(--fs-base);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: var(--lh-snug);
+  overflow-wrap: anywhere;
+}
+.panel-title .icon,
+.card-title .icon {
+  flex: none;
+  color: var(--text-3);
+}
+/* Label over value. */
+.facts {
+  display: grid;
+  gap: 12px 20px;
+}
+.facts-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.facts-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.fact dt {
+  margin-bottom: 2px;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+.fact dd {
+  font-size: var(--fs-md);
+  overflow-wrap: anywhere;
+}
+.fact-wide {
+  grid-column: 1 / -1;
+}
+/* Counters, where the figure is the point. Values share a line across the row
+   when a label beside them wraps. */
+.facts-strong .fact {
+  display: flex;
+  flex-direction: column;
+}
+.facts-strong .fact dd {
+  margin-top: auto;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  line-height: var(--lh-snug);
+}
+/* Four across only where the card is wide enough: not in a half-width card on
+   a narrow desktop, and not on a phone. */
+@media (min-width: 1181px) and (max-width: 1320px), (max-width: 767px) {
+  .facts-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* ---- status ---------------------------------------------------------------- */
 .status {
   display: inline-flex;
@@ -1376,6 +1458,10 @@ tr:hover .copy-button {
   font-size: var(--fs-md);
   font-weight: 500;
   white-space: nowrap;
+}
+.status-compact {
+  gap: 6px;
+  font-size: var(--fs-sm);
 }
 .status[data-status="online"] { color: var(--ok-ink); }
 .status[data-status="reconnecting"] { color: var(--warn-ink); }
@@ -1494,6 +1580,99 @@ tr:hover .copy-button {
   translate: -50% 0;
   background: var(--text-2);
   border-radius: var(--r-xs);
+}
+/* A level in a table cell: the figure over its bar, a trace beside its figure,
+   or label, bar and figure on one line. */
+.meter-cell {
+  display: grid;
+  gap: 6px;
+  min-width: 96px;
+}
+.meter-cell b {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.meter-cell[data-tone="warning"] b {
+  color: var(--warn-ink);
+}
+.meter-cell[data-tone="critical"] b {
+  color: var(--bad-ink);
+}
+.meter-cell-trend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.meter-cell-trend .spark {
+  width: 80px;
+}
+.meter-cell-inline {
+  grid-template-columns: max-content minmax(48px, 1fr) max-content;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.meter-cell-label {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+.meter-cell-inline b {
+  font-size: var(--fs-sm);
+  text-align: right;
+}
+.count-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--r-full);
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1;
+}
+/* How fresh the data is. */
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ok-ink);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+.live[data-live="false"],
+.live[data-live="lag"] {
+  color: var(--warn-ink);
+}
+.live:not([data-live="true"]) .live-dot {
+  animation: none;
+}
+.live-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: live var(--t-pulse) ease-in-out infinite;
+}
+@keyframes live {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 45%, transparent); }
+  60% { box-shadow: 0 0 0 6px transparent; }
+}
+.live-clock {
+  color: var(--text-3);
+  font-weight: 400;
+}
+/* Data that has stopped arriving: the graphics lose their colour, the text
+   keeps its own so it stays readable. */
+.is-stale :is(.meter, .spark, .rate-bar, .quota-track) {
+  filter: saturate(0.3);
 }
 
 /* ---- charts ---------------------------------------------------------------- */
@@ -1966,8 +2145,7 @@ button.legend-item:hover {
 
 /* Tooltips on controls at the right edge open towards the page. */
 .topbar-actions .btn .tip,
-.login-corner .btn .tip,
-.probe-actions .btn:last-child .tip {
+.login-corner .btn .tip {
   left: auto;
   right: 0;
   translate: 0 -2px;

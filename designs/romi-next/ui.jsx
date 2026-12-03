@@ -362,6 +362,7 @@ function Segmented({ options, value, onChange, label, size, className }) {
           onClick={() => onChange(o.value)}
         >
           {o.icon && <Icon name={o.icon} />}
+          {o.status && <StatusDot status={o.status} />}
           {o.label && <span>{o.label}</span>}
           {o.count !== undefined && <span className="segmented-count">{o.count}</span>}
         </button>
@@ -681,6 +682,21 @@ function Meter({ value, tone, thin, marker, label }) {
   )
 }
 
+// A level in a table cell: the figure over its thin bar, or beside a trace
+// given in the bar's place. `inline` sets label, bar and figure on one line.
+// A percentage takes its level's colour; a figure given as `text` does not.
+function MeterCell({ label, value, text, tone, trend, inline }) {
+  const level = fmt.tone(value)
+  const figure = <b className="num">{text ?? (value == null ? "—" : `${Math.round(value)}%`)}</b>
+  const bar = trend || <Meter value={value} thin tone={tone || level} />
+  return (
+    <span className={cx("meter-cell", trend && "meter-cell-trend", inline && "meter-cell-inline")} data-tone={text == null ? level : undefined}>
+      {inline && <span className="meter-cell-label">{label}</span>}
+      {inline || trend ? <>{bar}{figure}</> : <>{figure}{bar}</>}
+    </span>
+  )
+}
+
 function Empty({ icon = "server", title, detail, action, onAction, error, secondary, onSecondary, compact }) {
   return (
     <div className={cx("empty", error && "is-error", compact && "empty-compact")} role={error ? "alert" : undefined}>
@@ -724,6 +740,32 @@ function useNow(ms = 1000) {
     return () => clearInterval(t)
   }, [ms])
   return now
+}
+
+// How fresh the page is: the time of the last push while they keep coming, how
+// long one is overdue after ten seconds without, and where the data stopped
+// once the connection is gone. `clock={false}` leaves the time out where the
+// line is short.
+const PUSH_OVERDUE = 10
+function LiveBadge({ connected, updated, clock = true }) {
+  const now = useNow(1000)
+  const late = Math.floor((now - updated) / 1000)
+  const lagging = connected && late > PUSH_OVERDUE
+  return (
+    <span className="live" data-live={!connected ? "false" : lagging ? "lag" : "true"}>
+      <span className="live-dot"></span>
+      {!connected ? (
+        <span className="num">{clock ? T("已断开 · {time}", { time: fmt.clock(updated) }) : T("已断开")}</span>
+      ) : lagging ? (
+        <span className="num">{T("数据延迟 {n} 秒", { n: late })}</span>
+      ) : (
+        <>
+          <span>{T("实时")}</span>
+          {clock && <span className="live-clock num">· {fmt.clock(updated)}</span>}
+        </>
+      )}
+    </span>
+  )
 }
 
 // Moves from the previous value to the new one; the digits are tabular so the
@@ -910,6 +952,6 @@ const scenario = new URLSearchParams(location.search).get("state") || "ready"
 Object.assign(window, {
   cx, reduceMotion, Icon, Mark, Brand, Button, IconButton, Kbd, Field, Input, PasswordInput, Textarea, Select, UnitInput, SearchField, Switch, Check,
   Segmented, Tabs, Dialog, Confirm, toast, Toasts, copyText, CopyValue, CodeBlock, StatusDot, StatusBadge, DirMark, DirValue, Region, LocalSky,
-  Meter, Empty, Notice, useFleet, useNow, AnimatedNumber, Quantity, useTheme, ThemeButton, useLocale, LangButton, transition, useRoute,
+  Meter, MeterCell, LiveBadge, Empty, Notice, useFleet, useNow, AnimatedNumber, Quantity, useTheme, ThemeButton, useLocale, LangButton, transition, useRoute,
   fleetTone, useFavicon, useHotkey, useId, scenario, useOverlay,
 })

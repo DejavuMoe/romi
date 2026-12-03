@@ -190,11 +190,11 @@ function SystemColumn({ theme }) {
         <Field label={T("上报间隔（秒）")} error={T("请输入 3–60 的整数")}><Input defaultValue="2" /></Field>
         <Field label={T("付款周期")}><Select defaultValue="monthly"><option value="monthly">{T("月付")}</option><option value="yearly">{T("年付")}</option></Select></Field>
         <Field label={T("当前密码")} hint={T("修改账号或密码都需要先验证当前密码。")}><PasswordInput defaultValue="romi-prototype" /></Field>
-        <Field label={T("每月流量额度")} hint={T("0 表示不限")}><Input disabled defaultValue="1000" /></Field>
+        <Field label={T("本期流量额度")} hint={T("0 表示不限")}><Input disabled defaultValue="1000" /></Field>
         <Field label={T("价格")} hint={T("留空或 0 为免费")}>
           <UnitInput placeholder={T("免费")} defaultValue="5.00" unit={cur} units={["USD", "CNY", "EUR", "GBP", "JPY"]} unitLabel={T("货币")} onUnit={setCur} />
         </Field>
-        <Field label={T("到期时间")}><Input type="date" defaultValue="2027-03-01" /></Field>
+        <Field label={T("到期日期")}><Input type="date" defaultValue="2027-03-01" /></Field>
         <Field label={T("搜索节点")}>
           <SearchField label={T("搜索节点")} placeholder={T("搜索名称、地区或系统")} value={find} onChange={setFind} />
         </Field>
@@ -255,7 +255,7 @@ function SystemColumn({ theme }) {
       <Row label={T("空与失败")}>
         <div className="sys-empties">
           <Empty compact icon="radar" title={T("还没有监测任务")} action={T("添加监测")} onAction={() => {}} />
-          <Empty compact error title={T("会话列表加载失败")} action={T("重试")} onAction={() => {}} />
+          <Empty compact error title={T("暂时无法加载登录会话")} action={T("重试")} onAction={() => {}} />
         </div>
       </Row>
       <Row label={T("复制")}>

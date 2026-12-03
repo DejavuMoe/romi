@@ -25,7 +25,7 @@ function Footer({ nodes, connected, theme, tone }) {
         <div className="footer-meta">
           <span className="brand footer-brand"><Brand tone={tone} version={window.romiFixtures.version} /></span>
           <ul className="footer-facts">
-            <li className="footer-live" data-live={connected}><span className="live-dot"></span>{connected ? T("实时连接") : T("连接中断")}</li>
+            <li><LiveBadge connected={connected} updated={window.romiSim.updated()} clock={false} /></li>
             <li className="num">{nodes ? <>{T("{n} 个节点", { n: nodes.length })} · {T("{n} 个国家/地区", { n: regions })}</> : "—"}</li>
             <li className="num">{T("时间按 {zone} 显示", { zone: zoneLabel() })}</li>
           </ul>

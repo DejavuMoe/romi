@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "generator": "prototype-first-ui/collect_dom_content.js",
-  "capturedAt": "2026-12-03T12:14:14.192Z",
+  "capturedAt": "2026-12-03T14:23:30.514Z",
   "page": {
     "url": "http://127.0.0.1:4311/romi-next/index.html?state=sessions-error&theme=light",
     "reviewState": {
@@ -255,11 +255,11 @@
       "redacted": false
     },
     {
-      "id": "dom-13dc2fc1",
+      "id": "dom-a0859ca7",
       "text": "true",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > span.side-account-text:nth-of-type(2) > span.side-live:nth-of-type(2)",
+      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > span.side-account-text:nth-of-type(2) > span.live:nth-of-type(2)",
       "visibility": "visible",
       "attribute": "data-live",
       "reference": null,
@@ -267,11 +267,11 @@
       "redacted": false
     },
     {
-      "id": "dom-110f654d",
+      "id": "dom-25e72bbf",
       "text": "Live",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > span.side-account-text:nth-of-type(2) > span.side-live:nth-of-type(2)",
+      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > span.side-account-text:nth-of-type(2) > span.live:nth-of-type(2) > span:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -351,11 +351,11 @@
       "redacted": false
     },
     {
-      "id": "dom-01cb1210",
+      "id": "dom-94784940",
       "text": "Security",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.admin-title:nth-of-type(1) > h1",
+      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.admin-title:nth-of-type(1) > h1.admin-title-text",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -663,11 +663,23 @@
       "redacted": false
     },
     {
-      "id": "dom-62b1237c",
+      "id": "dom-a4530600",
+      "text": "Discard",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.security-layout > section.card:nth-of-type(1) > form.inspector-form > div.inspector-actions:nth-of-type(4) > button.btn.btn-secondary:nth-of-type(1) > span.btn-label",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-64a94408",
       "text": "Save",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.security-layout > section.card:nth-of-type(1) > form.inspector-form > div.inspector-actions:nth-of-type(4) > button.btn.btn-primary > span.btn-label",
+      "location": "main#main > div.security-layout > section.card:nth-of-type(1) > form.inspector-form > div.inspector-actions:nth-of-type(4) > button.btn.btn-primary:nth-of-type(2) > span.btn-label",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -699,8 +711,8 @@
       "redacted": false
     },
     {
-      "id": "dom-7766d033",
-      "text": "Couldn't load sessions",
+      "id": "dom-68f097f3",
+      "text": "Can't load sign-in sessions right now",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.security-layout > section.card:nth-of-type(2) > div.empty.is-error:nth-of-type(2) > p.empty-title:nth-of-type(1)",

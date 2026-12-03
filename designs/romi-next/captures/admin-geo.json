@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "generator": "prototype-first-ui/collect_dom_content.js",
-  "capturedAt": "2026-12-03T12:14:27.075Z",
+  "capturedAt": "2026-12-03T14:23:43.124Z",
   "page": {
     "url": "http://127.0.0.1:4311/romi-next/index.html?theme=light",
     "reviewState": {
@@ -254,11 +254,11 @@
       "redacted": false
     },
     {
-      "id": "dom-13dc2fc1",
+      "id": "dom-a0859ca7",
       "text": "true",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > span.side-account-text:nth-of-type(2) > span.side-live:nth-of-type(2)",
+      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > span.side-account-text:nth-of-type(2) > span.live:nth-of-type(2)",
       "visibility": "visible",
       "attribute": "data-live",
       "reference": null,
@@ -266,11 +266,11 @@
       "redacted": false
     },
     {
-      "id": "dom-d2d795ca",
-      "text": "实时连接",
+      "id": "dom-82712da5",
+      "text": "实时",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > span.side-account-text:nth-of-type(2) > span.side-live:nth-of-type(2)",
+      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > span.side-account-text:nth-of-type(2) > span.live:nth-of-type(2) > span:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -350,11 +350,11 @@
       "redacted": false
     },
     {
-      "id": "dom-343577ca",
+      "id": "dom-bc40e6ba",
       "text": "设置",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.admin-title:nth-of-type(1) > h1",
+      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.admin-title:nth-of-type(1) > h1.admin-title-text",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -542,11 +542,11 @@
       "redacted": false
     },
     {
-      "id": "dom-a2311774",
+      "id": "dom-d01db05f",
       "text": "站点名称",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.settings-layout > section.card.card-wide:nth-of-type(1) > div.site-grid:nth-of-type(2) > div.inspector-form:nth-of-type(1) > div.field > label.field-label > span",
+      "location": "main#main > div.settings-layout > section.card.card-wide:nth-of-type(1) > form.inspector-form > div.site-grid:nth-of-type(1) > div.inspector-form:nth-of-type(1) > div.field > label.field-label > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -554,11 +554,11 @@
       "redacted": false
     },
     {
-      "id": "dom-01638844",
+      "id": "dom-e18c9d99",
       "text": "开放公开状态页",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.settings-layout > section.card.card-wide:nth-of-type(1) > div.site-grid:nth-of-type(2) > div.inspector-form:nth-of-type(1) > label.switch-row > span.switch-text > span.switch-label:nth-of-type(1)",
+      "location": "main#main > div.settings-layout > section.card.card-wide:nth-of-type(1) > form.inspector-form > div.site-grid:nth-of-type(1) > div.inspector-form:nth-of-type(1) > label.switch-row > span.switch-text > span.switch-label:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -566,11 +566,11 @@
       "redacted": false
     },
     {
-      "id": "dom-851347ae",
+      "id": "dom-1f675243",
       "text": "关闭后所有页面需登录",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.settings-layout > section.card.card-wide:nth-of-type(1) > div.site-grid:nth-of-type(2) > div.inspector-form:nth-of-type(1) > label.switch-row > span.switch-text > span.switch-detail:nth-of-type(2)",
+      "location": "main#main > div.settings-layout > section.card.card-wide:nth-of-type(1) > form.inspector-form > div.site-grid:nth-of-type(1) > div.inspector-form:nth-of-type(1) > label.switch-row > span.switch-text > span.switch-detail:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -578,11 +578,11 @@
       "redacted": false
     },
     {
-      "id": "dom-c10113f8",
+      "id": "dom-d3eead53",
       "text": "公开页默认视图",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.settings-layout > section.card.card-wide:nth-of-type(1) > div.site-grid:nth-of-type(2) > div.field:nth-of-type(2) > span.field-label",
+      "location": "main#main > div.settings-layout > section.card.card-wide:nth-of-type(1) > form.inspector-form > div.site-grid:nth-of-type(1) > div.field:nth-of-type(2) > span.field-label",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -590,11 +590,11 @@
       "redacted": false
     },
     {
-      "id": "dom-48710c43",
+      "id": "dom-07e672de",
       "text": "公开页默认视图",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "main#main > div.settings-layout > section.card.card-wide:nth-of-type(1) > div.site-grid:nth-of-type(2) > div.field:nth-of-type(2) > div.view-choice",
+      "location": "main#main > div.settings-layout > section.card.card-wide:nth-of-type(1) > form.inspector-form > div.site-grid:nth-of-type(1) > div.field:nth-of-type(2) > div.view-choice",
       "visibility": "visible",
       "attribute": "aria-label",
       "reference": null,
@@ -602,11 +602,11 @@
       "redacted": false
     },
     {
-      "id": "dom-59b5521a",
+      "id": "dom-fc4c7187",
       "text": "卡片",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.settings-layout > section.card.card-wide:nth-of-type(1) > div.site-grid:nth-of-type(2) > div.field:nth-of-type(2) > div.view-choice > button.view-option:nth-of-type(1) > span.view-label:nth-of-type(2)",
+      "location": "main#main > div.settings-layout > section.card.card-wide:nth-of-type(1) > form.inspector-form > div.site-grid:nth-of-type(1) > div.field:nth-of-type(2) > div.view-choice > button.view-option:nth-of-type(1) > span.view-label:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -614,11 +614,11 @@
       "redacted": false
     },
     {
-      "id": "dom-f6e944f2",
+      "id": "dom-0ce3dddf",
       "text": "列表",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.settings-layout > section.card.card-wide:nth-of-type(1) > div.site-grid:nth-of-type(2) > div.field:nth-of-type(2) > div.view-choice > button.view-option:nth-of-type(2) > span.view-label:nth-of-type(2)",
+      "location": "main#main > div.settings-layout > section.card.card-wide:nth-of-type(1) > form.inspector-form > div.site-grid:nth-of-type(1) > div.field:nth-of-type(2) > div.view-choice > button.view-option:nth-of-type(2) > span.view-label:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -626,11 +626,35 @@
       "redacted": false
     },
     {
-      "id": "dom-fae675a7",
+      "id": "dom-d274a47c",
       "text": "访客可临时切换，不影响这里的设置。",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.settings-layout > section.card.card-wide:nth-of-type(1) > div.site-grid:nth-of-type(2) > div.field:nth-of-type(2) > p.field-message > span",
+      "location": "main#main > div.settings-layout > section.card.card-wide:nth-of-type(1) > form.inspector-form > div.site-grid:nth-of-type(1) > div.field:nth-of-type(2) > p.field-message > span",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-899b8340",
+      "text": "放弃",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.settings-layout > section.card.card-wide:nth-of-type(1) > form.inspector-form > div.inspector-actions:nth-of-type(2) > button.btn.btn-secondary:nth-of-type(1) > span.btn-label",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-9599df75",
+      "text": "保存",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.settings-layout > section.card.card-wide:nth-of-type(1) > form.inspector-form > div.inspector-actions:nth-of-type(2) > button.btn.btn-primary:nth-of-type(2) > span.btn-label",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -662,11 +686,11 @@
       "redacted": false
     },
     {
-      "id": "dom-ebf18619",
+      "id": "dom-5041ff34",
       "text": "分钟历史保留天数",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.settings-layout > section.card:nth-of-type(2) > div.inspector-form:nth-of-type(2) > div.field:nth-of-type(1) > label.field-label > span",
+      "location": "main#main > div.settings-layout > section.card:nth-of-type(2) > form.inspector-form > div.field:nth-of-type(1) > label.field-label > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -698,11 +722,11 @@
       "redacted": false
     },
     {
-      "id": "dom-241549eb",
+      "id": "dom-d455800e",
       "text": "连续在线重置阈值（分钟）",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.settings-layout > section.card:nth-of-type(2) > div.inspector-form:nth-of-type(2) > div.field:nth-of-type(2) > label.field-label > span",
+      "location": "main#main > div.settings-layout > section.card:nth-of-type(2) > form.inspector-form > div.field:nth-of-type(2) > label.field-label > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -727,6 +751,30 @@
       "kind": "text",
       "channel": "text",
       "location": "p#field-4-message > span",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-e0c39dd8",
+      "text": "放弃",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.settings-layout > section.card:nth-of-type(2) > form.inspector-form > div.inspector-actions:nth-of-type(3) > button.btn.btn-secondary:nth-of-type(1) > span.btn-label",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-76481d7d",
+      "text": "保存",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.settings-layout > section.card:nth-of-type(2) > form.inspector-form > div.inspector-actions:nth-of-type(3) > button.btn.btn-primary:nth-of-type(2) > span.btn-label",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -848,42 +896,6 @@
       "channel": "text",
       "location": "main#main > div.settings-layout > section.card:nth-of-type(3) > div.inspector-actions:nth-of-type(4) > button.btn.btn-secondary:nth-of-type(2) > span.btn-label",
       "visibility": "visible",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-1cb39137",
-      "text": "有未保存的修改",
-      "kind": "text",
-      "channel": "text",
-      "location": "main#main > div.settings-layout > div.save-bar > span",
-      "visibility": "accessibility-hidden",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-4755d8a6",
-      "text": "放弃",
-      "kind": "text",
-      "channel": "text",
-      "location": "main#main > div.settings-layout > div.save-bar > button.btn.btn-secondary:nth-of-type(1) > span.btn-label",
-      "visibility": "accessibility-hidden",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-9b6f357d",
-      "text": "保存站点设置",
-      "kind": "text",
-      "channel": "text",
-      "location": "main#main > div.settings-layout > div.save-bar > button.btn.btn-primary:nth-of-type(2) > span.btn-label",
-      "visibility": "accessibility-hidden",
       "attribute": null,
       "reference": null,
       "jsonPath": null,

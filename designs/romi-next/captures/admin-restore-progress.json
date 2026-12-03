@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "generator": "prototype-first-ui/collect_dom_content.js",
-  "capturedAt": "2026-12-03T12:13:10.053Z",
+  "capturedAt": "2026-12-03T14:22:27.104Z",
   "page": {
     "url": "http://127.0.0.1:4311/romi-next/index.html?theme=light",
     "reviewState": {
@@ -254,11 +254,11 @@
       "redacted": false
     },
     {
-      "id": "dom-13dc2fc1",
+      "id": "dom-a0859ca7",
       "text": "true",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > span.side-account-text:nth-of-type(2) > span.side-live:nth-of-type(2)",
+      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > span.side-account-text:nth-of-type(2) > span.live:nth-of-type(2)",
       "visibility": "visible",
       "attribute": "data-live",
       "reference": null,
@@ -266,11 +266,11 @@
       "redacted": false
     },
     {
-      "id": "dom-d2d795ca",
-      "text": "实时连接",
+      "id": "dom-82712da5",
+      "text": "实时",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > span.side-account-text:nth-of-type(2) > span.side-live:nth-of-type(2)",
+      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > span.side-account-text:nth-of-type(2) > span.live:nth-of-type(2) > span:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -350,11 +350,11 @@
       "redacted": false
     },
     {
-      "id": "dom-7944e0cc",
+      "id": "dom-0866c8bc",
       "text": "数据",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.admin-title:nth-of-type(1) > h1",
+      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.admin-title:nth-of-type(1) > h1.admin-title-text",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -578,11 +578,11 @@
       "redacted": false
     },
     {
-      "id": "dom-5dff833b",
+      "id": "dom-4188e3b1",
       "text": "125",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.data-layout > section.card.db-card:nth-of-type(1) > div.db-hero:nth-of-type(2) > div:nth-of-type(1) > p.db-size.num:nth-of-type(1)",
+      "location": "main#main > div.data-layout > section.card.db-card:nth-of-type(1) > div.db-hero:nth-of-type(2) > div:nth-of-type(1) > p.vital-value.num:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -590,11 +590,11 @@
       "redacted": false
     },
     {
-      "id": "dom-3f7525bb",
+      "id": "dom-6f4fb0c5",
       "text": "MiB",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.data-layout > section.card.db-card:nth-of-type(1) > div.db-hero:nth-of-type(2) > div:nth-of-type(1) > p.db-size.num:nth-of-type(1) > span.unit",
+      "location": "main#main > div.data-layout > section.card.db-card:nth-of-type(1) > div.db-hero:nth-of-type(2) > div:nth-of-type(1) > p.vital-value.num:nth-of-type(1) > span.unit",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -650,11 +650,11 @@
       "redacted": false
     },
     {
-      "id": "dom-b7a4f3ff",
+      "id": "dom-51cd5e6b",
       "text": "历史明细",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.data-layout > section.card.db-card:nth-of-type(1) > dl.stat-grid > div:nth-of-type(1) > dt",
+      "location": "main#main > div.data-layout > section.card.db-card:nth-of-type(1) > dl.facts.facts-4 > div.fact:nth-of-type(1) > dt",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -662,11 +662,11 @@
       "redacted": false
     },
     {
-      "id": "dom-98ccc7ba",
+      "id": "dom-2ba6fed0",
       "text": "1,284,512",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.data-layout > section.card.db-card:nth-of-type(1) > dl.stat-grid > div:nth-of-type(1) > dd.num",
+      "location": "main#main > div.data-layout > section.card.db-card:nth-of-type(1) > dl.facts.facts-4 > div.fact:nth-of-type(1) > dd",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -674,11 +674,11 @@
       "redacted": false
     },
     {
-      "id": "dom-af57a040",
+      "id": "dom-30fd3a4c",
       "text": "延迟记录",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.data-layout > section.card.db-card:nth-of-type(1) > dl.stat-grid > div:nth-of-type(2) > dt",
+      "location": "main#main > div.data-layout > section.card.db-card:nth-of-type(1) > dl.facts.facts-4 > div.fact:nth-of-type(2) > dt",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -686,11 +686,11 @@
       "redacted": false
     },
     {
-      "id": "dom-793e2792",
+      "id": "dom-7a934e0c",
       "text": "842,110",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.data-layout > section.card.db-card:nth-of-type(1) > dl.stat-grid > div:nth-of-type(2) > dd.num",
+      "location": "main#main > div.data-layout > section.card.db-card:nth-of-type(1) > dl.facts.facts-4 > div.fact:nth-of-type(2) > dd",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -698,11 +698,11 @@
       "redacted": false
     },
     {
-      "id": "dom-cc12fa8d",
+      "id": "dom-43e7e799",
       "text": "最早记录",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.data-layout > section.card.db-card:nth-of-type(1) > dl.stat-grid > div:nth-of-type(3) > dt",
+      "location": "main#main > div.data-layout > section.card.db-card:nth-of-type(1) > dl.facts.facts-4 > div.fact:nth-of-type(3) > dt",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -710,11 +710,11 @@
       "redacted": false
     },
     {
-      "id": "dom-2eea8198",
-      "text": "2026/11/03",
+      "id": "dom-34bac812",
+      "text": "2026-11-03",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.data-layout > section.card.db-card:nth-of-type(1) > dl.stat-grid > div:nth-of-type(3) > dd.num",
+      "location": "main#main > div.data-layout > section.card.db-card:nth-of-type(1) > dl.facts.facts-4 > div.fact:nth-of-type(3) > dd",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -722,11 +722,11 @@
       "redacted": false
     },
     {
-      "id": "dom-b155766f",
+      "id": "dom-f98cdb1b",
       "text": "分钟历史保留",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.data-layout > section.card.db-card:nth-of-type(1) > dl.stat-grid > div:nth-of-type(4) > dt",
+      "location": "main#main > div.data-layout > section.card.db-card:nth-of-type(1) > dl.facts.facts-4 > div.fact:nth-of-type(4) > dt",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -734,11 +734,11 @@
       "redacted": false
     },
     {
-      "id": "dom-f5bd0380",
+      "id": "dom-8447f276",
       "text": "30 天",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.data-layout > section.card.db-card:nth-of-type(1) > dl.stat-grid > div:nth-of-type(4) > dd.num",
+      "location": "main#main > div.data-layout > section.card.db-card:nth-of-type(1) > dl.facts.facts-4 > div.fact:nth-of-type(4) > dd",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -902,11 +902,11 @@
       "redacted": false
     },
     {
-      "id": "dom-45441711",
+      "id": "dom-bc9deffb",
       "text": "已接收",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.stat-grid.stat-grid-sm > div:nth-of-type(1) > dt",
+      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.facts.facts-4 > div.fact:nth-of-type(1) > dt",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -914,11 +914,11 @@
       "redacted": false
     },
     {
-      "id": "dom-9175080f",
+      "id": "dom-627818c3",
       "text": "5,821,904",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.stat-grid.stat-grid-sm > div:nth-of-type(1) > dd.num",
+      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.facts.facts-4 > div.fact:nth-of-type(1) > dd",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -926,11 +926,11 @@
       "redacted": false
     },
     {
-      "id": "dom-605c0b9b",
+      "id": "dom-66a0daad",
       "text": "已提交",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.stat-grid.stat-grid-sm > div:nth-of-type(2) > dt",
+      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.facts.facts-4 > div.fact:nth-of-type(2) > dt",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -938,11 +938,11 @@
       "redacted": false
     },
     {
-      "id": "dom-e0bc89c1",
+      "id": "dom-d4775b41",
       "text": "5,821,901",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.stat-grid.stat-grid-sm > div:nth-of-type(2) > dd.num",
+      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.facts.facts-4 > div.fact:nth-of-type(2) > dd",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -950,11 +950,11 @@
       "redacted": false
     },
     {
-      "id": "dom-7e335ced",
+      "id": "dom-497fc313",
       "text": "已拒绝",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.stat-grid.stat-grid-sm > div:nth-of-type(3) > dt",
+      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.facts.facts-4 > div.fact:nth-of-type(3) > dt",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -962,11 +962,11 @@
       "redacted": false
     },
     {
-      "id": "dom-a2c08210",
+      "id": "dom-b05cde50",
       "text": "0",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.stat-grid.stat-grid-sm > div:nth-of-type(3) > dd.num",
+      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.facts.facts-4 > div.fact:nth-of-type(3) > dd",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -974,11 +974,11 @@
       "redacted": false
     },
     {
-      "id": "dom-56d70397",
+      "id": "dom-df24868d",
       "text": "失败",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.stat-grid.stat-grid-sm > div:nth-of-type(4) > dt",
+      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.facts.facts-4 > div.fact:nth-of-type(4) > dt",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -986,11 +986,11 @@
       "redacted": false
     },
     {
-      "id": "dom-7f5afa39",
+      "id": "dom-add556fd",
       "text": "0",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.stat-grid.stat-grid-sm > div:nth-of-type(4) > dd.num",
+      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.facts.facts-4 > div.fact:nth-of-type(4) > dd",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -998,11 +998,11 @@
       "redacted": false
     },
     {
-      "id": "dom-9df4720a",
+      "id": "dom-b25689c4",
       "text": "平均批量",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.stat-grid.stat-grid-sm > div:nth-of-type(5) > dt",
+      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.facts.facts-4 > div.fact:nth-of-type(5) > dt",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1010,11 +1010,11 @@
       "redacted": false
     },
     {
-      "id": "dom-2077e1ae",
+      "id": "dom-4d4eae22",
       "text": "14.1",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.stat-grid.stat-grid-sm > div:nth-of-type(5) > dd.num",
+      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.facts.facts-4 > div.fact:nth-of-type(5) > dd",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1022,11 +1022,11 @@
       "redacted": false
     },
     {
-      "id": "dom-4f5cb3c3",
+      "id": "dom-990be645",
       "text": "平均等待",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.stat-grid.stat-grid-sm > div:nth-of-type(6) > dt",
+      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.facts.facts-4 > div.fact:nth-of-type(6) > dt",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1034,11 +1034,11 @@
       "redacted": false
     },
     {
-      "id": "dom-a20aa8d1",
+      "id": "dom-8b4c6269",
       "text": "0.82",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.stat-grid.stat-grid-sm > div:nth-of-type(6) > dd.num",
+      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.facts.facts-4 > div.fact:nth-of-type(6) > dd",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1046,11 +1046,11 @@
       "redacted": false
     },
     {
-      "id": "dom-e24c5459",
+      "id": "dom-4f06e781",
       "text": "ms",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.stat-grid.stat-grid-sm > div:nth-of-type(6) > dd.num",
+      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.facts.facts-4 > div.fact:nth-of-type(6) > dd",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1058,11 +1058,11 @@
       "redacted": false
     },
     {
-      "id": "dom-28083a04",
+      "id": "dom-f252e8a2",
       "text": "平均事务",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.stat-grid.stat-grid-sm > div:nth-of-type(7) > dt",
+      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.facts.facts-4 > div.fact:nth-of-type(7) > dt",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1070,11 +1070,11 @@
       "redacted": false
     },
     {
-      "id": "dom-e842cf86",
+      "id": "dom-edc04c8e",
       "text": "2.15",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.stat-grid.stat-grid-sm > div:nth-of-type(7) > dd.num",
+      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.facts.facts-4 > div.fact:nth-of-type(7) > dd",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1082,11 +1082,11 @@
       "redacted": false
     },
     {
-      "id": "dom-9fb75bc0",
+      "id": "dom-896bc748",
       "text": "ms",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.stat-grid.stat-grid-sm > div:nth-of-type(7) > dd.num",
+      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.facts.facts-4 > div.fact:nth-of-type(7) > dd",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1094,11 +1094,11 @@
       "redacted": false
     },
     {
-      "id": "dom-acb56ac4",
+      "id": "dom-944a14a2",
       "text": "最大批量",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.stat-grid.stat-grid-sm > div:nth-of-type(8) > dt",
+      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.facts.facts-4 > div.fact:nth-of-type(8) > dt",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1106,11 +1106,11 @@
       "redacted": false
     },
     {
-      "id": "dom-49c3394d",
+      "id": "dom-2a597971",
       "text": "64",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.stat-grid.stat-grid-sm > div:nth-of-type(8) > dd.num",
+      "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > dl.facts.facts-4 > div.fact:nth-of-type(8) > dd",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1142,11 +1142,11 @@
       "redacted": false
     },
     {
-      "id": "dom-a9263b32",
+      "id": "dom-6513c91b",
       "text": "清理过期历史明细，累计流量保持不变。请预留至少与数据库等量的空闲磁盘。",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.data-layout > section.card:nth-of-type(4) > p.muted:nth-of-type(1)",
+      "location": "main#main > div.data-layout > section.card:nth-of-type(4) > div.maint-block:nth-of-type(2) > p.muted",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1154,107 +1154,11 @@
       "redacted": false
     },
     {
-      "id": "dom-6da22aca",
-      "text": "自动维护周期",
-      "kind": "text",
-      "channel": "text",
-      "location": "main#main > div.data-layout > section.card:nth-of-type(4) > div.maint-row:nth-of-type(2) > div.field > label.field-label > span",
-      "visibility": "visible",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-ca58d565",
-      "text": "关闭",
-      "kind": "text",
-      "channel": "text",
-      "location": "select#field-1-control > option:nth-of-type(1)",
-      "visibility": "visually-hidden",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-585a2a8f",
-      "text": "每 7 天",
-      "kind": "text",
-      "channel": "text",
-      "location": "select#field-1-control > option:nth-of-type(2)",
-      "visibility": "visually-hidden",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-78a36b44",
-      "text": "每 30 天",
-      "kind": "text",
-      "channel": "text",
-      "location": "select#field-1-control > option:nth-of-type(3)",
-      "visibility": "visually-hidden",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-27ef09af",
-      "text": "每 90 天",
-      "kind": "text",
-      "channel": "text",
-      "location": "select#field-1-control > option:nth-of-type(4)",
-      "visibility": "visually-hidden",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-653ea38a",
-      "text": "每 180 天",
-      "kind": "text",
-      "channel": "text",
-      "location": "select#field-1-control > option:nth-of-type(5)",
-      "visibility": "visually-hidden",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-3ba47c41",
-      "text": "保存周期",
-      "kind": "text",
-      "channel": "text",
-      "location": "main#main > div.data-layout > section.card:nth-of-type(4) > div.maint-row:nth-of-type(2) > button.btn.btn-secondary > span.btn-label",
-      "visibility": "visible",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-1480396a",
-      "text": "自动维护已关闭",
-      "kind": "text",
-      "channel": "text",
-      "location": "main#main > div.data-layout > section.card:nth-of-type(4) > p.muted.small:nth-of-type(2)",
-      "visibility": "visible",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-ecf6481d",
+      "id": "dom-484f25e1",
       "text": "立即维护",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.data-layout > section.card:nth-of-type(4) > div.maint-row:nth-of-type(4) > div > p.danger-title:nth-of-type(1)",
+      "location": "main#main > div.data-layout > section.card:nth-of-type(4) > div.maint-block:nth-of-type(2) > div.maint-row > div > p.danger-title:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1262,11 +1166,11 @@
       "redacted": false
     },
     {
-      "id": "dom-3500b318",
+      "id": "dom-f3908e84",
       "text": "维护期间写入可能短暂等待。",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.data-layout > section.card:nth-of-type(4) > div.maint-row:nth-of-type(4) > div > p.muted.small:nth-of-type(2)",
+      "location": "main#main > div.data-layout > section.card:nth-of-type(4) > div.maint-block:nth-of-type(2) > div.maint-row > div > p.muted.small:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1274,11 +1178,83 @@
       "redacted": false
     },
     {
-      "id": "dom-a3e645bf",
+      "id": "dom-95682a1b",
       "text": "运行维护",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.data-layout > section.card:nth-of-type(4) > div.maint-row:nth-of-type(4) > button.btn.btn-secondary > span.btn-label",
+      "location": "main#main > div.data-layout > section.card:nth-of-type(4) > div.maint-block:nth-of-type(2) > div.maint-row > button.btn.btn-secondary > span.btn-label",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-b1cbf5a8",
+      "text": "自动维护周期",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.data-layout > section.card:nth-of-type(4) > form.inspector-form > div.field:nth-of-type(1) > label.field-label > span",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-4ac0aa25",
+      "text": "自动维护已关闭",
+      "kind": "accessible-reference",
+      "channel": "aria-describedby",
+      "location": "button#field-1-control",
+      "visibility": "visible",
+      "attribute": "aria-describedby",
+      "reference": "field-1-message",
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-f20db6d1",
+      "text": "关闭",
+      "kind": "text",
+      "channel": "text",
+      "location": "button#field-1-control > span.select-value",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-8b9ea771",
+      "text": "自动维护已关闭",
+      "kind": "text",
+      "channel": "text",
+      "location": "p#field-1-message > span",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-5973b72a",
+      "text": "放弃",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.data-layout > section.card:nth-of-type(4) > form.inspector-form > div.inspector-actions:nth-of-type(2) > button.btn.btn-secondary:nth-of-type(1) > span.btn-label",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-a4e786af",
+      "text": "保存",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.data-layout > section.card:nth-of-type(4) > form.inspector-form > div.inspector-actions:nth-of-type(2) > button.btn.btn-primary:nth-of-type(2) > span.btn-label",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1293,16 +1269,16 @@
       "location": "html.is-locked > body > div.overlay.overlay-center:nth-of-type(2) > div.dialog.dialog-center",
       "visibility": "visible",
       "attribute": "aria-labelledby",
-      "reference": "dialog-3",
+      "reference": "dialog-4",
       "jsonPath": null,
       "redacted": false
     },
     {
-      "id": "dom-b1f951ea",
+      "id": "dom-acf19a81",
       "text": "用备份覆盖当前数据？",
       "kind": "text",
       "channel": "text",
-      "location": "h2#dialog-3",
+      "location": "h2#dialog-4",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1382,11 +1358,11 @@
       "redacted": false
     },
     {
-      "id": "dom-878c0591",
+      "id": "dom-b51dce26",
       "text": "当前密码",
       "kind": "text",
       "channel": "text",
-      "location": "form#restore-2 > div.field > label.field-label > span",
+      "location": "form#restore-3 > div.field > label.field-label > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1394,23 +1370,23 @@
       "redacted": false
     },
     {
-      "id": "dom-ec5d9af3",
+      "id": "dom-e813ceae",
       "text": "恢复后账号和密码也会换成备份里的，因此需要先验证当前密码。",
       "kind": "accessible-reference",
       "channel": "aria-describedby",
-      "location": "input#restore-2-password",
+      "location": "input#restore-3-password",
       "visibility": "visible",
       "attribute": "aria-describedby",
-      "reference": "field-4-message",
+      "reference": "field-5-message",
       "jsonPath": null,
       "redacted": false
     },
     {
-      "id": "dom-c6750b40",
+      "id": "dom-8a25ef0f",
       "text": "true",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "input#restore-2-password",
+      "location": "input#restore-3-password",
       "visibility": "visible",
       "attribute": "data-autofocus",
       "reference": null,
@@ -1418,11 +1394,11 @@
       "redacted": false
     },
     {
-      "id": "dom-856b7120",
+      "id": "dom-741c281d",
       "text": "显示密码",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "form#restore-2 > div.field > span.input-group.input-password > button.input-reveal",
+      "location": "form#restore-3 > div.field > span.input-group.input-password > button.input-reveal",
       "visibility": "visible",
       "attribute": "aria-label",
       "reference": null,
@@ -1430,11 +1406,11 @@
       "redacted": false
     },
     {
-      "id": "dom-2205e7a3",
+      "id": "dom-c6775a9a",
       "text": "恢复后账号和密码也会换成备份里的，因此需要先验证当前密码。",
       "kind": "text",
       "channel": "text",
-      "location": "p#field-4-message > span",
+      "location": "p#field-5-message > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1442,11 +1418,11 @@
       "redacted": false
     },
     {
-      "id": "dom-e6d4b405",
+      "id": "dom-dbd81b46",
       "text": "我已保留当前数据的备份",
       "kind": "text",
       "channel": "text",
-      "location": "form#restore-2 > label.check-row.is-disabled > span.check-text:nth-of-type(2) > span",
+      "location": "form#restore-3 > label.check-row.is-disabled > span.check-text:nth-of-type(2) > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,

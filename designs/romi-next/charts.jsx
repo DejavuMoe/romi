@@ -291,7 +291,7 @@ function HistoryChart({ title, summary, ts, series, kind = "percent", lead, doma
         {nothing && <div className="chart-empty">{empty || T("此时段没有数据")}</div>}
         {hoverX != null && !nothing && (
           <div className="chart-tip" style={{ left: tipLeft ? undefined : hoverX + 12, right: tipLeft ? width - hoverX + 12 : undefined }}>
-            <div className="chart-tip-time">{fmt.full(hoverT * 1000)}</div>
+            <div className="chart-tip-time">{fmt.dateTime(hoverT * 1000)}</div>
             {at < 0 && <div className="chart-tip-row is-missing"><span>{missing()}</span></div>}
             {at >= 0 && shown.map((s) => (
               <div className="chart-tip-row" key={s.key}>
@@ -355,7 +355,7 @@ function HistoryTable({ ts, charts, domain, step = 60, label }) {
           <tbody>
             {rows.map(({ t, i }) => (
               <tr key={t}>
-                <th scope="row" className="mono">{fmt.full(t * 1000)}</th>
+                <th scope="row" className="mono">{fmt.dateTime(t * 1000)}</th>
                 {cols.map((c) => {
                   const v = c.values[i]
                   return <td key={c.id} className={cx("num", v == null && "is-missing", c.kind === "loss" && v > 0 && "is-loss")}>{v == null ? "—" : KIND[c.kind].value(v)}</td>

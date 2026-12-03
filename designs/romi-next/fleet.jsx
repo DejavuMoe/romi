@@ -144,18 +144,15 @@ function NodeRows({ nodes, beat, onOpen, stale }) {
                 </th>
                 <td className="nl-cpu">
                   <span className="nl-label">CPU</span>
-                  <span className="nl-cpu-cell">
-                    <Sparkline points={window.romiSim.spark(node.id).slice(-40)} get={(p) => p.cpu} max={100} fixed beat={beat} height={24} color="var(--trend)" />
-                    <b className={cx("num", f.cpu != null && `tone-${fmt.tone(f.cpu)}`)}>{f.cpu == null ? "—" : `${f.cpu.toFixed(0)}%`}</b>
-                  </span>
+                  <MeterCell value={f.cpu} trend={<Sparkline points={window.romiSim.spark(node.id).slice(-40)} get={(p) => p.cpu} max={100} fixed beat={beat} height={24} color="var(--trend)" />} />
                 </td>
                 <td className="nl-meter">
                   <span className="nl-label">{T("内存")}</span>
-                  <span className="nl-meter-cell"><b className={cx("num", f.mem != null && `tone-${fmt.tone(f.mem)}`)}>{f.mem == null ? "—" : `${Math.round(f.mem)}%`}</b><Meter value={f.mem} thin /></span>
+                  <MeterCell value={f.mem} />
                 </td>
                 <td className="nl-meter">
                   <span className="nl-label">{T("磁盘")}</span>
-                  <span className="nl-meter-cell"><b className={cx("num", f.disk != null && `tone-${fmt.tone(f.disk)}`)}>{f.disk == null ? "—" : `${Math.round(f.disk)}%`}</b><Meter value={f.disk} thin /></span>
+                  <MeterCell value={f.disk} />
                 </td>
                 <td className="nl-net">
                   <span className="nl-label">{T("网络")}</span>
@@ -166,10 +163,11 @@ function NodeRows({ nodes, beat, onOpen, stale }) {
                 </td>
                 <td className="nl-quota">
                   <span className="nl-label">{T("本期流量")}</span>
-                  <span className="nl-meter-cell">
-                    <b className="num">{node.traffic_limit > 0 ? fmt.quotaPair(used, node.traffic_limit, node.traffic_unit) : T("{size} · 不限", { size: never ? "—" : fmt.bytes(used) })}</b>
-                    <Meter value={quota} thin tone={quota == null ? "unknown" : quota >= 100 ? "critical" : quota >= 80 ? "warning" : "normal"} />
-                  </span>
+                  <MeterCell
+                    value={quota}
+                    text={node.traffic_limit > 0 ? fmt.quotaPair(used, node.traffic_limit, node.traffic_unit) : T("{size} · 不限", { size: never ? "—" : fmt.bytes(used) })}
+                    tone={quota == null ? "unknown" : quota >= 100 ? "critical" : quota >= 80 ? "warning" : "normal"}
+                  />
                 </td>
                 <td className="nl-uptime">
                   <span className="nl-label">{T("连续在线")}</span>
@@ -208,37 +206,24 @@ function FleetFlow({ nodes, beat }) {
   )
 }
 
-// How fresh the page is: the time of the last push while they keep coming, how
-// long one is overdue after ten seconds without, and where the data stopped
-// once the connection is gone.
-const PUSH_OVERDUE = 10
-function LiveBadge({ connected, updated }) {
-  const now = useNow(1000)
-  const late = Math.floor((now - updated) / 1000)
-  const lagging = connected && late > PUSH_OVERDUE
-  return (
-    <span className="live" data-live={!connected ? "false" : lagging ? "lag" : "true"}>
-      <span className="live-dot"></span>
-      {!connected ? (
-        <span className="num">{T("已断开 · {time}", { time: fmt.clock(updated) })}</span>
-      ) : lagging ? (
-        <span className="num">{T("数据延迟 {n} 秒", { n: late })}</span>
-      ) : (
-        <>
-          <span>{T("实时")}</span>
-          <span className="live-clock num">· {fmt.clock(updated)}</span>
-        </>
-      )}
-    </span>
-  )
-}
-
 const STATUS_ORDER = ["online", "reconnecting", "offline", "never"]
+
+// How many nodes are in each state, for every status filter.
+function statusCounts(nodes) {
+  const counts = { online: 0, reconnecting: 0, offline: 0, never: 0 }
+  nodes.forEach((n) => counts[fmt.connection(n)]++)
+  return counts
+}
+// Whether a node passes the status filter and the search. Name, region and
+// system are searched everywhere; `more` adds what only the panel may match.
+function nodeMatches(node, filter, q, more = []) {
+  if (filter && fmt.connection(node) !== filter) return false
+  return !q || [node.name, node.country, window.romiGeo.countryName(node.country), node.os, ...more].some((v) => String(v || "").toLowerCase().includes(q))
+}
 
 // The band above the fleet: how many are up, what is moving, and where.
 function FleetHero({ nodes, beat, theme, onOpen, filter, setFilter, connected, updated }) {
-  const counts = { online: 0, reconnecting: 0, offline: 0, never: 0 }
-  nodes.forEach((n) => counts[fmt.connection(n)]++)
+  const counts = statusCounts(nodes)
   const live = nodes.filter((n) => n.online && n.metrics)
   const sum = (k) => live.reduce((t, n) => t + n.metrics[k], 0)
   const total = (k) => nodes.reduce((t, n) => t + n[k], 0)
@@ -310,7 +295,7 @@ function FleetView({ nodes, beat, theme, onOpen, view, setView, state, onRetry, 
   const [filter, setFilter] = useState(null)
   const [query, setQuery] = useState("")
   const q = query.trim().toLowerCase()
-  const shown = nodes.filter((n) => (!filter || fmt.connection(n) === filter) && (!q || [n.name, n.country, window.romiGeo.countryName(n.country), n.os].some((v) => String(v || "").toLowerCase().includes(q))))
+  const shown = nodes.filter((n) => nodeMatches(n, filter, q))
   if (state === "error")
     return <Empty error title={T("暂时无法加载节点")} detail={T("请求失败，已保留上次的页面位置。")} action={T("重试")} onAction={onRetry} />
   return (
@@ -361,4 +346,4 @@ function FleetView({ nodes, beat, theme, onOpen, view, setView, state, onRetry, 
   )
 }
 
-Object.assign(window, { STATUS_ORDER, nodeFacts, systemLine, outage, MeterRow, RateCell, NodeCard, NodeRows, FleetHero, FleetView, CardSkeleton, openNode, LiveBadge })
+Object.assign(window, { STATUS_ORDER, statusCounts, nodeMatches, nodeFacts, systemLine, outage, MeterRow, RateCell, NodeCard, NodeRows, FleetHero, FleetView, CardSkeleton, openNode })
