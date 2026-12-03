@@ -961,6 +961,12 @@ impl Db {
     /// Whether a node with this id existed. The row count is the answer rather
     /// than a lookup beforehand, which a concurrent delete could overtake.
     pub fn update_node(&self, id: i64, n: &NodePatch) -> Result<bool> {
+        self.update_node_on(id, n, Local::now().date_naive())
+    }
+
+    /// [`Db::update_node`] as of `today`, the date a changed reset day moves the
+    /// current period on from.
+    fn update_node_on(&self, id: i64, n: &NodePatch, today: NaiveDate) -> Result<bool> {
         // `expires_at` is a triple, not an option: omitted leaves the column
         // alone, an explicit null clears it. The flag is what carries the
         // difference into SQL.
@@ -973,7 +979,13 @@ impl Db {
         let (limit, mode, day, notify) =
             (n.traffic_limit, n.traffic_mode.clone(), n.traffic_reset_day, n.notify);
         self.write(Kind::Solo, move |conn| {
-            let changed = conn.prepare(
+            // One transaction with the period's recount, so a report cannot fold
+            // bytes into the old period between the two.
+            let tx = conn.unchecked_transaction()?;
+            let before: Option<i64> = tx
+                .query_row("SELECT traffic_reset_day FROM node WHERE id=?1", [id], |r| r.get(0))
+                .optional()?;
+            let changed = tx.prepare(
                 "UPDATE node SET name=COALESCE(?2,name), sort=COALESCE(?3,sort), public=COALESCE(?4,public),
                                  price=COALESCE(?5,price), currency=COALESCE(?6,currency),
                                  billing_cycle=COALESCE(?7,billing_cycle),
@@ -1002,6 +1014,10 @@ impl Db {
                 day.map(|d| d as i64),
                 notify, priority, up, down, ipv4, ipv6, traffic_unit
             ])?;
+            if let (Some(before), Some(after)) = (before, day) {
+                rebase_period(&tx, id, before, after as i64, today)?;
+            }
+            tx.commit()?;
             Ok(changed == 1)
         })
     }
@@ -2357,6 +2373,82 @@ fn accumulate_on(
         ])?;
     }
     Ok(Traffic { total_rx, total_tx, month_rx, month_tx, month_start: period, day_rx, day_tx })
+}
+
+/// Moves a node's period counters onto the period a changed reset day defines.
+///
+/// The counter is exact for the bytes it booked, and only the stretch between
+/// the old and the new period start changes hands. A start moved earlier adds
+/// what history holds for that stretch; one moved later subtracts it, never
+/// below zero. A manual correction is folded into the counter and recorded
+/// nowhere else, so recounting the whole period from history would discard it;
+/// moving only the difference keeps it once, inside the period that remains.
+///
+/// History is an estimate: a stored minute carries the average rate over about
+/// sixty seconds, and an hour keeps the sum of its minutes. Bytes this hub
+/// booked without a stored row -- an outage the next report's counters made up
+/// for -- and minutes from before the node existed are not in it, so the
+/// stretch counts what history holds and nothing more.
+fn rebase_period(conn: &Connection, node_id: i64, before: i64, after: i64, today: NaiveDate) -> Result<()> {
+    let old = period_start(today, before.max(1) as u32);
+    let new = period_start(today, after.max(1) as u32);
+    if old == new {
+        return Ok(());
+    }
+    let Some((rx, tx, start)) = conn
+        .query_row("SELECT month_rx, month_tx, month_start FROM traffic WHERE node_id=?1", [node_id], |r| {
+            Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, String>(2)?))
+        })
+        .optional()?
+    else {
+        return Ok(());
+    };
+    // A counter written for an earlier period reads as zero, as in `all_traffic`.
+    let (rx, tx) = if start == old.to_string() { (rx, tx) } else { (0, 0) };
+    let (rx, tx) = if new < old {
+        let (more_rx, more_tx) = recorded_bytes(conn, node_id, new, old)?;
+        (rx.saturating_add(more_rx), tx.saturating_add(more_tx))
+    } else {
+        let (less_rx, less_tx) = recorded_bytes(conn, node_id, old, new)?;
+        (rx.saturating_sub(less_rx).max(0), tx.saturating_sub(less_tx).max(0))
+    };
+    conn.execute(
+        "UPDATE traffic SET month_rx=?2, month_tx=?3, month_start=?4 WHERE node_id=?1",
+        params![node_id, rx, tx, new.to_string()],
+    )?;
+    Ok(())
+}
+
+/// The bytes a node's stored history accounts for between two local dates,
+/// `from` included and `to` not.
+///
+/// A minute row holds the average rate over the interval since the row before,
+/// which is a minute while an agent reports; an hour row holds the sum of the
+/// minutes it replaced. Both multiply by sixty. An hour is taken whole by its
+/// start, so on a hub whose midnight is not on the hour the boundary hour falls
+/// to one side.
+fn recorded_bytes(conn: &Connection, node_id: i64, from: NaiveDate, to: NaiveDate) -> Result<(i64, i64)> {
+    Ok(conn.query_row(
+        "SELECT CAST(LEAST(COALESCE(SUM(rx), 0) * 60, 9223372036854775807) AS BIGINT),
+                CAST(LEAST(COALESCE(SUM(tx), 0) * 60, 9223372036854775807) AS BIGINT)
+         FROM (SELECT net_rx::HUGEINT AS rx, net_tx::HUGEINT AS tx FROM metric
+               WHERE node_id=?1 AND ts>=?2 AND ts<?3
+               UNION ALL
+               SELECT rx_sum::HUGEINT, tx_sum::HUGEINT FROM metric_hour
+               WHERE node_id=?1 AND ts>=?2 AND ts<?3)",
+        params![node_id, local_midnight(from), local_midnight(to)],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?)
+}
+
+/// The first moment of `date` in the hub's timezone, as unix seconds. A
+/// midnight that a daylight-saving change skips becomes the first hour after it.
+fn local_midnight(date: NaiveDate) -> i64 {
+    use chrono::TimeZone;
+    (0..24).find_map(|hour| Local.from_local_datetime(&date.and_hms_opt(hour, 0, 0)?).earliest()).map_or_else(
+        || date.and_hms_opt(0, 0, 0).unwrap_or_default().and_utc().timestamp(),
+        |t| t.timestamp(),
+    )
 }
 
 /// Turns one finished bucket into a row per probe, stamped with the bucket's

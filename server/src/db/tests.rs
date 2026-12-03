@@ -511,10 +511,12 @@ fn partial_edits_keep_other_settings_and_live_counters() {
     let t = db.all_traffic().remove(&id).unwrap();
     assert_eq!((t.total_rx, t.total_tx, t.month_rx, t.month_tx), (120_000, 10_000, 120_000, 3_000));
 
+    // A new reset day carries the period over; with no history between the
+    // two starts, the corrected upload moves with it unchanged.
     db.update_node(id, &patch(serde_json::json!({"traffic_reset_day":2}))).unwrap();
     db.set_traffic(id, &TrafficPatch { month_rx: Some(7_000), ..Default::default() }).unwrap();
     let t = db.all_traffic().remove(&id).unwrap();
-    assert_eq!((t.month_rx, t.month_tx), (7_000, 0));
+    assert_eq!((t.month_rx, t.month_tx), (7_000, 3_000));
     db.exec(&format!("UPDATE traffic SET month_start='1999-01-01',month_tx=999 WHERE node_id={id}")).unwrap();
     db.set_traffic(id, &TrafficPatch { total_rx: Some(130_000), ..Default::default() }).unwrap();
     assert_eq!(db.all_traffic()[&id].month_tx, 0);
@@ -2088,6 +2090,95 @@ fn v2_upgrade_preserves_private_nodes_and_old_history() {
     assert_eq!(metrics[0]["cpu"], 33.0);
     assert!(metrics[0]["zram_used"].is_null());
     std::fs::remove_file(copy).unwrap();
+}
+
+/// Changing the reset day moves the current period's counters onto the new
+/// period instead of restarting them. 2026-12-03, reset on the 1st: the
+/// counter holds exactly what the history rows below account for, plus a
+/// manual correction, which must come through every move once.
+#[test]
+fn a_changed_reset_day_recounts_the_period_from_history() {
+    let db = db();
+    let id = node(&db, 1);
+    let today = "2026-12-03".parse::<NaiveDate>().unwrap();
+    let at = |date: &str, hour: i64| local_midnight(date.parse().unwrap()) + hour * 3600;
+    // Bytes per stored minute, at a rate of `n` MiB/s; an hour row is a sum.
+    let mib = 1i64 << 20;
+    let minute = |date: &str, hour: i64, rate: i64| {
+        db.insert_metric(
+            id,
+            at(date, hour),
+            &serde_json::json!({"net_rx": rate * mib, "net_tx": rate * mib / 2}),
+        )
+        .unwrap();
+    };
+    let hour = |date: &str, hour: i64, rate: i64| {
+        db.exec(&format!(
+            "INSERT INTO metric_hour (node_id, ts, samples, cpu_sum, mem_sum, disk_sum, rx_sum, tx_sum)
+             VALUES ({id}, {}, 60, 0, 0, 0, {}, {})",
+            at(date, hour),
+            rate * mib,
+            rate * mib / 2
+        ))
+        .unwrap();
+    };
+    hour("2026-11-24", 12, 1_000); // before every period below
+    hour("2026-11-26", 12, 300); //  25th's period, not the 1st's
+    minute("2026-11-30", 23, 7); //  the 30th's
+    hour("2026-12-01", 12, 170); //  rolled up past minute retention
+    minute("2026-12-02", 0, 200);
+    minute("2026-12-03", 0, 130);
+    let correction = 5 * mib;
+    let counted = 60 * (170 + 200 + 130) * mib + correction;
+    let period = format!("{}", period_start(today, 1));
+    db.exec(&format!(
+        "UPDATE traffic SET month_rx={counted}, month_tx={}, month_start='{period}' WHERE node_id={id}",
+        counted / 2
+    ))
+    .unwrap();
+    let state = || {
+        let row = db
+            .read(move |conn| {
+                Ok(conn.query_row(
+                    "SELECT month_rx, month_tx, month_start FROM traffic WHERE node_id=?1",
+                    [id],
+                    |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, String>(2)?)),
+                )?)
+            })
+            .unwrap();
+        (row.0, row.2)
+    };
+    let reset = |day: u32| {
+        db.update_node_on(id, &NodePatch { traffic_reset_day: Some(day), ..Default::default() }, today)
+            .unwrap();
+        state()
+    };
+
+    // Later: the 1st's bytes leave the period, the correction stays.
+    assert_eq!(reset(2), (60 * (200 + 130) * mib + correction, "2026-12-02".into()));
+    // Back to the 1st: the same bytes return, nothing doubled.
+    assert_eq!(reset(1), (counted, "2026-12-01".into()));
+    // Earlier, across the month boundary: November's 25th onward joins.
+    assert_eq!(reset(25), (counted + 60 * (300 + 7) * mib, "2026-11-25".into()));
+    // Later again, across the boundary in the other direction.
+    assert_eq!(reset(2), (60 * (200 + 130) * mib + correction, "2026-12-02".into()));
+    // The 30th and the 31st begin on the same day in November; nothing moves.
+    assert_eq!(reset(30), (60 * (7 + 170 + 200 + 130) * mib + correction, "2026-11-30".into()));
+    assert_eq!(reset(31), (60 * (7 + 170 + 200 + 130) * mib + correction, "2026-11-30".into()));
+    // An edit that leaves the day alone leaves the counter alone.
+    db.update_node_on(id, &NodePatch { remark: Some("x".into()), ..Default::default() }, today).unwrap();
+    assert_eq!(state().0, 60 * (7 + 170 + 200 + 130) * mib + correction);
+    let tx = db.scalar(&format!("SELECT month_tx FROM traffic WHERE node_id={id}")).unwrap();
+    assert_eq!(tx, (60 * (7 + 170 + 200 + 130) * mib + correction) / 2, "both directions move together");
+
+    // A move later never goes below zero, whatever history says.
+    db.exec(&format!("UPDATE traffic SET month_rx=0 WHERE node_id={id}")).unwrap();
+    assert_eq!(reset(2), (0, "2026-12-02".into()));
+    // A counter left from an earlier period is zero, as the panel reads it,
+    // so only history fills the new one.
+    db.exec(&format!("UPDATE traffic SET month_rx=999, month_start='2026-11-02' WHERE node_id={id}"))
+        .unwrap();
+    assert_eq!(reset(1), (60 * 170 * mib, "2026-12-01".into()));
 }
 
 /// The expiry anchor follows every date an administrator enters, and only
