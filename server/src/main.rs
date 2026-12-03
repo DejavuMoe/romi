@@ -76,6 +76,9 @@ pub struct App {
     /// two have different threat models, and a batch install run with a stale
     /// key must not lock the operator out of the panel.
     pub registrations: auth::Throttle,
+    /// The one restore upload the current password was confirmed for. See
+    /// `api::db_restore_authorize`.
+    pub(crate) restore_upload: Mutex<Option<api::RestoreUpload>>,
     pub http: reqwest::Client,
     /// Public base URL when `--site` was given, empty otherwise. In the default
     /// case the hub is reached at whatever ip:port the browser used and the
@@ -113,6 +116,7 @@ impl App {
             anonymous_viewers: Mutex::default(),
             throttle: auth::Throttle::default(),
             registrations: auth::Throttle::default(),
+            restore_upload: Mutex::default(),
             http: reqwest::Client::builder()
                 .timeout(std::time::Duration::from_secs(15))
                 .build()
@@ -200,6 +204,7 @@ fn router(app: Shared) -> Router {
         .route("/api/db", get(api::db_stats))
         .route("/api/db/backup", get(api::db_backup))
         .route("/api/db/maintenance", post(api::db_maintenance))
+        .route("/api/db/restore/authorize", post(api::db_restore_authorize))
         .fallback(frontend::serve)
         // A report is a few hundred bytes; anything larger is not a report.
         .layer(tower_http::limit::RequestBodyLimitLayer::new(64 * 1024))
@@ -903,6 +908,7 @@ mod tests {
             PathBuf::from("themes"),
             tokio::sync::mpsc::channel(1).0,
         ));
+        app.db.set("admin_password_hash", &auth::hash_password("the-current-password").unwrap()).unwrap();
         let cookie = signed_in(&app);
         let router = router(app.clone());
 
@@ -930,8 +936,31 @@ mod tests {
         assert_eq!(app.db.nodes().unwrap().len(), 1, "the database is unchanged");
         assert!(!std::path::Path::new(&format!("{live}.upload")).exists(), "and nothing was received");
 
-        let done =
+        // Same origin and the right type, but no ticket: the password was never
+        // confirmed, so nothing is received.
+        let unconfirmed =
             send(&router, restore(Some("https://monitor.example.com"), "application/octet-stream")).await;
+        assert_eq!(unconfirmed.status(), StatusCode::FORBIDDEN);
+        assert!(
+            !std::path::Path::new(&format!("{live}.upload")).exists(),
+            "an unconfirmed chunk writes nothing"
+        );
+
+        let confirm =
+            panel("POST", "/api/db/restore/authorize", &cookie, Some("https://monitor.example.com"))
+                .header("content-type", "application/json")
+                .body(axum::body::Body::from(r#"{"current_password":"the-current-password"}"#))
+                .unwrap();
+        let confirmed = send(&router, confirm).await;
+        assert_eq!(confirmed.status(), StatusCode::OK);
+        let body = axum::body::to_bytes(confirmed.into_body(), usize::MAX).await.unwrap();
+        let ticket = serde_json::from_slice::<serde_json::Value>(&body).unwrap()["ticket"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        let mut ticketed = restore(Some("https://monitor.example.com"), "application/octet-stream");
+        ticketed.headers_mut().insert(api::RESTORE_TICKET, ticket.parse().unwrap());
+        let done = send(&router, ticketed).await;
         assert_eq!(done.status(), StatusCode::OK);
         assert!(app.db.nodes().unwrap().is_empty(), "the panel's own restore goes through");
         std::fs::remove_dir_all(&dir).unwrap();

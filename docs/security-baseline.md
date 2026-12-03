@@ -9,6 +9,7 @@
 - 会话 Cookie 为 `HttpOnly`、`SameSite=Lax`，配置了 https `--site` 或收到 `X-Forwarded-Proto: https` 时加 `Secure`，有效期 14 天；`session` 表只存令牌摘要。
 - `SameSite=Lax` 不阻止同站（兄弟子域名、同主机其他端口）请求携带 Cookie，因此 `/api/*` 中 GET/HEAD/OPTIONS 以外的请求（Bearer 鉴权的 `/api/agent/*` 除外，登录与注销包括在内）若带 `Origin`，必须等于本请求的源（`Host` 加 `X-Forwarded-Proto`，没有时取 `--site` 的 scheme，再没有则为 `http`）或 `--site` 的源，否则返回 403；不带 `Origin` 时依赖 `SameSite`。实时 WebSocket 握手来自其他源时不采用会话，按匿名连接处理（公开页关闭时 401）。数据库恢复分片只接受 `Content-Type: application/octet-stream`，跨站表单无法发送该类型。
 - 修改账号或密码必须提交当前密码，与登录共用同一并发门限和失败锁定（错误的当前密码计入同一来源的失败次数），会话本身不是凭据证明；新密码至少 12 字节。修改后注销全部会话并给当前操作人重新签发。注销、撤销与恢复数据库同样使相应会话失效。
+- 恢复备份会把账号和密码换成备份里的，因此同样要求当前密码：`POST /api/db/restore/authorize` 以 JSON 正文提交 `current_password`，走与修改凭据相同的校验、门限和失败锁定，通过后返回一次性恢复票据；每个恢复分片必须在 `X-Restore-Ticket` 头携带该票据，否则在写入任何字节前返回 403。同一时刻只有一张票据，再次验证会作废旧票据；上传完成即消耗票据，闲置 15 分钟失效。密码不进入 URL 或日志，Hub 只保存票据摘要。
 - 节点永久令牌只在创建/轮换时展示，数据库保存摘要；轮换或删除会退休旧连接。
 - 创建节点、轮换令牌、开启注册窗口和用注册 key 换令牌都要求 HTTPS 域名入口（HTTPS 协议、域名 `Host`、同源 `Origin`），因为它们返回或发放长期凭据。
 - 注册窗口使用短期 key 换取独立节点令牌，错误 key 按同样的来源单位单独节流。

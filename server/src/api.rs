@@ -1321,10 +1321,11 @@ pub const MAX_RESTORE: u64 = crate::db::MAX_ARCHIVE;
 /// One request of an upload: `total` is the whole file, `offset` where this piece
 /// belongs within it.
 ///
-/// There is no upload id, session or server-side bookkeeping: the state of an
-/// upload is the length of the file on disk. A piece continues an upload only if
-/// it begins exactly where the last ended, `offset = 0` truncates whatever an
-/// interrupted attempt left behind, and nothing is ever left to collect.
+/// The state of an upload is the length of the file on disk. A piece continues
+/// an upload only if it begins exactly where the last ended, `offset = 0`
+/// truncates whatever an interrupted attempt left behind, and nothing is ever
+/// left to collect. Who may send a piece is a separate matter, decided by the
+/// restore ticket (see `db_restore_authorize`), not by this protocol.
 #[derive(Deserialize)]
 pub struct Chunk {
     offset: u64,
@@ -1486,9 +1487,92 @@ fn export_backup(db: &crate::db::Db, path: &str) -> anyhow::Result<(std::fs::Fil
     archive
 }
 
+/// Header every restore chunk carries: the ticket `db_restore_authorize` issued.
+pub const RESTORE_TICKET: &str = "x-restore-ticket";
+/// How long a ticket survives without a chunk arriving. A chunk is at most
+/// 4 MiB, so a live upload never comes near it; an abandoned one stops being a
+/// standing licence to replace the database.
+const RESTORE_TICKET_IDLE: std::time::Duration = std::time::Duration::from_secs(15 * 60);
+
+/// The restore upload the current password was last confirmed for. Only the
+/// digest is kept, as for sessions and node tokens.
+pub(crate) struct RestoreUpload {
+    digest: String,
+    touched: std::time::Instant,
+}
+
+#[derive(Deserialize)]
+pub struct RestoreProof {
+    #[serde(default)]
+    current_password: String,
+}
+
+/// Confirms the current password before a restore and answers with a ticket
+/// that every chunk of the upload must carry.
+///
+/// A restore replaces the account and password with the backup's, so it is a
+/// credential change, and a session is no more proof of the password here than
+/// it is in `save_settings`: the check is the same `confirm_password`. The
+/// proof travels in a JSON body, never the query string a proxy logs, and is
+/// asked for once rather than with each of up to 64 chunks.
+///
+/// One ticket exists at a time. Issuing one revokes the last, so an upload
+/// another confirmed request has superseded is refused at its next chunk rather
+/// than spliced into; and without a ticket a chunk is refused before a byte is
+/// written, so no unconfirmed request can start, extend or complete an upload.
+pub async fn db_restore_authorize(
+    _: Admin,
+    State(app): State<Shared>,
+    ConnectInfo(peer): ConnectInfo<std::net::SocketAddr>,
+    headers: HeaderMap,
+    Json(proof): Json<RestoreProof>,
+) -> Response {
+    if proof.current_password.is_empty() {
+        return bad("current password is required");
+    }
+    let ip = client_ip(&headers, peer.ip());
+    if let Err(refused) = crate::auth::confirm_password(&app, ip, &proof.current_password) {
+        return refused.into_response();
+    }
+    let ticket = random_token();
+    *app.restore_upload.lock().unwrap_or_else(|e| e.into_inner()) =
+        Some(RestoreUpload { digest: crate::auth::sha256(&ticket), touched: std::time::Instant::now() });
+    ([(header::CACHE_CONTROL, "no-store")], Json(json!({"ticket": ticket}))).into_response()
+}
+
+/// The digest of the live ticket `headers` carry, refreshing its idle clock, or
+/// `None` when they carry no ticket, a superseded one or an expired one. A wrong
+/// ticket leaves the live one alone: otherwise any request could cancel an
+/// upload in progress.
+fn restore_ticket(app: &App, headers: &HeaderMap) -> Option<String> {
+    let offered = crate::auth::sha256(headers.get(RESTORE_TICKET)?.to_str().ok()?);
+    let mut held = app.restore_upload.lock().unwrap_or_else(|e| e.into_inner());
+    let now = std::time::Instant::now();
+    if held.as_ref().is_some_and(|u| now.saturating_duration_since(u.touched) >= RESTORE_TICKET_IDLE) {
+        *held = None;
+    }
+    let upload = held.as_mut().filter(|u| u.digest == offered)?;
+    upload.touched = now;
+    Some(offered)
+}
+
+/// Spends the ticket whose digest is `digest`, if it is still the live one. The
+/// upload it licensed is about to be acted on; a second restore needs a second
+/// confirmation, and an upload superseded while its last chunk was in flight
+/// must not be acted on at all.
+fn spend_restore_ticket(app: &App, digest: &str) -> bool {
+    let mut held = app.restore_upload.lock().unwrap_or_else(|e| e.into_inner());
+    if held.as_ref().is_some_and(|u| u.digest == digest) {
+        *held = None;
+        return true;
+    }
+    false
+}
+
 /// Replaces the live database with an uploaded backup, one chunk per request.
 ///
-/// The upload streams to a file beside the database and is validated in full
+/// Every chunk carries the ticket from `db_restore_authorize`; see there. The
+/// upload streams to a file beside the database and is validated in full
 /// before a single page is copied; see `Db::check_backup`. The archive contains
 /// no session rows and the staging database starts with an empty `session`
 /// table, so restoring cannot revive a login that was revoked after the archive
@@ -1514,12 +1598,14 @@ pub async fn db_restore(
         )
             .into_response();
     }
+    // Before a byte is written: an unconfirmed request must not truncate,
+    // extend or complete the upload a confirmed one is sending.
+    let Some(ticket) = restore_ticket(&app, &headers) else {
+        return (StatusCode::FORBIDDEN, "恢复需要先验证当前密码，请重新开始").into_response();
+    };
     // One fixed path, which is what allows the file's own length to constitute
-    // the entire protocol.
-    // ponytail: one upload in flight per hub. Two started simultaneously land on
-    // this same name, and equal-sized chunks align their offsets, so they splice
-    // rather than collide. The cost is a failed upload; distinguishing them would
-    // require the upload id the protocol deliberately omits.
+    // the entire protocol. There is one ticket per hub, so one upload in flight:
+    // a newer confirmation revokes the older upload's ticket.
     let path = format!("{}.upload", app.db.file());
     let received = match receive(&path, &chunk, MAX_RESTORE, body).await {
         Ok(received) => received,
@@ -1527,6 +1613,18 @@ pub async fn db_restore(
     };
     if received < chunk.total {
         return Json(json!({"received": received})).into_response();
+    }
+    // The last piece may have taken a while to arrive; the ticket it was sent
+    // under must still be the live one when the upload is acted on. The file is
+    // left where it is: it may already be the newer upload's, which its next
+    // chunk truncates or reports as misaligned.
+    //
+    // ponytail: a piece already in flight when a newer confirmation lands can
+    // still append to the newer upload's file. That costs the newer upload a
+    // misaligned chunk or a failed archive check, never an unconfirmed switch:
+    // only a ticket that is still live may reach `restore`.
+    if !spend_restore_ticket(&app, &ticket) {
+        return (StatusCode::FORBIDDEN, "恢复需要先验证当前密码，请重新开始").into_response();
     }
 
     // Moved off the upload name before a byte is read. Splicing costs an upload;
@@ -2071,7 +2169,7 @@ mod tests {
             Admin,
             State(app.clone()),
             Query(Chunk { offset: 0, total: bytes.len() as u64 }),
-            octet_stream(),
+            authorized(&app),
             axum::body::Body::from(bytes),
         )
         .await;
@@ -2094,6 +2192,109 @@ mod tests {
 
     fn octet_stream() -> HeaderMap {
         HeaderMap::from_iter([(header::CONTENT_TYPE, "application/octet-stream".parse().unwrap())])
+    }
+
+    /// A chunk's headers under a freshly issued ticket, for tests about what
+    /// happens after the password was confirmed.
+    fn authorized(app: &App) -> HeaderMap {
+        let ticket = random_token();
+        *app.restore_upload.lock().unwrap() =
+            Some(RestoreUpload { digest: sha256(&ticket), touched: std::time::Instant::now() });
+        with_ticket(&ticket)
+    }
+
+    fn with_ticket(ticket: &str) -> HeaderMap {
+        let mut headers = octet_stream();
+        headers.insert(RESTORE_TICKET, ticket.parse().unwrap());
+        headers
+    }
+
+    async fn authorize(app: &Shared, password: &str) -> Response {
+        let proof = RestoreProof { current_password: password.to_owned() };
+        db_restore_authorize(Admin, State(app.clone()), peer(), HeaderMap::new(), Json(proof)).await
+    }
+
+    async fn ticket_of(response: Response) -> String {
+        let body = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+        serde_json::from_slice::<Value>(&body).unwrap()["ticket"].as_str().unwrap().to_owned()
+    }
+
+    /// A restore replaces the account and password, so it asks for the current
+    /// password exactly as changing them does: the same check, counted against
+    /// the same lockout. The proof is a JSON body, not part of the URL.
+    #[tokio::test]
+    async fn a_restore_ticket_requires_the_current_password() {
+        let app = std::sync::Arc::new(app());
+        app.db.set("admin_password_hash", &hash_password("the-current-password").unwrap()).unwrap();
+
+        assert_eq!(authorize(&app, "").await.status(), StatusCode::BAD_REQUEST);
+        assert_eq!(authorize(&app, "not-the-password").await.status(), StatusCode::FORBIDDEN);
+        assert!(app.restore_upload.lock().unwrap().is_none(), "a refusal issues nothing");
+
+        let granted = authorize(&app, "the-current-password").await;
+        assert_eq!(granted.status(), StatusCode::OK);
+        assert_eq!(granted.headers()[header::CACHE_CONTROL], "no-store");
+        assert_eq!(ticket_of(granted).await.len(), 64);
+
+        // The success above cleared the count, so five more are needed.
+        for _ in 0..5 {
+            authorize(&app, "not-the-password").await;
+        }
+        assert_eq!(
+            authorize(&app, "the-current-password").await.status(),
+            StatusCode::TOO_MANY_REQUESTS,
+            "five wrong guesses lock the client out, as on the sign-in page"
+        );
+    }
+
+    /// Without the live ticket a chunk is refused before a byte is written, so an
+    /// unconfirmed request can neither start an upload, truncate or extend a
+    /// confirmed one, nor complete it into a restore. A newer confirmation
+    /// revokes the older ticket, and finishing spends the ticket.
+    #[tokio::test]
+    async fn only_the_live_ticket_may_send_restore_chunks() {
+        let dir = std::env::temp_dir().join(format!("monitor-restore-ticket-{}", &random_token()[..16]));
+        std::fs::create_dir_all(&dir).unwrap();
+        let live = dir.join("live.db").to_string_lossy().into_owned();
+        let app = std::sync::Arc::new(App::for_test(Db::open(&live).unwrap()));
+        app.db.set("admin_password_hash", &hash_password("the-current-password").unwrap()).unwrap();
+        let upload = format!("{live}.upload");
+        let send = |headers: HeaderMap, offset: u64, bytes: &'static [u8]| {
+            let app = app.clone();
+            async move {
+                db_restore(Admin, State(app), Query(Chunk { offset, total: 8 }), headers, bytes.into()).await
+            }
+        };
+
+        // No ticket at all: nothing is created.
+        assert_eq!(send(octet_stream(), 0, b"abcd").await.status(), StatusCode::FORBIDDEN);
+        assert!(!std::path::Path::new(&upload).exists());
+
+        let first = ticket_of(authorize(&app, "the-current-password").await).await;
+        assert_eq!(send(with_ticket(&first), 0, b"abcd").await.status(), StatusCode::OK);
+        // A forged ticket may neither truncate nor extend it, and does not
+        // revoke the real one.
+        assert_eq!(send(with_ticket(&random_token()), 0, b"wxyz").await.status(), StatusCode::FORBIDDEN);
+        assert_eq!(send(with_ticket(&random_token()), 4, b"wxyz").await.status(), StatusCode::FORBIDDEN);
+        assert_eq!(std::fs::read(&upload).unwrap(), b"abcd");
+
+        // A second confirmation supersedes the first upload.
+        let second = ticket_of(authorize(&app, "the-current-password").await).await;
+        assert_eq!(send(with_ticket(&first), 4, b"efgh").await.status(), StatusCode::FORBIDDEN);
+        assert_eq!(std::fs::read(&upload).unwrap(), b"abcd", "the revoked upload went no further");
+
+        // Completing an upload spends the ticket whatever the archive check says
+        // (these eight bytes are not a backup), so it cannot be replayed.
+        assert_eq!(send(with_ticket(&second), 4, b"efgh").await.status(), StatusCode::BAD_REQUEST);
+        assert!(app.restore_upload.lock().unwrap().is_none(), "the ticket is spent");
+        assert_eq!(send(with_ticket(&second), 0, b"abcd").await.status(), StatusCode::FORBIDDEN);
+
+        // An idle ticket lapses.
+        let idle = authorized(&app);
+        app.restore_upload.lock().unwrap().as_mut().unwrap().touched -= RESTORE_TICKET_IDLE;
+        assert_eq!(send(idle, 0, b"abcd").await.status(), StatusCode::FORBIDDEN);
+        assert!(app.restore_upload.lock().unwrap().is_none());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     /// Only the panel's own type is accepted. A cross-site `<form>` can send a
@@ -2123,7 +2324,7 @@ mod tests {
         }
         assert!(!std::path::Path::new(&format!("{live}.upload")).exists(), "nothing was received");
         // Parameters and case do not matter.
-        let mut headers = octet_stream();
+        let mut headers = authorized(&app);
         headers.insert(header::CONTENT_TYPE, "Application/Octet-Stream; x=1".parse().unwrap());
         let partial = db_restore(
             Admin,
