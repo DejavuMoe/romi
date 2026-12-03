@@ -148,6 +148,24 @@ fn the_engine_runs_with_the_configured_limits_and_no_autoloading() {
     }
 }
 
+/// The message DuckDB 2.0.1 gave every statement after an out-of-memory failure
+/// during a commit invalidated the database (deleting a node on a 100-node,
+/// 30-day history at 512 MB). The Hub exits on it; see `exit_if_invalidated`.
+#[test]
+fn an_invalidated_database_is_recognised_and_an_ordinary_error_is_not() {
+    let invalidated = anyhow!(
+        "FATAL Error: Failed: database has been invalidated because of a previous fatal error.          The database must be restarted prior to being used again.
+Original error: \"Failed to flush          table ping_record during commit: could not allocate block of size 256.0 KiB (488.0 MiB/488.2 MiB used)\""
+    );
+    assert!(is_invalidated(&invalidated));
+    assert!(is_invalidated(&invalidated.context("rebuilding the write guard")));
+    let ordinary =
+        anyhow!("Constraint Error: Duplicate key \"node_id: 1, ts: 2\" violates primary key constraint.");
+    assert!(!is_invalidated(&ordinary));
+    let memory = anyhow!("Out of Memory Error: could not allocate block of size 256.0 KiB");
+    assert!(!is_invalidated(&memory), "a query that runs out of memory leaves the database usable");
+}
+
 /// The default worker cap follows the host up to eight. The benchmark measured
 /// a materially faster large-history scan at eight workers while ingestion
 /// correctness during concurrent analytics stayed unchanged; a smaller host

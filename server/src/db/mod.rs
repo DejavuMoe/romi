@@ -472,6 +472,9 @@ impl Inner {
     /// Rebuilds the relationship cache from the database after a job or a commit
     /// failed. Anything else would let a rolled-back write leave a stale answer
     /// behind, and the next statement would be chosen from it.
+    ///
+    /// This is also where an invalidated engine shows itself: it runs after
+    /// every failed write. See [`exit_if_invalidated`].
     fn reload_guard(&self) {
         let Some(conn) =
             self.prototype.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(|c| c.try_clone())
@@ -480,10 +483,44 @@ impl Inner {
         };
         match conn.map_err(anyhow::Error::from).and_then(|conn| Guard::load(&conn)) {
             Ok(fresh) => *self.guard.lock().unwrap_or_else(|e| e.into_inner()) = fresh,
-            Err(e) => error!("rebuilding the write guard failed: {e:#}"),
+            Err(e) => {
+                exit_if_invalidated(&e);
+                error!("rebuilding the write guard failed: {e:#}")
+            }
         }
     }
 }
+
+/// Whether `e` is DuckDB refusing a database a fatal error has invalidated.
+///
+/// After a fatal error -- an out-of-memory failure while a commit flushes a
+/// table is one -- DuckDB 2.0 marks the database instance invalid and answers
+/// every later statement on every connection with "database has been
+/// invalidated because of a previous fatal error. The database must be
+/// restarted prior to being used again." DuckDB 1.5.5 aborted the process
+/// instead ("terminate called after throwing an instance of
+/// 'duckdb::FatalException'").
+fn is_invalidated(e: &anyhow::Error) -> bool {
+    format!("{e:#}").contains("database has been invalidated")
+}
+
+/// Exits the Hub when the engine has invalidated its database.
+///
+/// Nothing in this process can recover it: every read and write fails, health
+/// checks report 503, and the process would otherwise stay up in that state.
+/// Exiting with a failure status hands the restart to the service manager
+/// (`Restart=on-failure`), which is what 1.5.5's abort amounted to. Committed
+/// transactions are in the database file or its WAL and are replayed on the
+/// next start.
+fn exit_if_invalidated(e: &anyhow::Error) {
+    if is_invalidated(e) {
+        error!("DuckDB invalidated the database after a fatal error; exiting so the service manager restarts the Hub: {e:#}");
+        std::process::exit(EXIT_INVALIDATED);
+    }
+}
+
+/// Exit status for [`exit_if_invalidated`] (EX_SOFTWARE).
+const EXIT_INVALIDATED: i32 = 70;
 
 /// The storage engine. Cheap to clone: every clone shares one writer thread and
 /// one read pool.
