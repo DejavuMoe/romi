@@ -712,9 +712,19 @@ fn renew_online_nodes(app: &App) -> Result<()> {
     Ok(())
 }
 
-/// Expires sessions, trims history, rolls over expiry dates and sends the daily
-/// expiry digest, once an hour.
+/// Runs the database maintenance when the configured period has passed.
 fn automatic_maintenance(app: &App, now: i64) -> Result<()> {
+    automatic_maintenance_with(app, now, |app| app.db.maintenance(app.db.retention_days()).map(|_| ()))
+}
+
+/// The schedule of [`automatic_maintenance`], with the maintenance itself
+/// passed in.
+///
+/// The attempt is recorded before it runs. A maintenance that fails -- or that
+/// takes the process down, as a fatal engine error does -- then waits for the
+/// next period instead of being retried on the next hourly tick, and in
+/// particular on the tick that runs as soon as a restarted Hub starts.
+fn automatic_maintenance_with(app: &App, now: i64, run: impl FnOnce(&App) -> Result<()>) -> Result<()> {
     let days = app
         .db
         .get("maintenance_days")
@@ -728,8 +738,10 @@ fn automatic_maintenance(app: &App, now: i64) -> Result<()> {
         return app.db.set("maintenance_last", &now.to_string());
     };
     if now.saturating_sub(last) >= days * 86400 {
-        app.db.maintenance(app.db.retention_days())?;
         app.db.set("maintenance_last", &now.to_string())?;
+        if let Err(e) = run(app) {
+            warn!("automatic maintenance failed; the next attempt is in {days} days: {e:#}");
+        }
     }
     Ok(())
 }
@@ -796,6 +808,34 @@ mod tests {
         assert_eq!(app.db.get("maintenance_last").unwrap(), (1000 + 7 * 86400).to_string());
         automatic_maintenance(&app, 999).unwrap();
         assert_eq!(app.db.get("maintenance_last").unwrap(), (1000 + 7 * 86400).to_string());
+    }
+
+    /// A failed maintenance still counts as this period's attempt: the next
+    /// hourly tick, and the one a restarted Hub runs at once, do not repeat it.
+    #[test]
+    fn a_failed_automatic_maintenance_waits_for_the_next_period() {
+        let app = app("");
+        app.db.set("maintenance_days", "7").unwrap();
+        app.db.set("maintenance_last", "1000").unwrap();
+        let due = 1000 + 7 * 86400;
+        let mut runs = 0;
+        automatic_maintenance_with(&app, due, |_| {
+            runs += 1;
+            anyhow::bail!("out of memory")
+        })
+        .unwrap();
+        assert_eq!(runs, 1);
+        assert_eq!(app.db.get("maintenance_last").unwrap(), due.to_string(), "the attempt is recorded");
+        for later in [due + 1, due + 3_600, due + 7 * 86400 - 1] {
+            automatic_maintenance_with(&app, later, |_| -> Result<()> { panic!("retried at {later}") })
+                .unwrap();
+        }
+        automatic_maintenance_with(&app, due + 7 * 86400, |_| {
+            runs += 1;
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(runs, 2, "the next period runs it again");
     }
 
     /// A request as a reverse proxy would forward it, or as it arrives with none
