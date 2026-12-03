@@ -20,9 +20,11 @@ axum = { version = "0.8", features = ["ws", "macros"] }
 # Embedded analytical storage engine. `bundled` compiles the pinned DuckDB
 # amalgamation from source, so the release binary links no system libduckdb;
 # `parquet` is the backup format. The crate version is not the engine version:
-# `duckdb 1.10505.0` vendors DuckDB 1.5.5. `db::engine_version` asserts that at
-# runtime instead of trusting this comment.
-duckdb = { version = "=1.10505.0", default-features = false, features = ["bundled", "parquet"] }
+# `duckdb 1.20001.0` vendors DuckDB 2.0.1 (1.MAJOR_MINOR_PATCH). `db::engine_version`
+# asserts that at runtime instead of trusting this comment. Plain `bundled`
+# (the cc build, not `bundled-cmake`) links no jemalloc; the engine allocates
+# through the system malloc, as it did on 1.5.5.
+duckdb = { version = "=1.20001.0", default-features = false, features = ["bundled", "parquet"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
 argon2 = "0.5"
 rand = "0.9"

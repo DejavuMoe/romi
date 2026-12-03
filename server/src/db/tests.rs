@@ -89,7 +89,7 @@ fn probe(db: &Db, nodes: Vec<i64>) -> i64 {
 
 /// The engine version is a fact about the binary, not a comment. The crate
 /// numbering and the engine numbering are deliberately independent
-/// (`duckdb 1.10505.0` vendors engine `v1.5.5`), so a mismatch has to be a test
+/// (`duckdb 1.20001.0` vendors engine `v2.0.1`), so a mismatch has to be a test
 /// failure rather than a surprise at an operator's first query.
 #[test]
 fn the_engine_is_the_version_this_build_was_tested_against() {
@@ -1207,17 +1207,20 @@ fn stats_report_the_earliest_history_row_and_the_window_it_is_kept_for() {
 /// The fixture is a few dozen nodes carrying long remarks rather than hundreds of
 /// thousands of history rows: what is measured is the file size before and after,
 /// and this reaches the same size in a fraction of the time the engine needs to
-/// insert that many small rows one at a time.
+/// insert that many small rows one at a time. Each remark is distinct random
+/// text: DuckDB 2.0 compresses long repeated strings, and 48 copies of one
+/// 128 KiB run of `x` that 1.5.5 stored as 6 MiB took 3 MiB on 2.0 -- below
+/// the rewrite threshold, so the test would no longer exercise the copy.
 #[test]
 fn maintenance_reclaims_space_and_reports_only_what_it_measured() {
     let scratch = Scratch::new();
     let db = Db::open(&scratch.0).unwrap();
-    let filler = "x".repeat(128 * 1024);
     let mut doomed = Vec::new();
     for i in 0..48 {
+        let filler: String = (0..32 * 1024).map(|_| rand::random::<char>()).collect();
         doomed.push(
             db.create_node(
-                &Node { name: format!("n{i}"), remark: filler.clone(), ..Default::default() },
+                &Node { name: format!("n{i}"), remark: filler, ..Default::default() },
                 &format!("token-{i}"),
             )
             .unwrap(),
@@ -2334,6 +2337,9 @@ fn retired_settings_are_cleared_on_open_and_on_restore() {
 // file, `romi.db.wal.gz` a write-ahead log left by a process that stopped
 // without checkpointing, and `expected.json` what the 1.5.5 build read back from
 // it. A later engine must open both, return the same history, and keep writing.
+// They were written by `write_the_duckdb_1_5_5_fixture`, which lived here until
+// the engine moved to 2.0 (commit 1974cdd, `test(db): open a database written by
+// DuckDB 1.5.5`); a 1.5.5 file can no longer be produced from this tree.
 
 /// Fixed stamps, so the expected results do not depend on when the test runs.
 /// `FIXTURE_OLD` was rolled into the hour tables when the fixture was written;
@@ -2388,112 +2394,6 @@ fn fixture_view(db: &Db, a: i64) -> serde_json::Value {
     })
 }
 
-/// Writes the fixture. Run once, on the engine the fixture is named after:
-/// `ROMI_WRITE_FIXTURE=1 cargo test --manifest-path server/Cargo.toml --
-/// --ignored write_the_duckdb_1_5_5_fixture`.
-#[test]
-#[ignore = "writes tests/fixtures; run only on the engine the fixture is named after"]
-fn write_the_duckdb_1_5_5_fixture() {
-    if std::env::var_os("ROMI_WRITE_FIXTURE").is_none() {
-        return;
-    }
-    assert_eq!(ENGINE_VERSION, "v1.5.5", "the fixture is named after the engine that writes it");
-    let scratch = Scratch::new();
-    let db = Db::open(&scratch.0).unwrap();
-    let mk = |name: &str, token: &str| {
-        db.create_node(
-            &Node { name: name.into(), remark: format!("{name} remark"), price: 4.99, ..Default::default() },
-            token,
-        )
-        .unwrap()
-    };
-    let a = mk("fixture-a", "fixture-token-a");
-    let b = mk("fixture-b", "fixture-token-b");
-    db.set_expiry(a, "2027-01-31").unwrap();
-    let task = probe(&db, vec![a, b]);
-    db.accumulate(a, "boot-1", Some((1_000, 2_000))).unwrap();
-    db.accumulate(a, "boot-1", Some((5_000, 7_000))).unwrap();
-    db.set("site_name", "Fixture").unwrap();
-    db.set("public_page", "on").unwrap();
-    db.create_session(&sha256("fixture-session"), 4_102_444_800).unwrap();
-    // Unequal samples per hour, and swap fields present in some rows only.
-    for (offset, cpu, latency, zram) in [
-        (0, 10.0, 1, Some(1_024)),
-        (60, 20.0, 2, None),
-        (120, 30.0, 3, Some(0)),
-        (180, 40.0, -1, None),
-        (3_600, 100.0, 100, Some(4_096)),
-    ] {
-        let mut m = serde_json::json!({"cpu": cpu, "mem_used": 5_000_000_001i64, "tcp": 7, "procs": 90});
-        if let Some(z) = zram {
-            m["zram_used"] = z.into();
-            m["swapfile_used"] = 0.into();
-        }
-        db.insert_metric(a, FIXTURE_OLD + offset, &m).unwrap();
-        db.insert_ping(a, task, FIXTURE_OLD + offset, latency).unwrap();
-    }
-    for (offset, cpu, latency, zram) in [(0, 1.5, 10, None), (60, 2.5, -1, None), (120, 3.5, 12, Some(2_048))]
-    {
-        let mut m = serde_json::json!({"cpu": cpu, "mem_used": 6_000_000_000i64, "net_rx": 9});
-        if let Some(z) = zram {
-            m["zram_used"] = z.into();
-            m["swap_disk_used"] = 0.into();
-        }
-        db.insert_metric(a, FIXTURE_RECENT + offset, &m).unwrap();
-        db.insert_ping(a, task, FIXTURE_RECENT + offset, latency).unwrap();
-    }
-    // Rolls FIXTURE_OLD into the hour tables and keeps FIXTURE_RECENT as minutes.
-    let now = Utc::now().timestamp();
-    assert!(FIXTURE_RECENT < now && now - FIXTURE_OLD < 350 * 86_400, "regenerate with new stamps");
-    db.prune((now - FIXTURE_RECENT) / 86_400 + 7).unwrap();
-    assert_eq!(db.scalar("SELECT COUNT(*) FROM metric").unwrap(), 3);
-    assert_eq!(db.scalar("SELECT COUNT(*) FROM metric_hour").unwrap(), 2);
-    // One row per (hour, latency): the first hour holds four latencies, the second one.
-    assert_eq!(db.scalar("SELECT COUNT(*) FROM ping_hour").unwrap(), 5);
-    let mut expected = fixture_view(&db, a);
-    expected["node_a"] = a.into();
-    expected["node_b"] = b.into();
-    expected["task"] = task.into();
-    expected["engine"] = ENGINE_VERSION.into();
-    db.close().unwrap();
-    drop(db);
-
-    // The tail a process leaves when it stops without a checkpoint.
-    let head = std::fs::read(&scratch.0).unwrap();
-    {
-        let conn = open_connection(&scratch.0, &Options::default(), false).unwrap();
-        conn.execute_batch("PRAGMA disable_checkpoint_on_shutdown").unwrap();
-        conn.execute(
-            "INSERT INTO metric (node_id, ts, cpu, mem_used, swap_used, disk_used, net_rx, net_tx, tcp, udp, procs)
-             VALUES (?1, ?2, 55.0, 1, 0, 0, 0, 0, 0, 0, 0)",
-            params![b, FIXTURE_WAL],
-        )
-        .unwrap();
-        conn.execute(
-            "INSERT INTO ping_record (node_id, task_id, ts, latency) VALUES (?1, ?2, ?3, 33)",
-            params![b, task, FIXTURE_WAL],
-        )
-        .unwrap();
-    }
-    assert_eq!(
-        std::fs::read(&scratch.0).unwrap(),
-        head,
-        "the main file is unchanged; the rows are in the log"
-    );
-    assert!(std::fs::metadata(scratch.copy(".wal")).unwrap().len() > 0);
-
-    let dir = fixture_dir();
-    std::fs::create_dir_all(&dir).unwrap();
-    for (source, name) in [(scratch.0.clone(), "romi.db.gz"), (scratch.copy(".wal"), "romi.db.wal.gz")] {
-        let out = std::fs::File::create(dir.join(name)).unwrap();
-        let mut gz = flate2::write::GzEncoder::new(out, flate2::Compression::best());
-        std::io::copy(&mut std::fs::File::open(&source).unwrap(), &mut gz).unwrap();
-        gz.finish().unwrap();
-    }
-    std::fs::write(dir.join("expected.json"), serde_json::to_string_pretty(&expected).unwrap() + "\n")
-        .unwrap();
-}
-
 fn fixture_expected() -> serde_json::Value {
     serde_json::from_slice(&std::fs::read(fixture_dir().join("expected.json")).unwrap()).unwrap()
 }
@@ -2515,6 +2415,8 @@ fn a_database_written_by_duckdb_1_5_5_opens_reads_the_same_and_keeps_writing() {
 
     let db = Db::open(&scratch.0).map_err(|e| format!("{e:#}")).unwrap();
     assert_eq!(fixture_view(&db, a), view, "the history the previous engine wrote reads the same");
+    assert_eq!(db.metrics(a, 0, 60).unwrap()[0]["ts"], FIXTURE_OLD, "the oldest point is a rolled-up hour");
+    assert_eq!(db.scalar("SELECT MIN(ts) FROM metric_hour").unwrap(), FIXTURE_OLD);
     assert!(
         db.session_valid(&sha256("fixture-session")),
         "an upgrade keeps sessions; only a restore drops them"
