@@ -541,6 +541,93 @@
       },
       "views": [],
       "status": "implemented"
+    },
+    {
+      "id": "control-panel-v16",
+      "contentProfile": "operational-strict",
+      "prototype": {
+        "entry": "revision-v16/index.html",
+        "assetPath": "revision-v16/index.html",
+        "files": [
+          "revision-v16/index.html",
+          "revision-v16/i18n.js",
+          "revision-v16/locale-en.js",
+          "revision-v16/icons.js",
+          "revision-v16/land.js",
+          "revision-v16/geo.js",
+          "revision-v16/fixtures.js",
+          "revision-v16/format.js",
+          "revision-v16/sim.js",
+          "revision-v16/ui.jsx",
+          "revision-v16/charts.jsx",
+          "revision-v16/atlas.jsx",
+          "revision-v16/fleet.jsx",
+          "revision-v16/detail.jsx",
+          "revision-v16/palette.jsx",
+          "revision-v16/admin-nodes.jsx",
+          "revision-v16/admin-sections.jsx",
+          "revision-v16/admin.jsx",
+          "revision-v16/styles.css",
+          "revision-v16/pages.css",
+          "revision-v16/admin.css"
+        ],
+        "states": [
+          "ready",
+          "loading",
+          "empty",
+          "error",
+          "offline",
+          "permission",
+          "confirmation",
+          "progress",
+          "cancel",
+          "retry"
+        ],
+        "stableIds": [
+          "main",
+          "login",
+          "nodes",
+          "node-detail",
+          "probes",
+          "notify",
+          "data",
+          "security",
+          "settings"
+        ]
+      },
+      "production": {
+        "routeOrWindow": "/admin/data restore dialog; /admin/ batch registration dialog",
+        "files": [
+          "admin/src/components/sections/data.tsx",
+          "admin/src/components/sections/node-forms.tsx",
+          "admin/src/lib/api.ts",
+          "shared/locale-en.ts",
+          "server/src/api.rs",
+          "server/src/auth.rs"
+        ],
+        "interfaces": [
+          "POST /api/db/restore/authorize; POST /api/db/restore",
+          "POST/DELETE /api/register-window"
+        ],
+        "tests": [
+          "e2e/v15-sections.spec.mjs",
+          "e2e/navigation.spec.mjs",
+          "admin/src/lib/api.test.ts"
+        ]
+      },
+      "views": [
+        {
+          "id": "data",
+          "route": "/admin/data",
+          "interface": "POST /api/db/restore/authorize; POST /api/db/restore"
+        },
+        {
+          "id": "registration",
+          "route": "/admin/",
+          "interface": "POST/DELETE /api/register-window"
+        }
+      ],
+      "status": "needs-review"
     }
   ]
 }
