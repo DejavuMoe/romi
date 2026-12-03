@@ -12,10 +12,10 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 IMAGES = {
-    "x86_64-unknown-linux-gnu": "sha256:af0579d28b9a7ec5251aaafcb0c0a23dcde5c97065112aae0cc3abeda42d5394",
-    "aarch64-unknown-linux-gnu": "sha256:3ddf079542eb8513a989f55bc68de3f3dff469bf8916400d955ce3a80a9ff8f0",
-    "x86_64-unknown-linux-musl": "sha256:3ffeca71d0e4fc30f5537f76b7243e87ac99726b6d3d66591dfc5e497078b9fc",
-    "aarch64-unknown-linux-musl": "sha256:e9c3e7a353207faa103704e704a8f5e11986f9514883cd9507b4dcc8170856be",
+    "x86_64-unknown-linux-gnu": "sha256:dacc9e51f252243eb59d2fb4cb4ad8b0d3f607b6a82c398cf8a321e59ff778a7",
+    "aarch64-unknown-linux-gnu": "sha256:3ebe98baef5911f8461cf81ba05644374a3c5ef1f8a33db3977bd4175f5ff1fc",
+    "x86_64-unknown-linux-musl": "sha256:6d9066cf04ed2cc9d1a406016f4c9b2574bafda23f9e88bcad8e5d24fa6aec8e",
+    "aarch64-unknown-linux-musl": "sha256:400acfd2e044747555ff87ead291c3c480b7a02ba54bc7ac1a1bbce927b862cc",
 }
 
 
@@ -42,7 +42,7 @@ def build(target, inside):
         return
     os.environ["CARGO_TARGET_DIR"] = str(out / "cargo")
     os.environ["CARGO_BUILD_JOBS"] = "2"
-    os.environ["RUSTUP_TOOLCHAIN"] = "1.98.0"
+    os.environ["RUSTUP_TOOLCHAIN"] = "1.98.1"
     os.environ["ROMI_RELEASE_TARGET"] = target
     rustc = subprocess.check_output(["rustc", "-vV"], text=True)
     assert f"host: {target}\n" in rustc, rustc
