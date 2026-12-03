@@ -2496,3 +2496,61 @@ fn a_duckdb_1_5_5_write_ahead_log_is_replayed_and_its_rows_stay_keyed() {
     let db = Db::open(&scratch.0).unwrap();
     assert_eq!(db.metrics(b, FIXTURE_WAL - 60, 60).unwrap(), replayed, "the replay was checkpointed");
 }
+
+/// The storage format version in a DuckDB file's main header (bytes 12..20).
+/// DuckDB 1.5.5 -- romi v0.2.0 -- opens 64 through 68 and refuses anything else
+/// with "Trying to read a database file with version number N".
+fn storage_version(path: &str) -> u64 {
+    let head = std::fs::read(path).unwrap();
+    u64::from_le_bytes(head[12..20].try_into().unwrap())
+}
+
+/// When a database stops being readable by DuckDB 1.5.5. Opening and writing a
+/// 1.5.5 file keeps its format, checkpoints included; a file this engine
+/// creates -- a new database, a restore's staging file, a compaction's copy --
+/// is in the 2.0 format, which 1.5.5 cannot open. docs/storage.md states the
+/// consequence for rolling back.
+#[test]
+fn only_a_file_this_engine_creates_leaves_the_format_duckdb_1_5_5_reads() {
+    let readable_by_1_5_5 = 64..=68;
+    let upgraded = Scratch::new();
+    unpack_fixture("romi.db.gz", &upgraded.0);
+    assert_eq!(storage_version(&upgraded.0), 64);
+    let db = Db::open(&upgraded.0).unwrap();
+    let a = fixture_expected()["node_a"].as_i64().unwrap();
+    // Whole row groups of history, then more behind them: deleting the first
+    // batch leaves free blocks inside the file rather than at its end, where a
+    // checkpoint would simply truncate them.
+    for start in [1_000_000_000i64, 1_800_000_000] {
+        db.exec(&format!(
+            "INSERT INTO metric (node_id, ts, cpu, mem_used, swap_used, disk_used, net_rx, net_tx, tcp, udp, procs)
+             SELECT {a}, {start} + i * 60, i % 100, i, i, i, i, i, i % 7, i % 5, i % 300 FROM range(0, 600000) r(i)"
+        ))
+        .unwrap();
+        db.exec("CHECKPOINT").unwrap();
+    }
+    assert!(readable_by_1_5_5.contains(&storage_version(&upgraded.0)), "writes keep the 1.x format");
+
+    // Compaction copies into a new file.
+    db.exec("DELETE FROM metric WHERE ts < 1100000000").unwrap();
+    let archive = upgraded.copy(".copy");
+    db.backup_into(&archive).unwrap();
+    let report = db.maintenance(3_650).unwrap();
+    assert!(report.compacted, "{:?}", (report.reusable, report.size, report.freed));
+    let compacted = storage_version(&upgraded.0);
+    assert!(!readable_by_1_5_5.contains(&compacted), "a compacted file is 2.0-only: {compacted}");
+    db.close().unwrap();
+    drop(db);
+
+    // So does a restore, into an upgraded file, and so does a new database.
+    let other = Scratch::new();
+    unpack_fixture("romi.db.gz", &other.0);
+    let db = Db::open(&other.0).unwrap();
+    db.restore_from(&archive).unwrap();
+    db.close().unwrap();
+    assert!(!readable_by_1_5_5.contains(&storage_version(&other.0)), "a restored file is 2.0-only");
+    let fresh = Scratch::new();
+    Db::open(&fresh.0).unwrap().close().unwrap();
+    assert!(!readable_by_1_5_5.contains(&storage_version(&fresh.0)), "a new file is 2.0-only");
+    let _ = std::fs::remove_file(&archive);
+}
