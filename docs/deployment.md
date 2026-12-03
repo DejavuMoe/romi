@@ -28,7 +28,8 @@ Hub 安装成功并配置了内置 Agent 分发后：
 1. 管理员在面板创建节点或开启短期注册窗口；
 2. 节点从**受信任的 Hub HTTPS 域名**下载 `/install.sh`；
 3. 安装器从同一个 Hub 获取精确版本的 Agent；
-4. 本地校验大小、SHA-256 与 `romi-agent --version`；
+4. 本地校验大小、SHA-256，并在 `/opt/romi/agent/releases/` 下用临时副本执行 `romi-agent --version` 自检
+   （不在常挂载为 noexec 的 `/tmp` 执行）；失败时保留二进制或 shell 的错误输出，并指出 glibc 过旧、noexec/权限拒绝或解释器缺失等原因；
 5. 按目标系统安装 systemd 或 OpenRC 服务，Agent 连接同一个 Hub。
 
 这一步的真实性边界是 **Hub 的 HTTPS 证书和域名**。Hub 返回的 SHA-256 能证明传输和安装

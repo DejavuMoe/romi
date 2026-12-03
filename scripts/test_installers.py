@@ -469,6 +469,45 @@ class InstallerTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('--libc', result.stderr)
 
+    def test_agent_self_check_runs_from_the_install_tree_and_explains_failures(self):
+        # The self-check used to execute the download in $TMPDIR, so a noexec
+        # /tmp failed the install of a binary that would have run from /opt.
+        # It must run from the release directory the service will use.
+        releases = self.prefix / 'opt/romi/agent/releases'
+        located = (b'#!/bin/sh\ncase "$0" in\n  ' + str(releases).encode() + b'/*) echo "romi-agent 0.1.0" ;;\n'
+                   b'  *) echo "self-check ran from $0" >&2; exit 1 ;;\nesac\n')
+        workdir = self.base / 'tmp'
+        workdir.mkdir()
+        with LocalHub('0.1.0', located) as hub:
+            run_checked('sh', str(AGENT_INSTALL), '--root-prefix', str(self.prefix),
+                        '--server', hub.url, '--token-stdin', input='token\n',
+                        env=dict(os.environ, TMPDIR=str(workdir)))
+        self.assertEqual(sorted(p.name for p in releases.iterdir()), ['0.1.0'])
+
+        # A failed self-check keeps what the binary printed and names the cause,
+        # leaves no check copy behind, and writes no release or configuration.
+        cases = [
+            ('old glibc', b"echo \"romi-agent: /lib/libc.so.6: version \\`GLIBC_2.99' not found\" >&2; exit 1",
+             'GLIBC_2.99', '--libc musl'),
+            ('noexec', b'echo "sh: 1: romi-agent: Permission denied" >&2; exit 126',
+             'Permission denied', 'noexec'),
+            ('missing interpreter', b'echo "sh: 1: romi-agent: not found" >&2; exit 127',
+             'not found', 'program interpreter'),
+            ('other failure', b'echo "boom" >&2; exit 3', 'boom', 'exit status 3'),
+        ]
+        for label, body, printed, cause in cases:
+            with self.subTest(label):
+                prefix = self.base / f'self-check-{label.replace(" ", "-")}'
+                with LocalHub('0.1.0', b'#!/bin/sh\n' + body + b'\n') as hub:
+                    result = run('sh', str(AGENT_INSTALL), '--root-prefix', str(prefix),
+                                 '--server', hub.url, '--token-stdin', input='token\n')
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(printed, result.stderr)
+                self.assertIn(cause, result.stderr)
+                self.assertEqual(list((prefix / 'opt/romi/agent/releases').iterdir()), [])
+                self.assertFalse((prefix / 'opt/romi/agent/current').exists())
+                self.assertFalse((prefix / 'etc/romi/agent.env').exists())
+
     def test_hub_and_agent_coexist_on_one_host(self):
         # The Hub's own machine is monitored like any other, so both installers
         # run against the same root. They shared /opt/romi/current until each was

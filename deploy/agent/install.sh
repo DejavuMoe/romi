@@ -212,6 +212,31 @@ select_libc() {
     fi
 }
 
+# Explain a failed `romi-agent --version`: show what the binary or the shell
+# printed, then name the likely cause instead of a bare "cannot execute".
+self_check_failed() {
+    _status=$1
+    _err=$2
+    if [ -s "$_err" ]; then
+        printf 'romi-agent-install: the Agent self-check printed:
+' >&2
+        sed 's/^/    /' "$_err" >&2
+    fi
+    if grep -q 'GLIBC_[0-9]' "$_err"; then
+        die "the $REQUEST_TARGET Agent needs a newer glibc than this host provides; rerun with --libc musl"
+    fi
+    if grep -qi 'exec format error' "$_err"; then
+        die "this host cannot execute the $REQUEST_TARGET Agent (wrong binary format)"
+    fi
+    if [ "$_status" -eq 126 ] || grep -qi 'permission denied' "$_err"; then
+        die "permission denied executing the Agent under $OPT_RELEASES; the filesystem may be mounted noexec or a security policy blocks it"
+    fi
+    if [ "$_status" -eq 127 ]; then
+        die "the $REQUEST_TARGET Agent cannot start on this host (its program interpreter or a library is missing); rerun with --libc musl"
+    fi
+    die "the downloaded Agent failed its --version self-check (exit status $_status)"
+}
+
 write_unit() {
     _dst=$1
     if [ "$INIT_SYSTEM" = openrc ]; then
@@ -411,7 +436,8 @@ command -v curl >/dev/null 2>&1 || die "curl is required"
 command -v sha256sum >/dev/null 2>&1 || die "sha256sum is required"
 
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/romi-agent-install.XXXXXX") || die "cannot create a temporary directory"
-trap 'rm -rf "$WORK"' EXIT HUP INT TERM
+SELF_CHECK=
+trap 'rm -rf "$WORK"; [ -z "$SELF_CHECK" ] || rm -f "$SELF_CHECK"' EXIT HUP INT TERM
 
 validate_server "$SERVER"
 
@@ -476,7 +502,27 @@ actual_size=$(wc -c < "$WORK/romi-agent" | tr -d ' ')
 actual_sha=$(sha256sum "$WORK/romi-agent" | cut -d' ' -f1)
 [ "$actual_sha" = "$sha256" ] || die "downloaded Agent SHA-256 does not match Hub metadata"
 chmod 0755 "$WORK/romi-agent"
-reported=$("$WORK/romi-agent" --version 2>/dev/null) || die "downloaded Agent cannot execute"
+
+# The shared parent is named on its own line, for the reason the Hub installer
+# gives: this script also runs under `umask 077`, and an intermediate directory
+# created as a side effect of the component path would be owner-only, leaving
+# the service account unable to traverse /opt/romi to reach its own binary.
+install -d -m 0755 "$(dirname "$OPT_ROOT")"
+install -d -m 0755 "$OPT_ROOT" "$OPT_RELEASES"
+
+# Self-check the binary from the filesystem the service will run it from, not
+# from $WORK: /tmp is commonly mounted noexec, which failed the check for a
+# binary that would have run, while a noexec /opt would stop the service too.
+# This runs before a registration key is spent or anything else is written.
+SELF_CHECK="$OPT_RELEASES/.romi-agent.check.$$"
+install -m 0700 "$WORK/romi-agent" "$SELF_CHECK"
+check_status=0
+reported=$("$SELF_CHECK" --version 2>"$WORK/self-check.err") || check_status=$?
+rm -f "$SELF_CHECK"
+SELF_CHECK=
+if [ "$check_status" -ne 0 ]; then
+    self_check_failed "$check_status" "$WORK/self-check.err"
+fi
 [ "$reported" = "romi-agent $version" ] || die "downloaded Agent reports '$reported', expected 'romi-agent $version'"
 
 case "$TOKEN_MODE" in
@@ -530,12 +576,6 @@ if [ -z "$ROOT_PREFIX" ]; then
     fi
 fi
 
-# The shared parent is named on its own line, for the reason the Hub installer
-# gives: this script also runs under `umask 077`, and an intermediate directory
-# created as a side effect of the component path would be owner-only, leaving
-# the service account unable to traverse /opt/romi to reach its own binary.
-install -d -m 0755 "$(dirname "$OPT_ROOT")"
-install -d -m 0755 "$OPT_ROOT" "$OPT_RELEASES"
 if [ -e "$OPT_VERSION" ]; then
     [ -x "$OPT_VERSION/romi-agent" ] || die "$OPT_VERSION exists but has no runnable Agent"
     installed_sha=$(sha256sum "$OPT_VERSION/romi-agent" | cut -d' ' -f1)
