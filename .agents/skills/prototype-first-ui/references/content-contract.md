@@ -1,18 +1,27 @@
 # Non-negotiable content contract
 
-This contract applies to product UI and informs content review in other media.
+This contract applies to product UI and to every prototype of it.
 The task brief is design input, not automatically product content.
 
-## Standalone communication and system documentation
+## Design-system documentation and standalone prototypes
 
-For decks, reports, diagrams and design-system documentation, the requested subject
-may itself be architecture, audience, positioning, or design rationale. When the
-user asks to communicate that subject, it is legitimate artifact content. Distinguish
-that content from hidden agent instructions and incidental implementation notes.
-User-authorized drafting is allowed from supplied or evidenced facts; mark new
-copy as draft rather than claiming it was previously approved. Do not invent
-claims or alter legal wording. UI profiles and machine inventories below apply
-to product surfaces, not mandatory scaffolding for every visual artifact.
+Design-system documentation may legitimately describe rationale, usage and
+architecture: that is its subject. Keep it apart from hidden agent instructions
+and incidental implementation notes, and mark newly written guidance as draft
+rather than claiming it was previously approved. A standalone prototype with no
+production change still follows the firewall below for everything a user would
+read; the machine inventories apply to product surfaces only.
+
+## Scaffold slots
+
+`pfui.py init` leaves every user-facing string as a `{{slot}}`, except the
+product name given with `--name`, which goes into titles and brand areas and
+must therefore be the real product or brand name. Each slot is a content
+decision: fill it from current product terminology, evidenced behavior,
+explicitly supplied copy or an authoritative source, or remove the element.
+Never fill a slot from the brief. `pfui.py check` fails while slots remain.
+How the words read (specific verbs, one term per concept, case, errors) is
+covered in [design quality](design-quality.md#words-in-the-interface).
 
 ## Universal content firewall
 
@@ -209,11 +218,15 @@ python <skill-dir>/scripts/content_audit.py check \
   --inventory designs/my-app/content-inventory.json
 ```
 
-For provisional browserless review only:
+For provisional browserless review only (never final sign-off):
 
 ```sh
 python <skill-dir>/scripts/content_audit.py static-scan \
   --root designs/my-app --output static-content.json --include-code-strings
+python <skill-dir>/scripts/content_audit.py seed --capture static-content.json \
+  --profile operational-strict --output designs/my-app/content-inventory.json
+python <skill-dir>/scripts/content_audit.py check \
+  --inventory designs/my-app/content-inventory.json --allow-static
 ```
 
 ## Compact decision test

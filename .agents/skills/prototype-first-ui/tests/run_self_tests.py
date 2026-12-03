@@ -15,7 +15,7 @@ import subprocess
 import sys
 import tempfile
 import traceback
-from typing import Callable, Dict, List, Optional, Sequence
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
 import zipfile
 
 SKILL = Path(__file__).resolve().parent.parent
@@ -270,251 +270,37 @@ def test_content_audit() -> str:
     return "Rendered inventory grouping, leak flags, strict rejection, and provisional static fallback passed."
 
 
-def test_bootstrap() -> str:
-    with tempfile.TemporaryDirectory(prefix="pui-bootstrap-") as raw:
-        root = Path(raw)
-        fresh = root / "fresh"
-        fresh.mkdir()
-        run([PYTHON, str(SCRIPTS / "bootstrap.py"), "init", "--repo", str(fresh)])
-        assert_true(git(fresh, "symbolic-ref", "--short", "HEAD").stdout.strip() == "master", "New repository must default to master")
-        repo = root / "repo"
-        snapshot = root / "snapshot"
-        init_repo(repo)
-        write(repo / ".gitignore", "node_modules/\n")
-        write(repo / "README.md", "baseline\n")
-        write(repo / "build" / "source.txt", "tracked source despite generated-looking directory\n")
-        git(repo, "add", "-A")
-        git(repo, "commit", "-m", "old history")
-        old_head = git(repo, "rev-parse", "HEAD").stdout.strip()
-
-        write(repo / "README.md", "dirty working tree\n")
-        (repo / "staged.bin").write_bytes(bytes(range(256)))
-        git(repo, "add", "staged.bin")
-        write(repo / "new.txt", "untracked\n")
-        write(repo / "build" / "untracked-source.txt", "must survive exclusion\n")
-        write(repo / "node_modules" / "ignored.txt", "regenerable\n")
-        write(repo / ".env", "LOCAL_SECRET=preserved-only-in-local-recovery\n")
-        symlink_created = False
-        try:
-            os.symlink("README.md", repo / "readme-link")
-            symlink_created = True
-        except (OSError, NotImplementedError):
-            pass
-        git(repo, "remote", "add", "origin", "https://user:secret@example.com/repo.git?token=x#fragment")
-
-        run(
-            [
-                PYTHON,
-                str(SCRIPTS / "bootstrap.py"),
-                "snapshot",
-                "--repo",
-                str(repo),
-                "--output",
-                str(snapshot),
-            ]
-        )
-        run(
-            [
-                PYTHON,
-                str(SCRIPTS / "bootstrap.py"),
-                "verify-snapshot",
-                "--repo",
-                str(repo),
-                "--snapshot-dir",
-                str(snapshot),
-            ]
-        )
-        metadata_text = (snapshot / "metadata.json").read_text(encoding="utf-8")
-        assert_true("user:secret" not in metadata_text and "token=x" not in metadata_text, "Remote credentials were not redacted")
-        metadata = json.loads(metadata_text)
-        assert_true(metadata["remotesRedacted"][0]["fetch"] == "https://example.com/repo.git", "Unexpected redacted remote")
-        assert_true((snapshot / "history.bundle").is_file(), "History bundle missing")
-        assert_true((snapshot / "working-tree.patch").is_file(), "Working tree patch missing")
-        assert_true((snapshot / "index.patch").is_file(), "Index patch missing")
-        assert_true((snapshot / "VERIFIED.json").is_file(), "Verified marker missing")
-        if os.name != "nt":
-            assert_true(stat.S_IMODE(snapshot.stat().st_mode) == 0o700, "Snapshot directory should be owner-only")
-            for protected_file in ("working-tree.zip", "history.bundle", "metadata.json", "SHA256SUMS", "VERIFIED.json"):
-                assert_true(
-                    stat.S_IMODE((snapshot / protected_file).stat().st_mode) == 0o600,
-                    "%s should be owner-readable/writable only" % protected_file,
-                )
-        bundle_heads = run(["git", "bundle", "list-heads", str(snapshot / "history.bundle")]).stdout
-        assert_true(old_head in bundle_heads, "Old HEAD not recoverable from bundle")
-
-        with zipfile.ZipFile(snapshot / "working-tree.zip") as archive:
-            names = set(archive.namelist())
-            assert_true("README.md" in names, "Tracked file missing from archive")
-            assert_true("build/source.txt" in names, "Tracked file under generated-looking directory was lost")
-            assert_true("build/untracked-source.txt" in names, "Non-ignored untracked file under generated-looking directory was lost")
-            assert_true("new.txt" in names and ".env" in names, "Working tree files missing")
-            assert_true("node_modules/ignored.txt" not in names, "Ignored generated dependency should be omitted")
-            assert_true(not any(name == ".git" or name.startswith(".git/") for name in names), ".git leaked into working archive")
-            if symlink_created:
-                info = archive.getinfo("readme-link")
-                mode = info.external_attr >> 16
-                assert_true(stat.S_ISLNK(mode), "Symlink was followed instead of archived as a link")
-
-        tampered = root / "tampered"
-        shutil.copytree(snapshot, tampered)
-        with (tampered / "working-tree.zip").open("ab") as handle:
-            handle.write(b"tamper")
-        run_fail(
-            [
-                PYTHON,
-                str(SCRIPTS / "bootstrap.py"),
-                "verify-snapshot",
-                "--repo",
-                str(repo),
-                "--snapshot-dir",
-                str(tampered),
-            ]
-        )
-
-        stale_repo = root / "stale-repo"
-        stale_snapshot = root / "stale-snapshot"
-        init_repo(stale_repo)
-        write(stale_repo / "file.txt", "one\n")
-        git(stale_repo, "add", "-A")
-        git(stale_repo, "commit", "-m", "one")
-        run([PYTHON, str(SCRIPTS / "bootstrap.py"), "snapshot", "--repo", str(stale_repo), "--output", str(stale_snapshot)])
-        write(stale_repo / "file.txt", "two\n")
-        git(stale_repo, "add", "-A")
-        git(stale_repo, "commit", "-m", "two")
-        stale = run_fail(
-            [
-                PYTHON,
-                str(SCRIPTS / "bootstrap.py"),
-                "init",
-                "--repo",
-                str(stale_repo),
-                "--snapshot-dir",
-                str(stale_snapshot),
-                "--yes-reset-history",
-            ]
-        )
-        assert_true("HEAD changed" in stale.stderr, "A stale history bundle should block reset")
-        assert_true((stale_repo / ".git").is_dir(), "Stale-snapshot refusal was destructive")
-
-        result = run_fail(
-            [
-                PYTHON,
-                str(SCRIPTS / "bootstrap.py"),
-                "init",
-                "--repo",
-                str(repo),
-                "--snapshot-dir",
-                str(snapshot),
-                "--branch",
-                "master",
-                "--commit",
-            ]
-        )
-        assert_true("--yes-reset-history" in result.stderr, "Explicit reset flag was not enforced")
-        assert_true((repo / ".git").is_dir(), "Failed reset attempt removed .git")
-
-        run(
-            [
-                PYTHON,
-                str(SCRIPTS / "bootstrap.py"),
-                "scaffold",
-                "--repo",
-                str(repo),
-                "--project-name",
-                "Test App",
-                "--project-slug",
-                "test-app",
-                "--surface-type",
-                "operational",
-                "--content-profile",
-                "operational-strict",
-            ]
-        )
-        assert_true("Test App" in (repo / "AGENTS.md").read_text(encoding="utf-8"), "Scaffold replacement failed")
-
-        readonly_metadata = repo / ".git" / "readonly-test"
-        write(readonly_metadata, "Read-only Git metadata must not block an authorized reset.\n")
-        readonly_metadata.chmod(stat.S_IREAD)
-
-        run(
-            [
-                PYTHON,
-                str(SCRIPTS / "bootstrap.py"),
-                "init",
-                "--repo",
-                str(repo),
-                "--snapshot-dir",
-                str(snapshot),
-                "--branch",
-                "master",
-                "--yes-reset-history",
-                "--commit",
-            ]
-        )
-        assert_true(git(repo, "rev-list", "--count", "HEAD").stdout.strip() == "1", "New history must have one root commit")
-        assert_true(git(repo, "remote").stdout.strip() == "", "Remote was reattached")
-        assert_true(git(repo, "branch", "--show-current").stdout.strip() == "master", "Wrong branch")
-        assert_true(git(repo, "config", "--local", "--get", "user.name").stdout.strip() == "Prototype Test", "Local identity not preserved")
-        old_object = subprocess.run(
-            ["git", "-C", str(repo), "cat-file", "-e", old_head],
-            env=BASE_ENV,
-            text=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            check=False,
-            timeout=45,
-        )
-        assert_true(old_object.returncode != 0, "Old commit unexpectedly remains in new object database")
-
-        sub_repo = root / "submodule-repo"
-        sub_snapshot = root / "submodule-snapshot"
-        init_repo(sub_repo)
-        write(sub_repo / "file.txt", "x\n")
-        write(
-            sub_repo / ".gitmodules",
-            '[submodule "vendor/example"]\n\tpath = vendor/example\n\turl = https://example.invalid/vendor.git\n',
-        )
-        git(sub_repo, "add", "-A")
-        git(sub_repo, "commit", "-m", "submodule declaration")
-        run([PYTHON, str(SCRIPTS / "bootstrap.py"), "snapshot", "--repo", str(sub_repo), "--output", str(sub_snapshot)])
-        refused = run_fail(
-            [
-                PYTHON,
-                str(SCRIPTS / "bootstrap.py"),
-                "init",
-                "--repo",
-                str(sub_repo),
-                "--snapshot-dir",
-                str(sub_snapshot),
-                "--yes-reset-history",
-            ]
-        )
-        assert_true("submodules" in refused.stderr.lower(), "Submodule reset was not refused")
-        assert_true((sub_repo / ".git").is_dir(), "Submodule refusal was destructive")
-
-        work_repo = root / "worktree-repo"
-        linked = root / "linked-worktree"
-        work_snapshot = root / "worktree-snapshot"
-        init_repo(work_repo)
-        write(work_repo / "file.txt", "x\n")
-        git(work_repo, "add", "-A")
-        git(work_repo, "commit", "-m", "base")
-        git(work_repo, "worktree", "add", "-b", "linked", str(linked))
-        run([PYTHON, str(SCRIPTS / "bootstrap.py"), "snapshot", "--repo", str(work_repo), "--output", str(work_snapshot)])
-        refused = run_fail(
-            [
-                PYTHON,
-                str(SCRIPTS / "bootstrap.py"),
-                "init",
-                "--repo",
-                str(work_repo),
-                "--snapshot-dir",
-                str(work_snapshot),
-                "--yes-reset-history",
-            ]
-        )
-        assert_true("worktrees" in refused.stderr.lower(), "Multiple worktrees were not refused")
-    return "Snapshot privacy modes, redaction, archive completeness, tamper/stale detection, explicit authorization, local reset, submodule and worktree refusal passed."
+def test_scaffold() -> str:
+    with tempfile.TemporaryDirectory(prefix="pui-scaffold-") as raw:
+        repo = Path(raw) / "repo"
+        repo.mkdir()
+        write(repo / "README.md", "existing readme\n")
+        command = [
+            PYTHON,
+            str(SCRIPTS / "bootstrap.py"),
+            "scaffold",
+            "--repo",
+            str(repo),
+            "--project-name",
+            "Harbor Console",
+            "--project-slug",
+            "harbor-console",
+        ]
+        run(command)
+        agents = (repo / "AGENTS.md").read_text(encoding="utf-8")
+        constraints = (repo / "docs" / "product" / "constraints.md").read_text(encoding="utf-8")
+        assert_true("Harbor Console" in agents and "{{PROJECT_NAME}}" not in agents, "AGENTS.md template was not rendered")
+        assert_true("operational-strict" in constraints, "Default content profile missing from constraints")
+        assert_true((repo / "README.md").read_text(encoding="utf-8") == "existing readme\n", "Scaffold overwrote an existing file")
+        assert_true(not (repo / ".git").exists(), "Scaffold must not touch Git")
+        write(repo / "AGENTS.md", "edited by the project\n")
+        run(command)
+        assert_true((repo / "AGENTS.md").read_text(encoding="utf-8") == "edited by the project\n", "Second scaffold run overwrote project edits")
+        run([*command, "--force"])
+        assert_true("Harbor Console" in (repo / "AGENTS.md").read_text(encoding="utf-8"), "--force did not rewrite the template")
+        for removed in ("snapshot", "init", "verify-snapshot"):
+            run_fail([PYTHON, str(SCRIPTS / "bootstrap.py"), removed, "--repo", str(repo)])
+    return "Template rendering, keep-existing default, --force, no Git side effects and absence of history-reset commands passed."
 
 
 def make_workflow_repo(root: Path) -> tuple[Path, str]:
@@ -825,12 +611,561 @@ def test_javascript_syntax() -> str:
     return "DOM collector JavaScript syntax passed under Node.js; live browser DOM behavior remains a separate integration check."
 
 
+# --------------------------------------------------------------------------
+# Design tooling: tokens, lint, starter quality and the pfui front door.
+# --------------------------------------------------------------------------
+
+PFUI = SCRIPTS / "pfui.py"
+TOKENS = SCRIPTS / "design_tokens.py"
+LINT = SCRIPTS / "design_lint.py"
+SLOT_PATTERN = r"\{\{([^{}\s]+)\}\}"
+
+
+def lint_json(*args: str, expect: Optional[int] = None) -> Dict[str, object]:
+    command = [PYTHON, str(LINT), "--json", *args]
+    result = subprocess.run(command, env=BASE_ENV, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False, timeout=45)
+    if expect is not None and result.returncode != expect:
+        raise CommandError("lint returned %d, expected %d\n%s\n%s" % (result.returncode, expect, result.stdout[-3000:], result.stderr[-2000:]))
+    assert_true(all(ord(character) < 128 for character in result.stdout), "JSON output must be ASCII-safe")
+    return json.loads(result.stdout)
+
+
+def rule_ids(report: Dict[str, object]) -> set:
+    return {item["rule"] for item in report["findings"]}  # type: ignore[union-attr]
+
+
+def fill_slots(folder: Path) -> None:
+    import re
+
+    for path in folder.rglob("*.html"):
+        text = path.read_text(encoding="utf-8")
+        text = re.sub(SLOT_PATTERN, lambda match: match.group(1).replace(".", " ").replace("-", " ").capitalize(), text)
+        path.write_text(text, encoding="utf-8")
+
+
+def sample_tokens() -> Dict[str, object]:
+    return {
+        "$extensions": {"contrast": [
+            {"fg": "color.text.primary", "bg": "color.bg.surface", "min": 4.5},
+            {"fg": "color.text.muted", "bg": "color.bg.surface", "min": 4.5},
+        ]},
+        "color": {
+            "$type": "color",
+            "gray": {"50": {"$value": "#fafafa"}, "500": {"$value": "#8a8a8a"}, "600": {"$value": "#5f5f5f"}, "900": {"$value": "#111111"}},
+            "brand": {"$value": {"colorSpace": "oklch", "components": [0.55, 0.17, 255]}},
+            "bg": {"surface": {"$value": "{color.gray.50}", "$extensions": {"mode": {"dark": "{color.gray.900}"}}}},
+            "text": {
+                "primary": {"$value": "{color.gray.900}", "$extensions": {"mode": {"dark": "{color.gray.50}"}}},
+                "muted": {"$value": "{color.gray.500}"},
+            },
+            "button": {"$value": "{color.text.primary}"},
+        },
+        "space": {"$type": "dimension", "4": {"$value": "16px"}, "half": {"$value": {"value": 0.5, "unit": "rem"}}},
+        "font": {"size": {"$type": "dimension", "body": {"$value": "1rem"}}},
+        "duration": {"$type": "duration", "fast": {"$value": "120ms"}},
+        "shadow": {"md": {"$type": "shadow", "$value": {"color": "#00000022", "offsetX": "0px", "offsetY": "4px", "blur": "12px", "spread": "0px"}}},
+    }
+
+
+def test_design_tokens() -> str:
+    import xml.etree.ElementTree as ElementTree
+
+    with tempfile.TemporaryDirectory(prefix="pui-tokens-") as raw:
+        root = Path(raw)
+        source = root / "tokens.json"
+        data = sample_tokens()
+        write_json(source, data)
+        failed = run_fail([PYTHON, str(TOKENS), "check", str(source)])
+        assert_true("color.text.muted on color.bg.surface" in failed.stdout and "FAIL" in failed.stdout, "Failing contrast pair was not reported")
+        data["color"]["text"]["muted"] = {"$value": "{color.gray.600}", "$extensions": {"mode": {"dark": "{color.gray.500}"}}}  # type: ignore[index]
+        write_json(source, data)
+        report = json.loads(run([PYTHON, str(TOKENS), "check", str(source), "--json"]).stdout)
+        assert_true(report["passed"] and len(report["contrast"]) == 4, "Contrast must pass in default and dark modes")
+        assert_true(report["modes"] == ["default", "dark"], "Modes were not detected")
+
+        broken = sample_tokens()
+        broken["color"]["a"] = {"$value": "{color.b}"}  # type: ignore[index]
+        broken["color"]["b"] = {"$value": "{color.a}"}  # type: ignore[index]
+        broken["color"]["c"] = {"$value": "{color.missing}"}  # type: ignore[index]
+        broken["color"]["d"] = {"$value": "{space.4}"}  # type: ignore[index]
+        write_json(root / "broken.json", broken)
+        failed = run_fail([PYTHON, str(TOKENS), "check", str(root / "broken.json")])
+        for expected in ("alias cycle", "unknown reference {color.missing}", "color token aliases dimension"):
+            assert_true(expected in failed.stderr, "Missing token error: %s\n%s" % (expected, failed.stderr))
+
+        out = root / "out"
+        run([PYTHON, str(TOKENS), "build", str(source), "--out", str(out), "--format", "css,json,ios,android,flutter"])
+        css = (out / "tokens.css").read_text(encoding="utf-8")
+        assert_true(":root[data-theme=\"dark\"]" in css and "@media (prefers-color-scheme: dark)" in css, "Dark CSS blocks missing")
+        assert_true("--color-text-primary: var(--color-gray-900);" in css, "Aliases should stay var() references")
+        assert_true("--space-half: 0.5rem;" in css and "--shadow-md: 0 4px 12px 0 #00000022;" in css, "Dimension or shadow formatting changed")
+        colorset = json.loads((out / "ios" / "DesignTokens.xcassets" / "bg-surface.colorset" / "Contents.json").read_text(encoding="utf-8"))
+        assert_true(len(colorset["colors"]) == 2 and colorset["colors"][1]["appearances"][0]["value"] == "dark", "iOS dark appearance missing")
+        swift = (out / "ios" / "DesignTokens.swift").read_text(encoding="utf-8")
+        assert_true("public enum DesignTokens" in swift and 'SwiftUI.Color("text-primary")' in swift and "space4: CGFloat = 16" in swift, "Swift output incomplete")
+        night = ElementTree.parse(str(out / "android" / "values-night" / "colors.xml")).getroot()
+        night_names = {element.get("name") for element in night}
+        assert_true({"bg_surface", "text_primary", "button"} <= night_names and "gray_50" not in night_names, "values-night must hold only changed colors")
+        dimens = (out / "android" / "values" / "dimens.xml").read_text(encoding="utf-8")
+        assert_true('name="font_size_body">16sp<' in dimens and 'name="space_4">16dp<' in dimens, "Android dimension units wrong")
+        dart = (out / "flutter" / "design_tokens.dart").read_text(encoding="utf-8")
+        assert_true("class DesignColorsDark" in dart and "Color(0xFF111111)" in dart and "Duration(milliseconds: 120)" in dart, "Flutter output incomplete")
+        resolved = json.loads((out / "tokens.resolved.json").read_text(encoding="utf-8"))
+        assert_true(resolved["modes"]["dark"]["color.button"] == "#fafafa", "Alias chains must resolve per mode")
+
+        inline = root / "inline"
+        run([PYTHON, str(TOKENS), "build", str(source), "--out", str(inline), "--resolve"])
+        inline_css = (inline / "tokens.css").read_text(encoding="utf-8")
+        dark_block = inline_css.split(':root[data-theme="dark"]', 1)[1].split("}", 1)[0]
+        assert_true("--color-button: #fafafa;" in dark_block, "--resolve must override alias chains in mode blocks")
+
+        overlay_base = sample_tokens()
+        overlay_base["color"]["bg"]["surface"] = {"$value": "{color.gray.50}"}  # type: ignore[index]
+        overlay_base["color"]["text"]["primary"] = {"$value": "{color.gray.900}"}  # type: ignore[index]
+        overlay_base["color"]["text"]["muted"]["$value"] = "{color.gray.600}"  # type: ignore[index]
+        write_json(root / "base.json", overlay_base)
+        write_json(root / "dark.json", {"color": {"bg": {"surface": {"$value": "{color.gray.900}"}}, "text": {"primary": {"$value": "{color.gray.50}"}, "muted": {"$value": "{color.gray.500}"}}}})
+        overlay = json.loads(run([PYTHON, str(TOKENS), "check", str(root / "base.json"), "--overlay", "dark=%s" % (root / "dark.json"), "--json"]).stdout)
+        assert_true(overlay["modes"] == ["default", "dark"] and overlay["passed"], "Overlay modes were not merged")
+
+        ramp = json.loads(run([PYTHON, str(TOKENS), "ramp", "--name", "brand", "--hue", "160", "--chroma", "0.14"]).stdout)["brand"]
+        sys.path.insert(0, str(SCRIPTS))
+        from design_tokens import parse_css_color, relative_luminance
+
+        steps = [key for key in ramp if not key.startswith("$")]
+        luminance = [relative_luminance(parse_css_color(ramp[key]["$value"])) for key in steps]
+        assert_true(len(steps) == 11 and all(a > b for a, b in zip(luminance, luminance[1:])), "Ramp must darken monotonically")
+        run([PYTHON, str(TOKENS), "contrast", "#767676", "#ffffff", "--min", "4.5"])
+        run_fail([PYTHON, str(TOKENS), "contrast", "#767676", "#ffffff", "--min", "7"])
+    return "DTCG parsing, per-mode contrast, cycle/reference/type errors, overlays, CSS/JSON/iOS/Android/Flutter builds, --resolve and OKLCH ramps passed."
+
+
+BAD_HTML = """<!doctype html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<link rel="stylesheet" href="https://cdn.example.com/x.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="missing.css">
+</head>
+<body>
+<div onclick="go()">Open</div>
+<h1>{{hero.title}}</h1>
+<h3>Lorem ipsum dolor sit amet</h3>
+<button><svg viewBox="0 0 24 24"><path d="M1 1"/></svg></button>
+<input placeholder="Email">
+<a href="#x">Click here</a>
+<img src="logo.png">
+<button>\U0001F680 Launch</button>
+<p id="dup">John Doe</p><p id="dup">Acme Corp</p>
+<label for="nope">Name</label>
+<table><tr><td>1</td></tr></table>
+<div tabindex="3">x</div>
+</body>
+</html>
+"""
+BAD_CSS = """:root { --a: #111; --b: #222; --c: #333; --d: #444; --e: #555; --f: #666; --g: #777; --h: #888; }
+button:focus { outline: none; }
+.hero { color: #9a9a9a; background: #ffffff; font-size: 11px; transition: all 300ms; }
+.btn-x { height: 20px; z-index: 99999; padding: 7px 13px; }
+.card { color: red; }
+.menu { transition: opacity 200ms ease-in, height 900ms ease-out; }
+.card:hover { transform: scale(1.05); }
+.pop { animation: pop 200ms cubic-bezier(0.4, 0, 1, 1); }
+@keyframes spin { to { transform: rotate(1turn); } }
+@keyframes pop { from { transform: scale(0); } }
+"""
+GOOD_HTML = """<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Orders</title><link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="app.css"></head>
+<body>
+<main>
+<h1>Orders</h1>
+<label class="check"><input type="checkbox" role="switch">Auto-assign docks</label>
+<label for="q">Search orders</label><input id="q" type="search">
+<button class="btn" type="button" aria-label="Close"><svg aria-hidden="true"></svg></button>
+<table><thead><tr><th scope="col">Order</th></tr></thead><tbody><tr><td>A-104</td></tr></tbody></table>
+<a href="#help">Shipping policy</a>
+</main>
+</body>
+</html>
+"""
+GOOD_TOKENS_CSS = """:root { color-scheme: light; --c-text: #1b1e23; --c-bg: #ffffff; --c-muted: #6b6f75; --c-line: #d8dde4; --c-focus: #4289ef; --c-accent: #2870d4; --c-on-accent: #ffffff; --c-disabled: #b0b3b8; }
+:root[data-theme="dark"] { color-scheme: dark; --c-text: #f3f5f9; --c-bg: #111419; --c-muted: #a6aab2; }
+"""
+GOOD_CSS = """body { color: var(--c-text); background: var(--c-bg); font-size: 1rem; }
+.btn { min-height: 2.5rem; color: var(--c-on-accent); background: var(--c-accent); transition: background-color 120ms ease-out, transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
+.btn:active { transform: scale(0.97); }
+.check > input { appearance: none; }
+.hold { transition: clip-path 2s linear; }
+.sheet { transition: transform 500ms cubic-bezier(0.32, 0.72, 0, 1); }
+.spinner { animation: spin 0.7s linear infinite; }
+@media (hover: hover) and (pointer: fine) { .card:hover { transform: translateY(-2px); } }
+@keyframes rise { from { opacity: 0; transform: scale(0.96); } }
+.btn::after { content: ""; height: 2px; }
+.btn:disabled { color: var(--c-disabled); background: var(--c-bg); }
+:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition-duration: 0.01ms !important; } }
+"""
+
+
+def test_design_lint() -> str:
+    with tempfile.TemporaryDirectory(prefix="pui-lint-") as raw:
+        root = Path(raw)
+        bad = root / "bad"
+        write(bad / "index.html", BAD_HTML)
+        write(bad / "app.css", BAD_CSS)
+        report = lint_json(str(bad), expect=1)
+        expected = {
+            "html-lang", "viewport-zoom", "remote-asset", "missing-asset", "placeholder-text", "control-name",
+            "field-label", "img-alt", "duplicate-id", "aria-reference", "heading-skip", "positive-tabindex",
+            "static-click", "table-header", "ambiguous-link", "filler-copy", "emoji-icon", "doc-title",
+            "outline-removed", "low-contrast", "font-size-min", "raw-color", "reduced-motion", "touch-target",
+            "z-index-scale", "spacing-grid", "transition-all", "missing-main",
+            "ease-in", "scale-zero", "motion-duration", "layout-animation", "hover-motion",
+        }
+        missing = expected - rule_ids(report)
+        assert_true(not missing, "Lint missed rules: %s" % ", ".join(sorted(missing)))
+
+        good = root / "good"
+        write(good / "index.html", GOOD_HTML)
+        write(good / "tokens.css", GOOD_TOKENS_CSS)
+        write(good / "app.css", GOOD_CSS)
+        clean = lint_json(str(good), expect=0)
+        scale = root / "scale"
+        write(scale / "index.html", GOOD_HTML)
+        write(scale / "tokens.css", GOOD_TOKENS_CSS + ":root { --font-size-sm: 0.875rem; --radius-md: 8px; --duration-fast: 140ms; --easing-out: cubic-bezier(0.23, 1, 0.32, 1); }\n")
+        write(scale / "app.css", "body { color: var(--c-text); background: var(--c-bg); }" + chr(10) + ".chip { font-size: 13px; border-radius: 6px; transition: opacity 180ms cubic-bezier(0.2, 0, 0, 1); }\n")
+        off = [item for item in lint_json(str(scale), expect=0)["findings"] if item["rule"] == "raw-scale"]  # type: ignore[union-attr]
+        assert_true(len(off) == 1 and off[0]["severity"] == "warn" and "font size" in off[0]["message"] and "radius" in off[0]["message"] and "easing" in off[0]["message"], "Literals beside a token scale must be reported: %s" % off)
+        write(scale / "app.css", "body { color: var(--c-text); background: var(--c-bg); }" + chr(10) + ".chip { font-size: var(--font-size-sm); border-radius: calc(var(--radius-md) - 2px); transition: opacity var(--duration-fast) var(--easing-out); }\n@media (prefers-reduced-motion: reduce) { .chip { transition-duration: 0.01ms; } }\n")
+        assert_true("raw-scale" not in rule_ids(lint_json(str(scale), expect=0)), "Token values and derived radii must not be reported as off the scale")
+        native = root / "native"
+        controls = '<label for="r">Region</label><select id="r" class="pick"><option>Europe</option></select><label class="tick"><input type="checkbox">Weekly summary</label><label for="p">Upload</label><progress id="p" value="3" max="10"></progress>'
+        write(native / "index.html", GOOD_HTML.replace("</main>", controls + "</main>"))
+        write(native / "tokens.css", GOOD_TOKENS_CSS)
+        write(native / "app.css", "body { color: var(--c-text); background: var(--c-bg); }" + chr(10) + ".tick > input { accent-color: var(--c-accent); }" + chr(10))
+        plain = [item for item in lint_json(str(native), expect=0)["findings"] if item["rule"] == "default-control"]  # type: ignore[union-attr]
+        assert_true(len(plain) == 1 and "4 control(s)" in plain[0]["message"] and "<select>" in plain[0]["message"] and "type=checkbox" in plain[0]["message"] and "<progress>" in plain[0]["message"], "Controls with the browser's default look must be reported: %s" % plain)
+        write(native / "app.css", "body { color: var(--c-text); background: var(--c-bg); }" + chr(10) + ".pick { appearance: base-select; }" + chr(10) + ".tick > input { appearance: none; }" + chr(10) + "progress { appearance: none; }" + chr(10))
+        assert_true("default-control" not in rule_ids(lint_json(str(native), expect=0)), "Restyled native controls must not be reported")
+        noisy = [item for item in clean["findings"] if item["severity"] != "info"]  # type: ignore[union-attr]
+        assert_true(not noisy, "Clean sample produced findings: %s" % noisy)
+        motion_rules = {"ease-in", "scale-zero", "motion-duration", "layout-animation", "hover-motion"}
+        assert_true(not (motion_rules & rule_ids(clean)), "Sound motion was flagged: %s" % sorted(motion_rules & rule_ids(clean)))
+        ease_in = [item for item in report["findings"] if item["rule"] == "ease-in"]  # type: ignore[union-attr]
+        assert_true(len(ease_in) == 2, "ease-in keyword and ease-in shaped curve must both be reported: %s" % ease_in)
+
+        write_json(bad / "pfui.json", {"schemaVersion": 1, "platform": "ios", "lint": {"disable": ["emoji-icon"], "severity": {"filler-copy": "error"}}})
+        configured = lint_json(str(bad), expect=1)
+        assert_true("emoji-icon" not in rule_ids(configured), "pfui.json disable was ignored")
+        filler = [item for item in configured["findings"] if item["rule"] == "filler-copy"]  # type: ignore[union-attr]
+        assert_true(filler and all(item["severity"] == "error" for item in filler), "Severity override was ignored")
+        write(root / "ios" / "x.css", ".btn { min-height: 36px; }\n")
+        ios = lint_json(str(root / "ios"), "--platform", "ios")
+        assert_true("touch-target" in rule_ids(ios), "iOS target threshold must be 44px")
+        assert_true("touch-target" not in rule_ids(lint_json(str(root / "ios"), "--platform", "web")), "36px is valid on the web")
+
+        removed = run_fail([PYTHON, str(LINT), str(good), "--medium", "email"])
+        assert_true("invalid choice" in removed.stderr, "Removed media must be rejected")
+
+        script = root / "script"
+        write(script / "app.js", "const title = '{{screen.title}}';\n")
+        assert_true("placeholder-text" in rule_ids(lint_json(str(script), expect=1)), "Unresolved slots in scripts must be reported")
+        human = run_fail([PYTHON, str(LINT), str(bad)])
+        assert_true("error(s)" in human.stdout, "Human-readable summary missing")
+    return "Rule coverage on a defective page (including motion craft), clean sample, closed-scale literals, default-look controls, label/disabled/pseudo-element regressions, pfui.json overrides, platform targets, script slots and ASCII-safe JSON passed."
+
+
+def test_starter_quality() -> str:
+    sys.path.insert(0, str(SCRIPTS))
+    import design_tokens
+
+    system = SKILL / "assets" / "starter" / "system"
+    report = design_tokens.check_tokens(system / "tokens.json")
+    failures = [item for item in report["contrast"] if item["status"] != "pass"]  # type: ignore[union-attr]
+    assert_true(report["passed"] and not report["errors"] and not failures, "Starter tokens must pass: %s %s" % (report["errors"], failures))
+    assert_true(len(report["contrast"]) >= 100 and report["modes"] == ["default", "dark"], "Starter contrast coverage shrank")  # type: ignore[arg-type]
+    token_set = design_tokens.load_token_set(system / "tokens.json", [])
+    fresh = design_tokens.build_css(token_set, "tokens.json")
+    assert_true(fresh == (system / "tokens.css").read_text(encoding="utf-8"), "assets/starter/system/tokens.css is stale; rebuild it")
+    with tempfile.TemporaryDirectory(prefix="pui-starter-") as raw:
+        root = Path(raw)
+        run([PYTHON, str(PFUI), "init", "system", "--name", "Harbor"], cwd=root)
+        clean = json.loads(run([PYTHON, str(PFUI), "check", "designs/system", "--json"], cwd=root).stdout)
+        assert_true(clean["passed"] and clean["summary"]["warnings"] == 0, "Initialized system must pass check cleanly: %s" % clean["lint"]["findings"])
+        for kind, extra in (("app", ["--platform", "ios", "--product"]), ("site", ["--lang", "zh-CN"])):
+            run([PYTHON, str(PFUI), "init", kind, "--name", "Sample %s" % kind, *extra], cwd=root)
+            folder = root / "designs" / ("sample-%s" % kind)
+            pending = json.loads(run([PYTHON, str(PFUI), "check", str(folder), "--json"], cwd=root, expect=1).stdout)
+            other = [item for item in pending["lint"]["findings"] if item["rule"] != "placeholder-text" and item["severity"] != "info"]
+            assert_true(not other, "%s scaffold has non-slot findings: %s" % (kind, other))
+            fill_slots(folder)
+            done = json.loads(run([PYTHON, str(PFUI), "check", str(folder), "--json"], cwd=root).stdout)
+            assert_true(done["passed"] and done["summary"]["warnings"] == 0, "%s scaffold must pass once slots are filled: %s" % (kind, done["lint"]["findings"]))
+        for removed_kind in ("deck", "doc"):
+            run_fail([PYTHON, str(PFUI), "init", removed_kind, "--name", "Gone"], cwd=root)
+        app_html = (root / "designs" / "sample-app" / "index.html").read_text(encoding="utf-8")
+        assert_true('data-fixtures="demo worst"' in app_html, "App scaffold must declare demo and worst-case data sets")
+        for kind, sheet in (("app", "app.css"), ("site", "site.css")):
+            spec = (root / "designs" / ("sample-%s" % kind) / "system.html").read_text(encoding="utf-8")
+            assert_true('href="styles/tokens.css"' in spec and 'href="styles/base.css"' in spec and 'href="%s"' % sheet in spec and 'src="styles/params.js"' in spec, "%s spec page must load the prototype's own styles" % kind)
+            assert_true('id="language"' in spec and 'id="patterns"' in spec and 'id="motion"' in spec and "data-token=" in spec and "<!-- pfui:" not in spec, "%s spec page lost its language, patterns, motion or live token sections" % kind)
+            recorded = json.loads((root / "designs" / ("sample-%s" % kind) / "design-review.json").read_text(encoding="utf-8"))["assets"]
+            assert_true([item["path"] for item in recorded] == ["index.html", "system.html"] and all(item["status"] == "draft" for item in recorded), "%s review record must track the entry and the spec page" % kind)
+        gallery = (system / "components.html").read_text(encoding="utf-8")
+        assert_true("<!-- pfui:language -->" in gallery and "<!-- pfui:patterns -->" in gallery and "<!-- pfui:toc -->" in gallery and "{{language" not in gallery, "System gallery must keep the spec page markers and stay slot-free")
+        base_css = (system / "base.css").read_text(encoding="utf-8")
+        assert_true("scale(0.97)" in base_css and "--easing-out" in base_css and 'data-motion="reduce"' in base_css, "Starter lost press feedback, ease-out token or reduced-motion preview")
+        assert_true('data-platform="ios"' in (root / "designs" / "sample-app" / "index.html").read_text(encoding="utf-8"), "Platform attribute missing")
+        assert_true('lang="zh-CN"' in (root / "designs" / "sample-site" / "index.html").read_text(encoding="utf-8"), "Language was not applied")
+    return "Starter tokens (contrast in both modes, fresh CSS), clean system check, app/site scaffolds with spec pages (slot-only findings, clean when filled), motion defaults and data sets passed."
+
+
+def read_server_port(process: subprocess.Popen) -> int:
+    import queue
+    import re
+    import threading
+
+    lines: "queue.Queue[str]" = queue.Queue()
+
+    def pump() -> None:
+        assert process.stdout is not None
+        for line in process.stdout:
+            lines.put(line)
+
+    threading.Thread(target=pump, daemon=True).start()
+    deadline = dt.datetime.now() + dt.timedelta(seconds=20)
+    while dt.datetime.now() < deadline:
+        try:
+            line = lines.get(timeout=1)
+        except queue.Empty:
+            continue
+        match = re.search(r"Preview: http://127\.0\.0\.1:(\d+)/", line)
+        if match:
+            return int(match.group(1))
+    raise AssertionError("serve did not print its preview URL")
+
+
+def http_status(url: str) -> Tuple[int, bytes]:
+    import urllib.error
+    import urllib.request
+
+    try:
+        with urllib.request.urlopen(url, timeout=10) as response:
+            return response.status, response.read()
+    except urllib.error.HTTPError as exc:
+        return exc.code, b""
+
+
+def test_pfui_cli() -> str:
+    with tempfile.TemporaryDirectory(prefix="pui-cli-") as raw:
+        root = Path(raw)
+        doctor = json.loads(run([PYTHON, str(PFUI), "doctor", str(root), "--json"]).stdout)
+        assert_true(doctor["levels"]["files"] is True and "browsers" in doctor and "project" in doctor, "doctor JSON shape changed")
+        run([PYTHON, str(PFUI), "--version"])
+        run([PYTHON, str(PFUI), "init", "app", "--name", "Orders", "--product", "--change"], cwd=root)
+        project = root / "designs" / "orders"
+        contract = json.loads((project / "ui-contract.json").read_text(encoding="utf-8"))
+        files = contract["surfaces"][0]["prototype"]["files"]
+        assert_true({"index.html", "system.html", "app.js", "styles/tokens.css", "styles/base.css", "styles/params.js"} <= set(files), "Contract must list copied dependencies and the spec page: %s" % files)
+        sys.path.insert(0, str(SCRIPTS))
+        from validate_workflow import validate_contract
+
+        assert_true(not validate_contract(contract, project, "draft"), "Generated contract must be valid")
+        run([PYTHON, str(PFUI), "gate", "review", "--project-dir", str(project)])
+        refused = run_fail([PYTHON, str(PFUI), "init", "app", "--name", "Orders"], cwd=root)
+        assert_true("already contains files" in refused.stderr, "init must refuse a non-empty folder")
+        write(project / "app.css", "/* edited by the user */\n")
+        (project / "fixtures.js").unlink()
+        run([PYTHON, str(PFUI), "init", "app", "--name", "Orders", "--force"], cwd=root)
+        assert_true((project / "app.css").read_text(encoding="utf-8") == "/* edited by the user */\n", "--force must never overwrite")
+        assert_true((project / "fixtures.js").is_file(), "--force should restore missing files")
+        status = json.loads(run([PYTHON, str(PFUI), "status", "--json"], cwd=root).stdout)
+        entry = next(item for item in status["projects"] if item["path"] == "orders")
+        assert_true(entry["assets"][0]["status"] == "draft" and entry["kind"] == "app", "status did not report the draft")
+
+        run([PYTHON, str(PFUI), "init", "system"], cwd=root)
+        tokens_path = root / "designs" / "system" / "tokens.json"
+        data = json.loads(tokens_path.read_text(encoding="utf-8"))
+        data["radius"]["md"]["$value"] = "10px"
+        write_json(tokens_path, data)
+        stale = json.loads(run([PYTHON, str(PFUI), "check", "designs/system", "--json"], cwd=root).stdout)
+        warnings = [message for section in stale["sections"] for message in section["warnings"]]
+        assert_true(any("out of date" in message for message in warnings), "Stale tokens.css must be reported")
+        run([PYTHON, str(PFUI), "tokens", "build", str(tokens_path), "--out", str(tokens_path.parent)])
+        fresh = json.loads(run([PYTHON, str(PFUI), "check", "designs/system", "--json"], cwd=root).stdout)
+        assert_true(not [m for s in fresh["sections"] for m in s["warnings"]], "Rebuilt tokens should not be stale")
+        run([PYTHON, str(PFUI), "lint", "--list-rules"])
+
+        # tokens check/build default to designs/system/tokens.json and its folder.
+        run([PYTHON, str(PFUI), "tokens", "check"], cwd=root)
+        (root / "designs" / "system" / "tokens.css").unlink()
+        run([PYTHON, str(PFUI), "tokens", "build", "--format", "css"], cwd=root)
+        assert_true((root / "designs" / "system" / "tokens.css").is_file(), "tokens build must default --out to the token folder")
+        empty = root / "empty"
+        empty.mkdir()
+        assert_true(run([PYTHON, str(PFUI), "tokens", "check"], cwd=empty, expect=2).returncode == 2, "Missing default token file must be a usage error")
+
+        # Approval lives in design-review.json; the contract surface must agree.
+        fill_slots(project)
+        review_path = project / "design-review.json"
+        review = json.loads(review_path.read_text(encoding="utf-8"))
+        review["assets"][0].update({"status": "approved", "approvalEvidence": "User approved index.html as shown."})
+        write_json(review_path, review)
+        drafting = json.loads(run([PYTHON, str(PFUI), "check", str(project), "--json"], cwd=root).stdout)
+        contract_warnings = [message for section in drafting["sections"] if section["kind"] == "contract" for message in section["warnings"]]
+        assert_true(any("implementation-gate requires it" in message for message in contract_warnings), "Approved review with a prototype surface must warn")
+        final = json.loads(run([PYTHON, str(PFUI), "check", str(project), "--json", "--final"], cwd=root, expect=1).stdout)
+        assert_true(any("implementation-gate requires it" in message for section in final["sections"] for message in section["errors"]), "--final must make the mismatch an error")
+        review["assets"][0].update({"status": "needs-review", "approvalEvidence": None})
+        write_json(review_path, review)
+        contract = json.loads((project / "ui-contract.json").read_text(encoding="utf-8"))
+        contract["surfaces"][0]["status"] = "approved"
+        write_json(project / "ui-contract.json", contract)
+        premature = json.loads(run([PYTHON, str(PFUI), "check", str(project), "--json"], cwd=root, expect=1).stdout)
+        assert_true(any("approval must be recorded first" in message for section in premature["sections"] for message in section["errors"]), "Surface approval without review approval must fail")
+        contract["surfaces"][0]["status"] = "prototype"
+        write_json(project / "ui-contract.json", contract)
+
+        # A new product moves through four stops in order; work that runs ahead of one is an error.
+        run([PYTHON, str(PFUI), "init", "app", "--name", "Ledger"], cwd=root)
+        ledger = root / "designs" / "ledger"
+        fill_slots(ledger)
+
+        def stops_of(expect: int = 0) -> Dict[str, object]:
+            checked = json.loads(run([PYTHON, str(PFUI), "check", str(ledger), "--json"], cwd=root, expect=expect).stdout)
+            return [section for section in checked["sections"] if section["kind"] == "stops"][0]
+
+        def set_stops(**values: object) -> None:
+            config = json.loads((ledger / "pfui.json").read_text(encoding="utf-8"))
+            config["stops"].update(values)
+            write_json(ledger / "pfui.json", config)
+
+        def set_review(path: str, status: str) -> None:
+            record = json.loads((ledger / "design-review.json").read_text(encoding="utf-8"))
+            for asset in record["assets"]:
+                if asset["path"] == path:
+                    asset.update({"status": status, "approvalEvidence": "User approved it as previewed." if status == "approved" else None})
+            write_json(ledger / "design-review.json", record)
+
+        assert_true(json.loads((ledger / "pfui.json").read_text(encoding="utf-8"))["stops"] == {"brief": None, "direction": None}, "New scaffolds must start before the brief")
+        assert_true("stops" not in json.loads((project / "pfui.json").read_text(encoding="utf-8")), "--change must skip the stops of a new product")
+        first = stops_of()
+        assert_true(not first["errors"] and "at stop: brief" in first["notes"][0], "A fresh scaffold waits at the brief: %s" % first)
+        listed = [entry for entry in json.loads(run([PYTHON, str(PFUI), "status", str(root / "designs"), "--json"], cwd=root).stdout)["projects"] if entry["path"] == "ledger"][0]
+        assert_true(listed["stop"] == "brief" and listed["stopErrors"] == [], "status must report the current stop")
+        ledger_html = (ledger / "index.html").read_text(encoding="utf-8")
+        write(ledger / "index.html", ledger_html.replace("</body>", '<div data-variant-view="quiet"></div><div data-variant-view="dense"></div></body>'))
+        assert_true(any("before the brief" in message for message in stops_of(1)["errors"]), "Directions before a confirmed brief must fail")
+        set_stops(brief="User confirmed the brief as proposed.")
+        waiting = stops_of()
+        assert_true(not waiting["errors"] and "at stop: directions" in waiting["notes"][0], "Two variants after the brief wait for the choice: %s" % waiting)
+        set_review("system.html", "needs-review")
+        assert_true(any("stops.direction" in message for message in stops_of(1)["errors"]), "Language work before a recorded choice must fail")
+        set_stops(direction="User chose Quiet; Dense was too busy for daily use.")
+        assert_true(any("variant views remain" in message for message in stops_of(1)["errors"]), "Rejected directions must be removed after the choice")
+        write(ledger / "index.html", ledger_html.replace("</body>", '<section data-screen-id="ledger-settings"></section></body>'))
+        assert_true(any("language is not approved" in message for message in stops_of(1)["errors"]), "A second screen before the language is approved must fail")
+        set_review("system.html", "approved")
+        building = stops_of()
+        assert_true(not building["errors"] and "at stop: screens" in building["notes"][0], "With the language approved the remaining screens may be built: %s" % building)
+        set_review("system.html", "needs-review")
+        set_review("index.html", "approved")
+        assert_true(any("language is approved first" in message for message in stops_of(1)["errors"]), "Approving the prototype before its language must fail")
+
+        # compare pairs screenshots by name and measures the share of pixels that differ.
+        import struct
+        import zlib
+
+        def png(path: Path, width: int, height: int, colour: Tuple[int, int, int], patch_rows: int = 0) -> None:
+            rows = b""
+            for y in range(height):
+                pixel = bytes((0, 0, 0) if y < patch_rows else colour)
+                rows += b"\x00" + pixel * width
+
+            def chunk(kind: bytes, body: bytes) -> bytes:
+                return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body) & 0xFFFFFFFF)
+
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+
+        shots = root / "shots"
+        png(shots / "prototype" / "ready.png", 20, 10, (250, 250, 250))
+        png(shots / "production" / "ready.png", 20, 10, (248, 249, 250))
+        png(shots / "prototype" / "empty.png", 20, 10, (250, 250, 250))
+        png(shots / "production" / "empty.png", 20, 10, (250, 250, 250), patch_rows=2)
+        png(shots / "prototype" / "wide.png", 20, 10, (250, 250, 250))
+        png(shots / "production" / "wide.png", 30, 10, (250, 250, 250))
+        png(shots / "prototype" / "error.png", 20, 10, (250, 250, 250))
+        compared = json.loads(run([PYTHON, str(PFUI), "compare", str(shots / "prototype"), str(shots / "production"), "--out", str(shots / "compare.html"), "--json"], cwd=root).stdout)
+        by_pair = {entry["name"]: entry for entry in compared["pairs"]}
+        assert_true(by_pair["ready.png"]["measured"] and by_pair["ready.png"]["share"] == 0.0, "Differences within tolerance must not count")
+        assert_true(by_pair["empty.png"]["share"] == 20.0 and by_pair["empty.png"]["rows"] == [0, 1], "Differing rows must be measured: %s" % by_pair["empty.png"])
+        assert_true(by_pair["wide.png"]["measured"] is False and "widths differ" in by_pair["wide.png"]["reason"], "Different widths cannot be measured")
+        assert_true(compared["onlyPrototype"] == ["error.png"] and compared["onlyProduction"] == [], "Unpaired screenshots must be listed")
+        page = (shots / "compare.html").read_text(encoding="utf-8")
+        assert_true('src="prototype/ready.png"' in page and 'src="production/ready.png"' in page and "20.0% of pixels differ" in page, "Side-by-side page is missing pairs or measurements")
+
+        # A project-local, uncommitted install of the skill is not a design-scope violation.
+        repo = root / "scope-repo"
+        init_repo(repo)
+        write(repo / "README.md", "base\n")
+        git(repo, "add", "-A")
+        git(repo, "commit", "-m", "base")
+        installed = repo / ".agents" / "skills" / "prototype-first-ui"
+        shutil.copytree(SKILL, installed, ignore=shutil.ignore_patterns(".git", "__pycache__", "*.pyc", "tests", "evals"))
+        scope = [PYTHON, str(installed / "scripts" / "validate_workflow.py"), "design-scope", "--repo", str(repo)]
+        run(scope)
+        write(repo / "src" / "app.ts", "export const changed = true;\n")
+        assert_true(".agents" not in run_fail(scope).stderr and "src/app.ts" in run_fail(scope).stderr, "Only production paths may violate design scope")
+
+        write(
+            root / "designs" / "explore" / "index.html",
+            '<!doctype html><html lang="en" data-fixtures="demo worst one"><head><title>Explore</title></head><body><main>'
+            '<section data-variant-view="quiet"><div data-state-view="ready"></div></section>'
+            '<section data-variant-view="dense" hidden><div data-state-view="ready"></div></section>'
+            "</main></body></html>\n",
+        )
+        process = subprocess.Popen(
+            [PYTHON, "-u", str(PFUI), "serve", str(root / "designs"), "--port", "0"],
+            env=BASE_ENV, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        )
+        try:
+            port = read_server_port(process)
+            base = "http://127.0.0.1:%d" % port
+            code, body = http_status(base + "/__pfui/manifest.json")
+            manifest = json.loads(body.decode("utf-8"))
+            pages = {page["path"]: page for page in manifest["pages"]}
+            assert_true(code == 200 and pages["orders/index.html"]["states"] == ["ready", "loading", "empty", "error"], "Manifest states wrong")
+            assert_true(pages["orders/index.html"]["fixtures"] == ["demo", "worst"] and pages["orders/index.html"]["variants"] == [], "Manifest data sets wrong")
+            explore = pages["explore/index.html"]
+            assert_true(explore["variants"] == ["quiet", "dense"] and explore["states"] == ["ready"] and explore["fixtures"] == ["demo", "worst", "one"], "Manifest variants wrong: %s" % explore)
+            assert_true(all("slides" not in page and page["kind"] == "page" for page in manifest["pages"]), "Deck detection must be gone")
+            code, body = http_status(base + "/__pfui/review.html")
+            assert_true(code == 200 and b'id="variant"' in body and b'id="motion"' in body and b'id="data"' in body, "Review harness lacks variant, data or motion controls")
+            assert_true(http_status(base + "/orders/index.html?state=empty")[0] == 200, "Prototype not served")
+            assert_true(http_status(base + "/__pfui/unknown")[0] == 404, "Unknown internal route must 404")
+            assert_true(http_status(base + "/%2e%2e/%2e%2e/pfui.json")[0] == 404, "Traversal must not escape the root")
+        finally:
+            process.terminate()
+            try:
+                process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                process.kill()
+    return "doctor/status JSON, init contract and non-overwrite rules, the four stops in order, screenshot pairs, gate passthrough, stale token detection, token path defaults, review/contract consistency, project-local install scope, lint passthrough and localhost serve (manifest, harness, traversal) passed."
+
+
 TESTS: List[tuple[str, Callable[[], str]]] = [
     ("content-audit", test_content_audit),
-    ("bootstrap-safety", test_bootstrap),
+    ("project-scaffold", test_scaffold),
     ("workflow-gates", test_workflow_gate),
     ("package-validation", test_package_validation),
     ("javascript-syntax", test_javascript_syntax),
+    ("design-tokens", test_design_tokens),
+    ("design-lint", test_design_lint),
+    ("starter-quality", test_starter_quality),
+    ("pfui-cli", test_pfui_cli),
 ]
 
 

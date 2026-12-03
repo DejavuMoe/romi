@@ -163,10 +163,21 @@ def cmd_design_scope(args: argparse.Namespace) -> int:
     repo = Path(args.repo).resolve()
     require_git(repo)
     paths = sorted(changed_paths(repo))
+    # A project-local install of this skill (for example .agents/skills/<name>/)
+    # is tooling, not product code; adding or updating it is not a design-scope
+    # violation.
+    skill_root = Path(__file__).resolve().parent.parent
+    try:
+        skill_prefix = skill_root.relative_to(repo).as_posix().rstrip("/") + "/"
+    except ValueError:
+        skill_prefix = None
+    if skill_prefix in {"./", "/"}:
+        skill_prefix = None
     violations = [
         path
         for path in paths
         if not allowed_design_path(path, args.allow_constraints, args.allow_agents)
+        and not (skill_prefix and (path + "/").startswith(skill_prefix))
     ]
     if violations:
         print("Design phase contains changes outside the allowed scope:", file=sys.stderr)
@@ -195,6 +206,58 @@ def approved_asset(data: object, asset_path: str) -> Tuple[str, Dict[str, object
     if not isinstance(evidence, str) or not evidence.strip():
         raise ValueError("Approved asset %r requires approvalEvidence" % asset_path)
     return asset_path, asset
+
+
+REVIEW_STATUSES = {"draft", "needs-review", "changes-requested", "approved"}
+
+
+def validate_review(data: object, project: Path, *, check_files: bool = True) -> List[str]:
+    """Structural checks for a whole design-review.json (any status)."""
+    if not isinstance(data, dict) or data.get("schemaVersion") != 1:
+        return ["design-review.json must be an object with schemaVersion 1"]
+    assets = data.get("assets")
+    if not isinstance(assets, list):
+        return ["design-review.json must contain an assets list"]
+    errors: List[str] = []
+    seen: Set[str] = set()
+    for index, asset in enumerate(assets):
+        label = "assets[%d]" % index
+        if not isinstance(asset, dict):
+            errors.append("%s must be an object" % label)
+            continue
+        try:
+            path = safe_relative(asset.get("path"), "%s.path" % label)
+        except ValueError as exc:
+            errors.append(str(exc))
+            continue
+        assert path is not None
+        if path in seen:
+            errors.append("%s: path %r is listed more than once" % (label, path))
+        seen.add(path)
+        status = asset.get("status")
+        if status not in REVIEW_STATUSES:
+            errors.append("%s (%s): status must be one of %s" % (label, path, ", ".join(sorted(REVIEW_STATUSES))))
+        evidence = asset.get("approvalEvidence")
+        if status == "approved" and (not isinstance(evidence, str) or not evidence.strip()):
+            errors.append("%s (%s): approved assets need approvalEvidence" % (label, path))
+        if status != "approved" and evidence not in (None, ""):
+            errors.append("%s (%s): approvalEvidence must be cleared unless status is approved" % (label, path))
+        if check_files and not (project / path).is_file():
+            errors.append("%s: reviewed file does not exist: %s" % (label, path))
+    return errors
+
+
+def cmd_review(args: argparse.Namespace) -> int:
+    project = Path(args.project_dir).resolve()
+    data = load_json(project / "design-review.json")
+    errors = validate_review(data, project)
+    for error in errors:
+        print("ERROR: %s" % error, file=sys.stderr)
+    if errors:
+        return 1
+    assets = data.get("assets", []) if isinstance(data, dict) else []
+    print("Review record check passed (%d assets)." % len(assets))
+    return 0
 
 
 def cmd_approval(args: argparse.Namespace) -> int:
@@ -729,6 +792,10 @@ def build_parser() -> argparse.ArgumentParser:
     scope.add_argument("--allow-agents", action="store_true")
     scope.set_defaults(func=cmd_design_scope)
 
+    review = sub.add_parser("review", help="Validate a whole design-review.json")
+    review.add_argument("--project-dir", required=True)
+    review.set_defaults(func=cmd_review)
+
     approval = sub.add_parser("approval")
     approval.add_argument("--project-dir", required=True)
     approval.add_argument("--asset-path", required=True)
@@ -757,8 +824,8 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main() -> int:
-    args = build_parser().parse_args()
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    args = build_parser().parse_args(argv)
     return int(args.func(args))
 
 

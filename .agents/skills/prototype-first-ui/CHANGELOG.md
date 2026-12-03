@@ -1,18 +1,66 @@
 # Changelog
 
-## 3.0.0 — 2026-10-31
+## 4.0.0 — 2026-12-03
 
-- Independent, project-local design capability system with no Baoyu-Design runtime dependency.
-- Shared foundations and component guidance for UI, slides, documents, brand visuals, diagrams and data dashboards.
-- Task-specific references, medium-specific verification and capability-based tool fallbacks.
-- Project-owned design-review.json replaces the upstream approval format; explicit migration guidance for 2.x projects.
+Scope: the skill now covers one thing end to end, the design and prototype of a product interface and its optimization, reasoned from first principles rather than a house style.
+
+- `SKILL.md` opens with seven first principles and enters by situation: an idea with no interface, an interface to improve, a full redesign, a product to bring under a prototype, and a change or drift on an aligned product.
+- Surface modes (Operate, Persuade, Read, Experience) decide how type, density, colour, motion and novelty apply; "decide every axis" replaces aesthetic bans, and lists of AI tells are evidence for critique, not rules.
+- The gate has two lanes: design changes still need a reviewed prototype and explicit approval; defect repairs (a standard already owed, with one correct answer) may go straight to production, minimally, in their own commit, listed in the report.
+- New `shape` mode (a confirmed brief before any pixels) and `adopt` lifecycle (a baseline prototype that matches production, so later changes start in the prototype and `sync` catches drift).
+- New [recipes](references/recipes.md): press, menu, tooltip, dialog, sheet with drag, carousel, toast, accordion, tabs, hold to confirm, group entrance, list add and remove, view swap, directional steps, a dependency-free spring. Plain HTML, CSS and JavaScript, with a table for carrying each into a framework.
+- New [web platform](references/web-platform.md) reference: where a component comes from (project, native element, headless component, hand-built), a support policy, native elements to prefer, how view transitions, size animation and scroll snap meet the motion rules, forms, accessibility details and performance as experience.
+- New [landing pages and copy](references/landing-page.md) reference: intake, structure, message match, a fact sheet that decides what a page may claim, copy tells with a device budget, and the competitor-swap test.
+- [Data visualization](references/data-visualization.md) rebuilt around the monitoring question: problem rules written as numbers, the encoding ladder, intensity that grows toward the problem, delta semantics, stale, tiny and sample states, and a known-totals check.
+- Critique protocol: check the evidence is valid, judge before reading lint output, audit the direction promise by promise, P0-P3 severity, classify a defect before fixing it, and verify fixes without starting a new hunt.
+- Removed everything outside that scope: the `compose` and `visualize` modes, `pfui.py init deck` and `init doc`, the email lint medium and its five rules, the print, slide and email platform profiles, export detection in `doctor`, and the `bootstrap` history reset with its cleanup policy. `bootstrap.py` keeps only the non-destructive `scaffold`. Requests for decks, documents, print or email are declined as out of scope.
+- New [motion](references/motion.md) reference: a gate that decides whether anything animates (frequency, purpose, function), then tool, properties, easing, duration, springs, interruption, choreography, reduced motion, performance, a motion audit that removes and reduces as well as adds, and a feel check.
+- New [interaction](references/interaction.md) reference: feedback on press, capability-based input, overlay behavior, two-phase gestures (track 1:1, release with velocity), phone-browser fixes, and what each kind of prototype can prove.
+- New [stress test](references/stress-test.md) reference: plausible worst-case data through the same boundary as demo data, a catalog, failure signatures with fixes, and truncate, wrap or clamp decisions.
+- Exploration is now variant-based: named directions on a stated axis, each built to the same bar, reviewed one at a time at full size, handed over with a tradeoff table.
+- The loop gains a Refine step (states, interaction, motion, stress test) and a new `optimize` mode for motion audits, interaction reviews, touch passes and stress tests of existing interfaces.
+- Review harness: a Variant switch (`1`-`9`) for `[data-variant-view]`, a Data select (`d`) for sets declared in `<html data-fixtures>`, Motion full, slow 0.25x and reduced (`m`), and Replay (`r`). Matching URL parameters: `?variant=`, `?data=`, `?motion=`.
+- Starter system: press feedback on buttons, `easing.out`, `easing.in-out`, `easing.sheet` and `duration.sheet` tokens (`easing.enter` renamed, the ease-in `easing.exit` removed), a reduced-motion floor that keeps colour and opacity transitions, `data-motion="reduce"` for previews, and touch defaults (no tap highlight, `touch-action: manipulation`, 16px fields on coarse pointers). The app scaffold ships `demo` and `worst` data sets.
+- Design lint: `ease-in`, `scale-zero`, `motion-duration`, `layout-animation` and `hover-motion`, plus `raw-scale` for a literal font size, radius, duration or curve written beside a token scale.
+- A new product or a redesign now stops four times for the user: the brief, the choice among two or three directions that differ in structure and in look (with a recommendation; the rejected ones are deleted and recorded in `foundations.md`), the language (spec page plus one finished key screen, approved before any second screen), and the screens. Prototypes are edited in place with Git as their history.
+- No self-awarded verdicts: the critique no longer scores a design. It answers checks that have a yes-or-no answer with evidence and hands everything else to the reviewer as plain questions; the report gains "For you to judge".
+- The four stops are checked: `pfui.py init app|site` records `stops` in `pfui.json` (`--change` skips them for a change to an aligned product), `status` shows the current stop, and `check` fails when directions precede a confirmed brief, rejected directions remain after the choice, a second screen exists before the language is approved, or the prototype is approved before its language.
+- `pfui.py compare <prototype-shots> <production-shots>` pairs screenshots by file name, writes a side-by-side page and measures the share of pixels that differ.
+- Chinese and bilingual interfaces: language declaration, font stack order, emphasis, tracking, size and line length, mixed text, label length across languages, locale formats, switching and copy authority, in [design quality](references/design-quality.md#chinese-and-bilingual-interfaces).
+- No browser default look: native elements keep their behaviour and are drawn from the tokens. A new table in [web platform](references/web-platform.md#native-behaviour-never-the-default-look) covers selects (closed and open), checkboxes, radios, ranges, file, date and number inputs, scrollbars, selection, autofill, dialogs, tooltips, validation bubbles and `alert()`; a [select recipe](references/recipes.md#select) draws the open list where `base-select` is not available; the starter draws its own checkbox and radio, hands the select's open list to `base-select`, and styles selection, scrollbars, autofill and the file button; lint gains `default-control`. 48 rules.
+- `SKILL.md` is shorter: the two reading tables are one, and limits that `pfui.py check` already enforces are no longer repeated as prose.
+- A taste record (`designs/taste.md`, from `assets/taste.template.md`) keeps what the reviewer chose and rejected, in their words; it is read before directions are proposed and can be copied into a new project.
+- Review in plain words: every review hands over the preview link, a change note with a state table, and questions that need no design vocabulary; vague reactions are turned into concrete candidates and confirmed. Production verification shows prototype and production as pairs per state with a difference list and a lane for each difference.
+- The spec page: `pfui.py init app|site` writes `system.html` beside the screens, on the prototype's own styles. It opens with the language in words (the direction and the rules that hold on every screen), reads token values from the rendered page, plays durations and curves, and shows every component state and the patterns the product adds. It is built, reviewed and approved with the screens, and is the reference during implementation and sync. The gallery gains a Motion section; the starter gains `duration.spin` and `duration.pulse` so loops come from the scale too.
+- `doctor` detects motion and component libraries (Motion, GSAP, Base UI, Vaul, Sonner, Reanimated).
+- Critique rubric adds Motion and feel and "Decided, not defaulted" dimensions; the evaluation set replaces out-of-scope cases with motion, gesture, touch, variant, stress-test, lifecycle, platform and copy cases.
+
+## 3.1.0 — 2026-11-30
+
+- Review harness: a one-row toolbar with a searchable state picker (`/` or Ctrl+K) replaces the chip list; long state lists are grouped by the prefix before the first hyphen.
+- At width Fit the prototype fills the window with no frame; only fixed widths draw a device frame.
+- The harness follows state and page changes made inside the prototype, without reloading it and without changes to existing projects.
+- Sheet loads tiles as they scroll into view and opens a tile on click.
+
+## 3.0.0 — 2026-11-24
+
+- Self-contained, project-local design skill for any file-capable agent; no other skill, editor or runtime has to be installed.
+- One operating loop (orient, triage, direct, build, render and critique, deliver) with a fixed report separating verified from unverified work.
+- Design quality standard: direction-setting, hierarchy, type, color and contrast, states, motion, accessibility, internationalization, anti-patterns of the generic AI look, and a scored critique rubric; new `critique` mode.
+- Platform and medium profiles for web, iOS/iPadOS, Android, macOS, Windows, Linux, browser extensions, CLI/TUI, email, print, slides, TV, watch and spatial targets.
+- `pfui.py` front door: `doctor`, `status`, `init` (system, app, site, deck, doc), `serve` with a localhost review harness and per-state URLs, and a one-command `check`.
+- DTCG token pipeline with per-mode contrast checks, OKLCH ramp generation and builds to CSS, iOS asset catalogs and Swift, Android resources and Flutter.
+- 46-rule static design lint covering names, focus, contrast, target sizes, type/color/radius/shadow discipline, motion, placeholders, assets and email.
+- Accessible starter design system (203 tokens, 116 passing contrast checks across light and dark), components in cascade layers with platform and density adaptation, and scaffolds whose copy is left as explicit `{{slot}}` decisions.
+- Project-owned design-review.json is the only approval record, with a whole-file `review` gate and upgrade guidance for 2.x projects.
 - UI implementation gate checks all declared prototype files and current mappings, including binary assets.
-- Project-only installation guidance, revised behavior evaluations and dependency-drift regression tests.
+- Revised behavior evaluations, rubric dimensions for craft and platform fit, and isolated self-tests for the new tools.
+- Blind ablation of the skill's layers ([evals/ablation.md](evals/ablation.md)); its findings tightened triage routing to platform rules, the backend-only exit, token-source ownership, slot filling and approval carry-over.
 
 ## 2.1.0 — 2026-09-29
 
 - UI audit, prototype, approval, implementation, and verification workflows.
-- Baoyu-Design integration with versioned prototype approval.
+- Versioned prototype approval through an external design skill.
 - DOM content auditing and multimodal source tracking.
 - Repository cleanup with verified recovery snapshots.
 - English and Chinese usage guides.

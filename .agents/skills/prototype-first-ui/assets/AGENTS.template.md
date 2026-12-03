@@ -25,8 +25,8 @@ Replace every placeholder with the repository's real commands:
 
 ## Prototype-first gate
 
-This gate applies to production UI changes. Standalone design systems, slides,
-documents, diagrams and charts use their own artifact checks without fabricated
+This gate applies to production UI changes. Standalone design systems and
+prototypes with no production change use their own checks without fabricated
 product routes or UI approval commits.
 
 - Every user-visible layout, copy, navigation, interaction, workflow, component
@@ -40,8 +40,9 @@ product routes or UI approval commits.
   design project are visual and interaction truth. Explicitly approved copy is
   content truth.
 - Keep design-only and production implementation commits separate.
-- Record explicit approval in `design-review.json`; include all reviewed local
-  dependencies in `ui-contract.json` prototype mappings before implementation.
+- Record explicit approval in `design-review.json` and set the matching
+  `ui-contract.json` surface status to `approved`; include all reviewed local
+  dependencies in its prototype mappings before implementation.
 - Build success alone is not UI completion; run and compare the real product.
 
 ## Content firewall
@@ -62,12 +63,36 @@ product routes or UI approval commits.
 
 ## Visual and interaction defaults
 
-- Reuse the approved design system and current product terminology.
+- Reuse the approved design system and current product terminology. Components
+  use semantic tokens, never literal colors or one-off sizes.
 - Preserve keyboard, pointer, touch, context-menu, drag/drop, window, and native
-  conventions that apply to the product.
+  conventions that apply to the product and its platforms.
+- WCAG 2.2 AA in every supported theme: 4.5:1 text, 3:1 large text, control
+  boundaries and focus indicators; visible focus; targets at least 24px (44pt
+  iOS, 48dp Android); reduced motion honored.
+- Design every affected state (loading, empty, error, permission, offline, long
+  content), not only the happy path, and check it against worst-case data.
+- Controls respond on press. Nothing keyboard-triggered or used many times a day
+  animates; other motion names its purpose, uses the project's motion tokens,
+  eases out, stays interruptible and has a reduced-motion form.
+
+## Before asking for review
+
+- Render every affected state at the target sizes and themes.
+- Run `python <skill>/scripts/pfui.py check designs/<project>` and fix errors.
+- Score the critique rubric in the skill's `references/design-quality.md`; no
+  blockers may remain. Report what could not be verified.
 
 ## Exceptions
 
 The prototype gate is not required for backend-only work, internal refactors with
-no user-visible effect, tests/docs that do not change product experience, or a
-visual fix whose sole purpose is restoring an already approved design.
+no user-visible effect, or tests/docs that do not change product experience.
+
+Defect repairs may go straight to production: the interface failing a standard
+it was already meant to meet, with one correct answer (contrast, overflow, a
+missing focus ring or accessible name, target size, reduced motion, layout
+shift, or drift from the approved prototype). Keep the diff minimal, commit it
+separately, list it in the report and update the prototype when the two would
+otherwise disagree. Anything with more than one right answer, any change of
+wording, and anything a user would experience differently is a design change
+and goes through the prototype.

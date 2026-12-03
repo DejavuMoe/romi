@@ -2,116 +2,252 @@
 
 [中文](README.zh-CN.md)
 
-A project-local design capability system for general-purpose AI agents. Create
-shared foundations and components, then use them for UI, websites, presentations,
-documents, diagrams, brand visuals and data dashboards. The original invocation
-name is retained. Version 3 runs independently of Baoyu-Design.
+A skill for general-purpose AI agents that helps a product arrive at an
+interface that is good to use and has taste. It is not a style pack. It reasons
+from a handful of first principles (attention is scarce, frequency decides, an
+interface is a conversation, design for real content, the platform already
+solved it, taste is deciding, only what was verified is true) and proves the
+result on a rendered prototype before it reaches production.
 
-One skill entrypoint routes to focused references; only the current task's
-capabilities are loaded. No bundled editor, proprietary artifact runtime, global
-configuration, or mandatory external design skill. Existing project formats,
-components and tooling remain the source of truth.
+It stays with a product for its whole life:
 
-## Capabilities
+| You have | The skill does |
+|---|---|
+| An idea, no interface | Shapes a brief, explores genuinely different directions, prototypes the chosen one |
+| An interface to improve | Critiques the rendered result, repairs defects, prototypes the changes |
+| A full redesign | Audits what exists, explores, then replaces it slice by slice |
+| A product with no prototype | Adopts a baseline prototype that matches production, so every later change starts there |
+| A change, or drift | Changes the prototype first, implements from it, and reconciles the two when they disagree |
+
+It works for any product surface: web apps, sites and landing pages,
+dashboards, iOS, Android and desktop apps, browser extensions and CLI/TUI. It
+deliberately does not make slide decks, documents, print layouts or email.
+
+One `SKILL.md` routes each request to the few references it needs. Tools are
+optional, standard-library Python; any file-capable agent can follow the skill
+without them.
+
+## The lifecycle
+
+```text
+idea ─ shape ─┐
+              ├─ explore ─ prototype ─ refine ─ critique ─ approve ─ implement ─ verify
+product ─ audit ─ adopt ┘     │          │                                         │
+                           variants   states → interaction              change: prototype first
+                           on a real  → motion → stress test            sync: reconcile drift
+                           axis
+```
+
+## What an agent gets
+
+- **Seven first principles** that every rule derives from, so the agent can
+  reason about a case no rule covers.
+- **Four stops for a new product or a redesign**: a confirmed brief, two or
+  three real directions to choose from, a frozen design language (a live spec
+  page plus one finished screen), then the screens. `pfui.py check` reports work
+  that ran ahead of a stop.
+- **Review in plain words**: a preview link, a change note with a state table
+  and questions anyone can answer by looking. The agent reports what it can
+  measure and never scores how a design looks; that judgement is the
+  reviewer's.
+- **No browser default look**: native elements keep their behaviour and are
+  drawn from the tokens, down to the select's open list, checkboxes and
+  scrollbars.
+- **Surface modes**: Operate, Persuade, Read and Experience decide how type,
+  density, colour, motion and novelty apply. A daily tool and a landing page are
+  not judged by the same rules.
+- **A loop**: orient, triage, direct, build, refine, render and critique,
+  deliver, with a fixed report that separates what was verified from what was
+  not.
+- **Exploration with variants**: named directions that differ on a real axis,
+  each fully working, reviewed one at a time at full size behind a switch that
+  never animates the thing under review.
+- **Motion**: a gate that decides whether anything should animate at all
+  (frequency, purpose, function), then the ingredients: tool, properties,
+  curves, durations, springs, interruption, choreography, reduced motion,
+  performance, and a motion audit that subtracts as readily as it adds.
+- **Interaction**: feedback on press, keyboard paths, overlay behavior,
+  gestures that track the finger 1:1 and finish with its velocity, and the
+  phone-browser fixes that separate a web page from something that feels
+  installed.
+- **Component recipes** in plain HTML, CSS and JavaScript (menu, tooltip,
+  dialog, draggable sheet, carousel, toast, accordion, tabs, list changes, a
+  spring), with the scripted ones exercised in a real browser and a table for carrying them into any
+  framework.
+- **The web platform first**: native `dialog`, `popover`, `details` and scroll
+  snap before a library, a support policy for newer features, forms,
+  accessibility details and performance treated as part of the experience.
+- **Stress testing**: a catalog of plausible worst-case data, the failure
+  signatures to look for and the fix for each, switched in through the same
+  boundary as demo data.
+- **Dashboards**: problem rules written as numbers, an encoding ladder, colour
+  intensity that grows toward the problem, honest deltas and a known-totals
+  check.
+- **Landing pages and copy**: one offer, one audience, one action; a fact sheet
+  that decides what the page may claim; copy tells treated as evidence.
+- **A quality standard and critique**: hierarchy, type, colour and contrast,
+  states, accessibility, internationalization; "decide every axis" instead of
+  aesthetic bans; Chinese and bilingual interfaces; a review that looks
+  before it lints, answers checkable questions with evidence, ranks findings
+  P0 to P3 and hands the rest to the reviewer.
+- **Platform profiles**: web, iOS and iPadOS, Android, macOS, Windows, Linux,
+  browser extensions, CLI/TUI, TV, watch and spatial.
+- **A starter design system**: 207 DTCG tokens with light and dark modes, 58
+  declared contrast pairs (116 checks) that all pass, components in cascade
+  layers with press feedback, motion tokens, a reduced-motion floor and touch
+  defaults, and a live gallery; scaffolds for app and site prototypes.
+- **Tools** (`scripts/pfui.py`): environment doctor, status, scaffolding, a
+  localhost review harness, a one-command check, a 48-rule design lint, side-by-side comparison of
+  prototype and production screenshots, and a
+  token pipeline from one source to CSS, iOS, Android and Flutter.
+- **Governance**: content firewall (the brief never becomes UI copy), a gate
+  with two lanes (design changes need an approved prototype; defect repairs may
+  go straight to production), untrusted-media policy and sanitized fixtures.
+
+## Quick start
+
+From the target project, after installing the skill (see below):
+
+```sh
+S=.agents/skills/prototype-first-ui/scripts
+python $S/pfui.py doctor                                   # what can this machine verify?
+python $S/pfui.py init system --name "Harbor"              # tokens, components, gallery
+python $S/pfui.py init app --name "Orders" --platform ios  # prototype shell: states, data sets, motion tokens, spec page
+python $S/pfui.py serve designs                            # http://127.0.0.1:8765/__pfui/review.html
+python $S/pfui.py check                                    # records, tokens, contrast, lint
+```
+
+The review harness shows any page at every state, variant, data set, theme,
+platform and width, plays motion at quarter speed or reduced, and replays
+entrances:
+
+```text
+index.html?state=empty&theme=dark&platform=ios
+index.html?variant=dense&data=worst&motion=slow
+```
+
+Then ask your agent, for example:
+
+```text
+$prototype-first-ui explore
+Show me three genuinely different takes on the invitations screen, using our
+tokens and the same data, and tell me what each one costs.
+```
+
+## Modes
 
 | Mode | Deliverable |
 |---|---|
-| `system` | Brand foundations, semantic tokens, real component previews, composition and usage rules |
-| `prototype` / `explore` | Pages, apps, wireframes and working interaction flows |
-| `compose` | Slides, designed documents, posters, social assets, diagrams and brand imagery |
-| `visualize` | Charts and dashboards with traceable data and metric checks |
-| `verify` / `sync` | Rendered review, export checks and controlled updates |
+| `shape` | A confirmed brief for an idea with no interface: user, job, frequency, screens, promises |
+| `explore` | Named variants on a real axis behind a switch, with a tradeoff table |
+| `prototype` | Screens, flows and components with every state, variant and data set reachable by URL |
+| `critique` | Evidence-backed checks, ranked findings and questions for the reviewer |
+| `optimize` | Findings from a motion audit, interaction review, touch, platform or copy pass, or stress test |
+| `adopt` | A baseline prototype that matches production, mapped to its routes and files |
+| `system` | Tokens, themes, components, gallery and consumption recipe |
+| `audit`, `approve`, `implement`, `verify`, `sync` | The product UI lifecycle |
 
-Product UI retains the audit/approval/implementation gate. Standalone artifacts
-use medium-specific checks without invented production mappings or UI commits.
+A design change keeps the gate: prototype, review, explicit approval,
+design-only commit, implementation gate, one implemented slice, verification.
+A defect repair (contrast, overflow, a missing focus ring, drift from the
+approved prototype) may be made directly, minimally and in its own commit. A
+standalone prototype is verified the same way without fake routes or approval
+commits.
+
+## Commands
+
+| Command | Purpose |
+|---|---|
+| `pfui.py doctor` | Git, browsers, automation, detected stack (frameworks, component and motion libraries), token sources |
+| `pfui.py status` | Deliverables, review states and next steps |
+| `pfui.py init system\|app\|site` | Starter system or prototype shell; copy left as `{{slot}}` decisions |
+| `pfui.py serve` | Localhost preview plus a review harness: states, variants, data sets, themes, platforms, widths, slow and reduced motion, Sheet view |
+| `pfui.py check [--final]` | Review records, UI contracts, sources, content inventory, token contrast, lint |
+| `pfui.py tokens check\|build\|ramp\|contrast` | DTCG tokens to CSS, iOS asset catalog and Swift, Android resources, Flutter |
+| `pfui.py lint` | Names, focus, contrast, targets, type and color discipline, motion craft (ease-in, scale(0), long durations, layout transitions, ungated hover), placeholders, assets |
+| `pfui.py content`, `pfui.py gate` | Rendered-copy inventory and product UI gates |
+
+Full reference: [tooling](references/tooling.md).
 
 ## Requirements
 
-- A file-capable AI agent; shell access for executable checks.
-- Python 3.9+ for bundled standard-library validators; Git for UI commit gates.
-- A browser, native runtime or format renderer for visual verification.
-- Optional: image generation, native exporters and project-specific libraries.
-  Node.js is only needed for the DOM collector's syntax check or a chosen runtime.
+- A file-capable AI agent; a shell to run checks.
+- Optional: Python 3.9+ (standard library only) for the tools; Git for product
+  UI commit gates; a browser, simulator or emulator for rendered review; a real
+  phone for gesture and touch feel. `pfui.py doctor` reports what is present.
 
 ## Installation
 
-Run from the target project directory; select **project scope** and your agent:
+Install per project, never globally. From the target project, choose project
+scope and your agent:
 
 ```sh
 npx skills add DejavuMoe/prototype-first-ui --skill prototype-first-ui --copy
 ```
 
-Alternatively, extract the skill from
+Or extract the ZIP from
 [GitHub Releases](https://github.com/DejavuMoe/prototype-first-ui/releases)
-into `<project>/.agents/skills/prototype-first-ui/` (or the host's project-local
-equivalent). Do not use a global install or a home-directory skills path.
-The optional installer needs Node.js; manual extraction does not.
+into `<project>/.agents/skills/prototype-first-ui/` or your host's
+project-scoped skills folder (for example `.claude/skills/`). Hosts without
+skill discovery can be pointed at the installed `SKILL.md` from `AGENTS.md`,
+`CLAUDE.md`, `GEMINI.md` or their rules file. The installer needs Node.js;
+manual extraction does not.
 
-This repository is the distributable source, not a product workspace; no nested
-copy or global installation is needed to develop it. Hosts without skill
-discovery can read the installed `SKILL.md` directly.
+This repository is the distributable source, not a product workspace.
 
-## Usage
-
-```text
-$prototype-first-ui system
-Extract this project's typography, semantic colors and reusable components into
-a design system. Use real components in the preview and document how a new page,
-slide deck and chart should consume it.
-
-$prototype-first-ui compose
-Create an editable six-slide product introduction using our project design system
-and approved copy. Inspect the rendered slides and report export limitations.
-```
+## Examples
 
 ```text
 $prototype-first-ui prototype
+Prototype bulk rename for this file manager: preview, conflicts, progress,
+cancellation and errors. Present it for review with state URLs.
 
-Design a bulk rename flow for this file manager. Include a preview of the changes,
-filename conflicts, and cancellation. Present the prototype for review.
+$prototype-first-ui optimize
+Audit every animation in the app. Tell me what to remove, what to reduce and
+the few places motion would actually help, before changing anything.
+
+$prototype-first-ui optimize
+Stress-test the member list with realistic worst-case data and show me what
+breaks at 320px.
 ```
 
-After review:
+After review: `$prototype-first-ui implement` with the approved file and its
+design commit. More: [English](references/prompts.en.md) ·
+[中文](references/prompts.zh-CN.md).
 
-```text
-$prototype-first-ui implement
-
-Implement the approved designs/file-manager/index.html from design commit <SHA>.
-Limit the change to the bulk rename flow.
-```
-
-Agents without named skill invocation can read the installed `SKILL.md` directly.
-More examples: [English](references/prompts.en.md) · [中文](references/prompts.zh-CN.md).
-
-## Workflow
-
-For product UI: audit → prototype → review → approve → implement → verify.
-
-| Mode | Purpose |
-|---|---|
-| `audit` | Record current product capabilities, interfaces, and states |
-| `explore` | Compare alternative design directions |
-| `prototype` | Create or revise an interactive prototype |
-| `approve` | Record approval of a specific prototype version |
-| `implement` | Implement an approved feature |
-| `sync` | Reconcile prototype and production differences |
-| `verify` | Check content, visuals, interactions, and accessibility |
-| `bootstrap` | Optional repository cleanup and local history reset with a recovery snapshot |
-
-[Skill instructions](SKILL.md) · [Workflow reference](references/workflow.md) ·
+[Skill instructions](SKILL.md) · [Prototyping](references/ui-design.md) ·
+[Motion](references/motion.md) · [Interaction](references/interaction.md) ·
+[Recipes](references/recipes.md) · [Web platform](references/web-platform.md) ·
+[Stress test](references/stress-test.md) ·
+[Dashboards](references/data-visualization.md) ·
+[Landing pages and copy](references/landing-page.md) ·
+[Design quality](references/design-quality.md) ·
+[Platforms](references/platforms.md) · [Workflow](references/workflow.md) ·
 [Release guide](RELEASING.md) · [Changelog](CHANGELOG.md)
 
-## Upgrade from 2.x
+## Upgrade from 3.x
 
-Approval now uses project-owned `design-review.json`, not `_d_meta.json`.
-The gate also checks every declared prototype dependency, including binary assets.
-Follow [the migration guide](references/design-review.md); an old status flag is
-not automatically converted into approval. Existing UI/content/source contracts
-remain usable. No upstream skill needs to be installed.
+Version 4 narrows the skill to interface design and prototyping, and widens it
+across the lifecycle.
 
-The upstream review and capability choices are recorded in
-[design lineage](references/design-lineage.md). This implementation does not vendor
-upstream prompts, editors, fonts or runtime formats.
+- The approval gate now has two lanes. If your project wants every visible
+  change prototyped, say so in `AGENTS.md`; the stricter rule wins.
+
+- Removed: the `compose` and `visualize` modes, `pfui.py init deck` and
+  `init doc`, the email lint medium, print, slide and email platform profiles,
+  export detection in `doctor`, and the `bootstrap` history reset
+  (`bootstrap.py` keeps only the non-destructive `scaffold`). Existing deck and
+  document folders are left alone but no longer scaffolded or linted as such.
+- Renamed starter tokens: `easing.enter` is now `easing.out`, `easing.exit` is
+  gone (exits ease out too), and `easing.in-out`, `easing.sheet` and
+  `duration.sheet` are new. Prototypes keep their copied snapshot of the old
+  styles until you refresh them.
+- New lint findings may appear on existing prototypes: `ease-in` and
+  `scale-zero` as warnings, `motion-duration`, `layout-animation` and
+  `hover-motion` as notes.
+- Approval records, UI contracts, content inventories and source registers are
+  unchanged. Coming from 2.x, follow
+  [the upgrade guide](references/design-review.md#upgrading-a-2x-project) first.
 
 ## License
 
