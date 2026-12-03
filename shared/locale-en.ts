@@ -11,6 +11,7 @@ export const hub: Record<string, string> = {
   "文件必须在 1 字节到 {max} MiB 之间": "The file must be between 1 byte and {max} MiB",
   "分片位置越过了文件末尾": "The chunk starts past the end of the file",
   "这次上传已经不在了，请从头开始": "This upload no longer exists; start again from the beginning",
+  "恢复需要先验证当前密码，请重新开始": "Restoring requires your current password first; start again",
   "分片接不上：已经收到 {received} 字节，这一片却从 {offset} 开始": "The chunk does not continue the upload: {received} bytes received, but it starts at {offset}",
   "这一片超出了声明的文件大小": "The chunk goes past the declared file size",
   "上传收齐了却取不到文件：{error}": "The upload finished but its file could not be read: {error}",
