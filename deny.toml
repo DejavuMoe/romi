@@ -1,0 +1,75 @@
+# cargo-deny policy for server/ (romi-hub) and agent/ (romi-agent).
+# Run per manifest: cargo deny --manifest-path server/Cargo.toml check
+# The deny workflow runs it on pull requests, pushes to master and daily, so a
+# new advisory surfaces without waiting for a dependency change.
+
+[graph]
+# The release targets (docs/release.md). Dev-dependencies are not shipped and
+# stay out of the license and ban checks, as in scripts/third_party.py.
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-unknown-linux-musl",
+    "aarch64-unknown-linux-musl",
+]
+exclude-dev = true
+
+[advisories]
+yanked = "deny"
+# One file serves both manifests; an entry for the Hub alone is unused for the Agent.
+unused-ignored-advisory = "allow"
+ignore = [
+    # zip 6.0.0 is a build-dependency of libduckdb-sys, used only to unpack a
+    # downloaded prebuilt libduckdb (DUCKDB_DOWNLOAD_LIB). The Hub builds the
+    # bundled sources, which never call it, and does not link zip. The fixed
+    # zip (>= 9.0.5) needs a newer libduckdb-sys.
+    # Remove these entries in the DuckDB upgrade that moves server/Cargo.lock
+    # off zip 6 (cargo tree -i zip shows none below 9.0.5).
+    { id = "RUSTSEC-2026-0367", reason = "zip 6.0.0 is a libduckdb-sys build-dependency, used only with DUCKDB_DOWNLOAD_LIB; the bundled Hub build never runs it and does not link it. Remove when libduckdb-sys no longer resolves zip < 9.0.5 (cargo tree -i zip)" },
+    { id = "RUSTSEC-2026-0368", reason = "zip 6.0.0 is a libduckdb-sys build-dependency, used only with DUCKDB_DOWNLOAD_LIB; the bundled Hub build never runs it and does not link it. Remove when libduckdb-sys no longer resolves zip < 9.0.5 (cargo tree -i zip)" },
+    { id = "RUSTSEC-2026-0369", reason = "zip 6.0.0 is a libduckdb-sys build-dependency, used only with DUCKDB_DOWNLOAD_LIB; the bundled Hub build never runs it and does not link it. Remove when libduckdb-sys no longer resolves zip < 9.0.5 (cargo tree -i zip)" },
+    { id = "RUSTSEC-2026-0429", reason = "zip 6.0.0 is a libduckdb-sys build-dependency, used only with DUCKDB_DOWNLOAD_LIB; the bundled Hub build never runs it and does not link it. Remove when libduckdb-sys no longer resolves zip < 9.0.5 (cargo tree -i zip)" },
+    { id = "RUSTSEC-2026-0545", reason = "zip 6.0.0 is a libduckdb-sys build-dependency, used only with DUCKDB_DOWNLOAD_LIB; the bundled Hub build never runs it and does not link it. Remove when libduckdb-sys no longer resolves zip < 9.0.5 (cargo tree -i zip)" },
+    { id = "RUSTSEC-2026-0547", reason = "zip 6.0.0 is a libduckdb-sys build-dependency, used only with DUCKDB_DOWNLOAD_LIB; the bundled Hub build never runs it and does not link it. Remove when libduckdb-sys no longer resolves zip < 9.0.5 (cargo tree -i zip)" },
+    { id = "RUSTSEC-2026-0548", reason = "zip 6.0.0 is a libduckdb-sys build-dependency, used only with DUCKDB_DOWNLOAD_LIB; the bundled Hub build never runs it and does not link it. Remove when libduckdb-sys no longer resolves zip < 9.0.5 (cargo tree -i zip)" },
+    # chrono is unmaintained with no patched release; the advisory recommends
+    # jiff or time. The Hub uses it directly and DuckDB's arrow crates pull it.
+    { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained, no patched release; used by the Hub and by DuckDB's arrow crates. Remove when server/Cargo.lock no longer contains chrono (Hub moved to jiff or time and arrow dropped it), or when the advisory is withdrawn" },
+]
+
+[licenses]
+# Permissive licenses whose notices THIRD_PARTY_LICENSES.txt carries with
+# every release archive and the Agent image (scripts/third_party.py).
+allow = [
+    "0BSD",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "CDLA-Permissive-2.0",
+    "ISC",
+    "MIT",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+]
+confidence-threshold = 0.9
+unused-allowed-license = "allow"
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+# TLS is rustls with bundled roots; a system OpenSSL would change the GLIBC
+# baseline and the static musl builds.
+deny = [
+    { name = "openssl" },
+    { name = "openssl-sys" },
+    { name = "native-tls" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []
