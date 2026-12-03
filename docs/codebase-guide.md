@@ -92,7 +92,7 @@ GeoLite Country 下载由管理员指定 HTTPS 直链，成功后原子替换数
 | `setting` | `key`、`value` | 站点、账号密码摘要、通知、保留与注册窗口等键值设置；部分值属于凭据，应保护数据库文件 |
 | `romi_id` | `name`、`next` | 为 `node`、`ping_task` 分配 ID；每次打开和恢复数据库时按现存最大 ID 重同步 |
 | `romi_schema` | 固定 `id=1`、`version`、`engine`、`written_by` | 应用 schema 元数据和写入版本 |
-| `node` | `id`、唯一 `token_hash`；配置、账单、硬件事实、地址、`last_seen`、`online_since` | 节点主表；长期令牌只存 SHA-256 摘要，地址和备注只供管理态 |
+| `node` | `id`、唯一 `token_hash`；配置、账单（含续期锚点 `expiry_anchor`）、硬件事实、地址、`last_seen`、`online_since` | 节点主表；长期令牌只存 SHA-256 摘要，地址和备注只供管理态 |
 | `traffic` | `node_id`；`boot_id`、上次绝对计数、终身/本期/当天双向累计、周期起点 | 与节点一对一；独立于历史保留期 |
 | `metric` | `(node_id, ts)`；CPU、RAM/Swap/ZRAM、磁盘、网络速率、连接/进程 | 每节点每分钟最多一行；只有四个 Swap 来源字段可为 `NULL`，表示旧 Agent 或读取失败 |
 | `metric_hour` | `(node_id, ts)`；`samples`、各指标加权和与有效样本数 | 过期分钟数据的小时摘要；大整数和用 `DECIMAL(38,0)` 保证 Parquet 往返精度 |
