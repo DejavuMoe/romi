@@ -194,7 +194,7 @@ server {
 ```sh
 tmp=$(mktemp) && trap 'rm -f "$tmp"' EXIT \
   && curl -fsSL 'https://hub.example.com/install.sh' -o "$tmp" \
-  && sudo sh "$tmp" --server 'https://hub.example.com' --interval 3
+  && sudo sh "$tmp" --server 'https://hub.example.com' --interval 5
 ```
 
 安装器会交互式读取令牌，不把令牌放进命令行或 shell 历史。需要覆盖默认流量接口识别时，可追加
@@ -226,7 +226,8 @@ tmp=$(mktemp) && trap 'rm -f "$tmp"' EXIT \
 受保护 env 文件，不打印。
 
 更新是显式的运维操作：重新运行安装器，并再次提供该节点的永久令牌（交互输入或 `--token-stdin`）；安装器不复用
-`agent.env` 中的旧令牌。令牌遗失时在面板轮换令牌，旧连接随之断开。未传 `--interval` 时上报间隔恢复为 3 秒，`--iface` 则会保留。
+`agent.env` 中的旧令牌。令牌遗失时在面板轮换令牌，旧连接随之断开。未传 `--interval` 时上报间隔恢复为默认的 5 秒，`--iface` 则会保留。
+已安装节点 `agent.env` 中写明的 `ROMI_INTERVAL`（包括以前的默认值 3）在重新运行安装器之前一直生效，Docker 的 `agent.env` 同样如此。
 romi 不实现自更新、Hub 触发的远程更新或远程命令执行。
 
 ## 升级与备份
@@ -291,7 +292,7 @@ docker pull ghcr.io/dejavumoe/romi-agent:X.Y.Z
 ```dotenv
 ROMI_SERVER=https://hub.example.com
 ROMI_TOKEN=<node-token>
-ROMI_INTERVAL=3
+ROMI_INTERVAL=5
 ```
 
 执行 `docker compose up -d`。`image:` 固定到一个版本标签，不跟随 `latest`；

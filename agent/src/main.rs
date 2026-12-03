@@ -43,7 +43,7 @@ fn usage() -> ! {
          Options:\n  \
            --server <url>       Hub base URL, e.g. https://hub.example.com\n  \
            --token <token>      Node token from the hub panel\n  \
-           --interval <secs>    Report interval (default 3, or ROMI_INTERVAL)\n  \
+           --interval <secs>    Report interval (default 5, or ROMI_INTERVAL)\n  \
            --iface <list>       Traffic interfaces, comma separated; full names\n  \
                                 select only those interfaces, while -name removes\n  \
                                 one from the default set (or ROMI_IFACE).\n  \
@@ -87,12 +87,17 @@ fn parse_args() -> Result<Args> {
     Ok(Args { server, token, interval, ifaces, insecure })
 }
 
+/// Report interval in seconds when neither `--interval` nor `ROMI_INTERVAL` is
+/// given. The installer, the panel's install command and the docs use the same
+/// value; scripts/test_installers.py checks that they agree.
+const DEFAULT_INTERVAL: u64 = 5;
+
 fn report_interval(cli: Option<u64>, env: std::result::Result<String, std::env::VarError>) -> Result<u64> {
     let value = match cli {
         Some(value) => value,
         None => match env {
             Ok(value) => value.parse::<u64>().context("ROMI_INTERVAL must be an integer")?,
-            Err(std::env::VarError::NotPresent) => 3,
+            Err(std::env::VarError::NotPresent) => DEFAULT_INTERVAL,
             Err(error) => return Err(error.into()),
         },
     };
@@ -904,8 +909,12 @@ mod interval_tests {
     use super::*;
     #[test]
     fn interval_defaults_bounds_and_override_are_explicit() {
-        assert_eq!(report_interval(None, Err(std::env::VarError::NotPresent)).unwrap(), 3);
-        assert_eq!(report_interval(Some(5), Ok("invalid".into())).unwrap(), 5);
+        assert_eq!(report_interval(None, Err(std::env::VarError::NotPresent)).unwrap(), 5);
+        // An explicitly configured value, including the old default of 3,
+        // still wins over the default.
+        assert_eq!(report_interval(None, Ok("3".into())).unwrap(), 3);
+        assert_eq!(report_interval(Some(3), Err(std::env::VarError::NotPresent)).unwrap(), 3);
+        assert_eq!(report_interval(Some(7), Ok("invalid".into())).unwrap(), 7);
         for value in ["-1", "0", "1", "2", "61", "1.5", "1e1", "invalid"] {
             assert!(report_interval(None, Ok(value.into())).is_err());
         }

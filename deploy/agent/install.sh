@@ -14,7 +14,7 @@ AGENT_GROUP=romi-agent
 SERVER=
 TOKEN_MODE=prompt
 REGISTER_KEY=
-INTERVAL=3
+INTERVAL=5
 IFACE=
 IFACE_SET=0
 ROOT_PREFIX=
@@ -43,7 +43,7 @@ Options:
   --server URL            Hub HTTPS origin (http:// is accepted only for loopback)
   --token-stdin           read the permanent node token from stdin
   --register-key KEY      exchange a short-lived registration key for a token
-  --interval SECONDS      report interval, 3-60 (default 3)
+  --interval SECONDS      report interval, 3-60 (default 5)
   --iface LIST             traffic interfaces, comma separated; -name excludes one
   --root-prefix DIR       test mode: install under DIR, no users or systemd
   --no-start              stage files without starting the service

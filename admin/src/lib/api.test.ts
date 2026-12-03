@@ -33,13 +33,15 @@ assert.deepEqual(addresses({}), [])
 console.log("partial edits, traffic corrections, provisioning and address checks passed")
 
 // Shell snippets must preserve quotes and shell metacharacters as literal arguments.
-const { shellQuote, agentCommand, registrationCommand } = await import("./api.ts")
+const { shellQuote, agentCommand, registrationCommand, DEFAULT_REPORT_INTERVAL } = await import("./api.ts")
 const { execFileSync } = await import("node:child_process")
 const tricky = "a'b;$HOME`echo injected`\nnext"
 assert.equal(execFileSync("sh", ["-c", `printf %s ${shellQuote(tricky)}`], { encoding: "utf8" }), tricky)
 assert.equal(agentCommand("http://remote.test", 1), "")
 for (const seconds of [0,1,2,3.5,61,NaN]) assert.equal(agentCommand("https://romi.test",seconds),"")
 assert.ok(agentCommand("https://romi.test",3).endsWith("--interval 3"))
+assert.equal(DEFAULT_REPORT_INTERVAL, 5)
+assert.ok(agentCommand("https://romi.test", DEFAULT_REPORT_INTERVAL).endsWith("--interval 5"))
 assert.ok(!agentCommand("https://romi.test", 3).includes("secret"))
 assert.ok(!agentCommand("https://romi.test", 3).includes("ROMI_TOKEN"))
 assert.ok(registrationCommand("https://romi.test", "key").includes("--register-key 'key'"))
