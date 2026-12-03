@@ -954,15 +954,17 @@ const REGISTER_LIMIT: i64 = 100;
 /// a session. Distribution routes are enabled only when the Hub was started
 /// with a validated local Agent distribution (see `docs/deployment.md`).
 ///
-/// One request costs two setting reads, a `COUNT` and an `INSERT`. It makes no
-/// outbound request, and the router's 64 KiB body limit bounds the name.
+/// One request costs two setting reads, then, with a correct key, a read of the
+/// node list (at most a window's worth of registrations bigger than the hub
+/// already is), a `COUNT` and an `INSERT`. It makes no outbound request, and the
+/// router's 64 KiB body limit bounds the ignored body.
 pub async fn agent_register(
     State(app): State<Shared>,
     ConnectInfo(peer): ConnectInfo<std::net::SocketAddr>,
     headers: HeaderMap,
     // Preserve the plain-text registration protocol for shell clients. The
     // Agent installer exchanges this one-time key for a permanent token.
-    name: String,
+    _hostname: String,
 ) -> Response {
     if !provisioning_allowed(&app, &headers) {
         return (StatusCode::FORBIDDEN, PROVISIONING_DENIED).into_response();
@@ -999,11 +1001,15 @@ pub async fn agent_register(
         app.registrations.record_failure(ip);
         return closed();
     }
-    // The name comes from a machine not yet vouched for: control characters would
-    // break the panel's rows, and the length must be bounded. `chars()` rather
-    // than bytes, so the cut falls on a character boundary.
-    let name: String = name.trim().chars().filter(|c| !c.is_control()).take(64).collect();
-    let name = if name.is_empty() { "unnamed".to_owned() } else { name };
+    // The body is the installer's hostname. It is not used: a registered node is
+    // public by default, and its name is shown to anonymous visitors, which a
+    // hostname must never be. The agent reports the hostname itself after
+    // connecting, into the admin-only `hostname` field.
+    let name = match storage(&app, |db| Ok(db.nodes()?.into_iter().map(|n| n.name).collect::<Vec<_>>())).await
+    {
+        Ok(taken) => random_node_name(&taken),
+        Err(e) => return fail(e),
+    };
     // Field defaults live in `Node`'s serde attributes and nowhere else.
     // `Node::default()` is a different set of values -- private, reset day 0 --
     // and a node registered here must match one added through the panel.
@@ -1026,6 +1032,29 @@ pub async fn agent_register(
             (StatusCode::FORBIDDEN, crate::db::REGISTRATION_FULL).into_response()
         }
         Err(e) => fail(e),
+    }
+}
+
+/// A name for a registered node: `node-` and six lowercase letters or digits,
+/// different from every name in `taken`.
+///
+/// Names are not unique in the schema and two registrations racing can still
+/// draw the same one; at 36^6 that is not worth a lock. The modulo bias over a
+/// byte is irrelevant for a label that is not a secret.
+fn random_node_name(taken: &[String]) -> String {
+    node_name(taken, rand::random)
+}
+
+/// `random_node_name` with the bytes drawn by `draw`, so a test can force a clash.
+fn node_name(taken: &[String], mut draw: impl FnMut() -> [u8; 6]) -> String {
+    const ALPHABET: &[u8; 36] = b"abcdefghijklmnopqrstuvwxyz0123456789";
+    loop {
+        let suffix: String =
+            draw().iter().map(|b| ALPHABET[usize::from(*b) % ALPHABET.len()] as char).collect();
+        let name = format!("node-{suffix}");
+        if !taken.contains(&name) {
+            return name;
+        }
     }
 }
 
@@ -2907,7 +2936,7 @@ mod tests {
         assert_eq!(register(None, "a").await.status(), StatusCode::FORBIDDEN);
         assert!(app.db.nodes().unwrap().is_empty());
 
-        let issued = register(Some(&key), "  web-01\n").await;
+        let issued = register(Some(&key), "db-prod-01\n").await;
         assert_eq!(issued.status(), StatusCode::OK);
         let token = axum::body::to_bytes(issued.into_body(), usize::MAX).await.unwrap().to_vec();
         let token = String::from_utf8(token).unwrap();
@@ -2915,10 +2944,25 @@ mod tests {
         // with, not merely a 200.
         let id = app.db.node_by_token(&token).unwrap().expect("token opens a node");
         let node = app.db.nodes().unwrap().into_iter().find(|n| n.id == id).unwrap();
-        assert_eq!(node.name, "web-01");
+        // A registered node is public, so its name is not the hostname the
+        // installer sent: anonymous visitors would read it.
+        assert_ne!(node.name, "db-prod-01");
+        let suffix = node.name.strip_prefix("node-").expect("a random name");
+        assert!(suffix.len() == 6 && suffix.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit()));
         // Registered nodes take the panel's defaults rather than `Node::default()`.
         assert!(node.public);
         assert_eq!(node.traffic_reset_day, 1);
+        // The anonymous list does not carry the hostname anywhere, also once the
+        // agent has reported it into its admin-only field.
+        app.db.set("public_page", "on").unwrap();
+        app.db.save_facts(id, &json!({"hostname": "db-prod-01"}), "198.51.100.9").unwrap();
+        invalidate_snapshot(&app);
+        let anonymous = nodes(State(app.clone()), HeaderMap::new()).await;
+        assert_eq!(anonymous.status(), StatusCode::OK);
+        let body = axum::body::to_bytes(anonymous.into_body(), usize::MAX).await.unwrap();
+        let body = String::from_utf8(body.to_vec()).unwrap();
+        assert!(body.contains(&node.name), "the node is listed");
+        assert!(!body.contains("db-prod-01"), "but not its hostname: {body}");
 
         // An hour later the same key is worthless, which is what makes leaving the
         // window open harmless.
@@ -2932,6 +2976,15 @@ mod tests {
         assert_eq!(close_register(Admin, State(app.clone())).await.status(), StatusCode::NO_CONTENT);
         assert_eq!(register(Some(&key), "c").await.status(), StatusCode::FORBIDDEN);
         assert_eq!(app.db.nodes().unwrap().len(), 1);
+    }
+
+    /// A drawn name that is already in use is drawn again.
+    #[test]
+    fn a_random_node_name_avoids_the_names_taken() {
+        let mut draws = [[0u8; 6], [0; 6], [1, 2, 3, 26, 27, 35]].into_iter();
+        let name = node_name(&["node-aaaaaa".to_owned()], || draws.next().unwrap());
+        assert_eq!(name, "node-bcd019");
+        assert_eq!(draws.len(), 0, "both clashing draws were refused");
     }
 
     /// Window membership can distinguish pre-existing nodes in the opening second.
