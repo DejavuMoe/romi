@@ -13,6 +13,8 @@ make setup && make check-linux
 `make check-linux` 包含两端构建、lint/单测、Rust fmt/Clippy/测试、安装器和演练驱动离线检查，
 以及版本同步（含[验收状态](readiness.md)中当前版本的小节）与第三方许可清单核对。
 依赖变化后运行 `python3 scripts/third_party.py generate` 重新生成 `THIRD_PARTY_LICENSES.txt`，否则 `make check-licenses` 失败。
+Rust 依赖的安全公告、许可、禁用 crate（OpenSSL/native-tls）与来源由根目录 `deny.toml` 约束，
+本地用 `cargo deny --manifest-path server/Cargo.toml check`（`agent/` 同理）核对；Dependencies 工作流在 PR、推送 master 与每日定时运行它，不属于必需检查和发布门禁。
 它不需要 Git 元数据。`make check` 还运行修改临时 Git 仓库的发布检查（`make check-release-scripts`），需要完整 Git 检出或一次性 CI 环境。
 `documentation_audit.py check` 用 `git ls-files` 检查 `docs/`、根 README 与 AGENTS、组件 README、`THIRD_PARTY_NOTICES.md` 与设计 README 的本地链接，
 也需在带 Git 元数据的检出中运行：
