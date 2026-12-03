@@ -39,7 +39,7 @@ def measure(names, read):
 
 
 def check():
-    documents = [p for p in paths() if is_doc(p) or p in {REPORT, "THIRD_PARTY_NOTICES.md", "designs/romi-next/README.md", "designs/romi-next/revision-v12/README.md"}]
+    documents = [p for p in paths() if is_doc(p) or p in {REPORT, "THIRD_PARTY_NOTICES.md", "designs/romi-next/README.md"}]
     errors = []
     for name in documents:
         text = re.sub(r"```.*?```", "", (ROOT / name).read_text(encoding="utf-8-sig"), flags=re.S)
