@@ -934,7 +934,8 @@ mod tests {
             [("later", "2026-09-30"), ("soon", "2026-09-20"), ("today", "2026-09-15"), ("gone", "2026-09-14")]
         {
             let id = node(&app, name, false, 0);
-            app.db.set_expiry(id, date).unwrap();
+            let expiry = NodePatch { expires_at: Some(Some(date.into())), ..Default::default() };
+            app.db.update_node(id, &expiry).unwrap();
         }
         assert!(expiry_digest(&app, at(8)).unwrap().is_none(), "not before nine");
         assert!(expiry_digest(&app, at(9)).unwrap().is_none(), "no channel, and the day is not spent");

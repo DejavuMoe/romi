@@ -1006,11 +1006,28 @@ impl Db {
         })
     }
 
-    pub fn set_expiry(&self, id: i64, date: &str) -> Result<()> {
-        let date = date.to_owned();
+    /// Each node's expiry anchor, for the nodes that have one. See
+    /// `expiry_anchor` in the schema.
+    pub fn expiry_anchors(&self) -> Result<HashMap<i64, String>> {
+        self.read_short(|conn| {
+            let mut stmt =
+                conn.prepare("SELECT id, expiry_anchor FROM node WHERE expiry_anchor IS NOT NULL")?;
+            let rows = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))?;
+            Ok(rows.collect::<duckdb::Result<HashMap<_, _>>>()?)
+        })
+    }
+
+    /// Moves an expiry date forward on renewal, from the anchor the new date was
+    /// counted from. Whether the node was still at `from`: a date an
+    /// administrator changed since it was read is theirs, and stays.
+    pub fn roll_expiry(&self, id: i64, from: &str, to: &str, anchor: &str) -> Result<bool> {
+        let (from, to, anchor) = (from.to_owned(), to.to_owned(), anchor.to_owned());
         self.write(Kind::Solo, move |conn| {
-            conn.execute("UPDATE node SET expires_at=?2 WHERE id=?1", params![id, date])?;
-            Ok(())
+            let changed = conn.execute(
+                "UPDATE node SET expires_at=?3, expiry_anchor=?4 WHERE id=?1 AND expires_at=?2",
+                params![id, from, to, anchor],
+            )?;
+            Ok(changed == 1)
         })
     }
 
