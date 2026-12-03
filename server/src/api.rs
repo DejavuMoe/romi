@@ -1734,6 +1734,7 @@ const CREDENTIAL_SETTINGS: [&str; 2] = ["admin_password", "admin_username"];
 pub async fn save_settings(
     _: Admin,
     State(app): State<Shared>,
+    ConnectInfo(peer): ConnectInfo<std::net::SocketAddr>,
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Response {
@@ -1749,13 +1750,10 @@ pub async fn save_settings(
         let Some(offered) = map.get(CURRENT_PASSWORD).and_then(Value::as_str) else {
             return (StatusCode::BAD_REQUEST, "current password is required").into_response();
         };
-        // The same gate the sign-in page holds: argon2 saturates a core, and
-        // this route is reachable by anyone holding a session.
-        let Ok(_permit) = app.password_gate.try_acquire() else {
-            return (StatusCode::TOO_MANY_REQUESTS, "too many attempts, try again later").into_response();
-        };
-        if !crate::auth::password_matches(&app, offered) {
-            return (StatusCode::FORBIDDEN, "current password is incorrect").into_response();
+        // The sign-in page's gate and lockout: argon2 saturates a core, and this
+        // route is reachable by anyone holding a session.
+        if let Err(refused) = crate::auth::confirm_password(&app, client_ip(&headers, peer.ip()), offered) {
+            return refused.into_response();
         }
     }
     // Set when the password changed, so the caller receives a fresh session rather
@@ -1833,6 +1831,11 @@ mod tests {
 
     fn app() -> App {
         App::for_test(Db::open(":memory:").unwrap())
+    }
+
+    /// A direct client, so `client_ip` is this address and the lockout counts it.
+    fn peer() -> ConnectInfo<std::net::SocketAddr> {
+        ConnectInfo("198.51.100.20:40000".parse().unwrap())
     }
 
     #[test]
@@ -2961,6 +2964,7 @@ mod tests {
             let response = save_settings(
                 Admin,
                 State(app.clone()),
+                peer(),
                 HeaderMap::new(),
                 Json(json!({"public_default_view": invalid})),
             )
@@ -2971,6 +2975,7 @@ mod tests {
         let response = save_settings(
             Admin,
             State(app.clone()),
+            peer(),
             HeaderMap::new(),
             Json(json!({"public_default_view":"list"})),
         )
@@ -2989,7 +2994,8 @@ mod tests {
     async fn a_settings_write_is_all_or_nothing() {
         let app = std::sync::Arc::new(app());
         app.db.set("admin_password_hash", "the-old-hash").unwrap();
-        let save = |body: Value| save_settings(Admin, State(app.clone()), HeaderMap::new(), Json(body));
+        let save =
+            |body: Value| save_settings(Admin, State(app.clone()), peer(), HeaderMap::new(), Json(body));
 
         // BTreeMap order places the password first, which is the failing case.
         let refused = save(json!({"admin_password": "a-long-enough-one", "retention_days": "abc"})).await;
@@ -3154,7 +3160,9 @@ mod tests {
         app.db.set("admin_password_hash", &hash_password("the-current-password").unwrap()).unwrap();
         let save = |body: Value| {
             let app = app.clone();
-            async move { save_settings(Admin, axum::extract::State(app), HeaderMap::new(), Json(body)).await }
+            async move {
+                save_settings(Admin, axum::extract::State(app), peer(), HeaderMap::new(), Json(body)).await
+            }
         };
 
         for key in ["admin_password", "admin_username"] {
@@ -3188,6 +3196,26 @@ mod tests {
         assert_eq!(app.db.get("current_password"), None, "the proof has no stored form");
     }
 
+    /// A wrong current password is a sign-in failure: a lifted session must not
+    /// be an unthrottled way to guess the password. Once locked out, even the
+    /// right password is refused, as it is on the sign-in page.
+    #[tokio::test]
+    async fn wrong_current_passwords_lock_the_client_out_like_sign_ins() {
+        let app = std::sync::Arc::new(app());
+        app.db.set("admin_password_hash", &hash_password("the-current-password").unwrap()).unwrap();
+        let save = |proof: &'static str| {
+            let app = app.clone();
+            let body = json!({"admin_username": "operator", "current_password": proof});
+            async move { save_settings(Admin, State(app), peer(), HeaderMap::new(), Json(body)).await }
+        };
+        for _ in 0..5 {
+            assert_eq!(save("not-the-password").await.status(), StatusCode::FORBIDDEN);
+        }
+        assert_eq!(save("the-current-password").await.status(), StatusCode::TOO_MANY_REQUESTS);
+        assert_eq!(app.db.get("admin_username"), None, "nothing changed while locked out");
+        assert!(app.throttle.locked(peer().0.ip()), "the same counter the sign-in page reads");
+    }
+
     #[tokio::test]
     async fn changing_the_password_kills_other_sessions_but_not_the_caller() {
         let app = std::sync::Arc::new(app());
@@ -3198,7 +3226,8 @@ mod tests {
         let body = Json(
             json!({"admin_password": "a-long-enough-password", "current_password": "the-current-password"}),
         );
-        let response = save_settings(Admin, axum::extract::State(app.clone()), HeaderMap::new(), body).await;
+        let response =
+            save_settings(Admin, axum::extract::State(app.clone()), peer(), HeaderMap::new(), body).await;
 
         assert!(!app.db.session_valid(&sha256(&stale)), "sessions must not outlive the old password");
 
@@ -3254,7 +3283,8 @@ mod tests {
         app.db.create_session(&sha256(&live), Utc::now().timestamp() + 3_600).unwrap();
 
         let body = Json(json!({"admin_password": "short"}));
-        let response = save_settings(Admin, axum::extract::State(app.clone()), HeaderMap::new(), body).await;
+        let response =
+            save_settings(Admin, axum::extract::State(app.clone()), peer(), HeaderMap::new(), body).await;
 
         assert_eq!(response.status(), StatusCode::BAD_REQUEST);
         assert!(app.db.get("admin_password_hash").is_none(), "the password must not have changed");
@@ -3271,6 +3301,7 @@ mod tests {
             save_settings(
                 Admin,
                 State(app.clone()),
+                peer(),
                 HeaderMap::new(),
                 Json(json!({"retention_days": v.to_owned()})),
             )
@@ -3309,7 +3340,7 @@ mod tests {
             "notify_webhook_body": read["notify_webhook_body"],
         });
         assert_eq!(
-            save_settings(Admin, State(app.clone()), HeaderMap::new(), Json(echoed)).await.status(),
+            save_settings(Admin, State(app.clone()), peer(), HeaderMap::new(), Json(echoed)).await.status(),
             StatusCode::OK,
             "a fresh hub's own settings must survive a round trip"
         );
@@ -3416,6 +3447,7 @@ mod tests {
         let response = save_settings(
             Admin,
             State(app.clone()),
+            peer(),
             HeaderMap::new(),
             Json(json!({"admin_password": "a-long-enough-one", "current_password": "one-time-secret"})),
         )

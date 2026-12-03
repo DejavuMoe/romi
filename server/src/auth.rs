@@ -61,11 +61,38 @@ pub fn hash_password(password: &str) -> Result<String> {
 
 /// Whether `password` is the administrator's current one.
 ///
-/// Used by the settings route to confirm an account or password change. The
-/// session alone is not proof of the password: a borrowed or forgotten session
-/// would otherwise be enough to take the account over outright.
+/// The session alone is not proof of the password: a borrowed or forgotten
+/// session would otherwise be enough to take the account over outright. Routes
+/// go through `confirm_password`, which adds the sign-in page's limits.
 pub fn password_matches(app: &App, password: &str) -> bool {
     app.db.get("admin_password_hash").is_some_and(|stored| verify_password(password, &stored))
+}
+
+/// Confirms that `offered` is the administrator's current password, for a
+/// route that already holds a session but acts on the credential itself.
+///
+/// The rules are the sign-in page's: a locked-out client is refused before any
+/// work, the check holds the same single permit, a wrong password counts toward
+/// the same lockout and a right one clears it. Without the count, a lifted
+/// session would be an unthrottled oracle for the password; without the gate,
+/// a lever on argon2's cost. The refusal is the status and text to answer with.
+pub(crate) fn confirm_password(
+    app: &App,
+    ip: IpAddr,
+    offered: &str,
+) -> Result<(), (StatusCode, &'static str)> {
+    const BUSY: (StatusCode, &str) = (StatusCode::TOO_MANY_REQUESTS, "too many attempts, try again later");
+    if app.throttle.locked(ip) {
+        return Err(BUSY);
+    }
+    // Held across the check below, which is its purpose.
+    let Ok(_permit) = app.password_gate.try_acquire() else { return Err(BUSY) };
+    if !password_matches(app, offered) {
+        app.throttle.record_failure(ip);
+        return Err((StatusCode::FORBIDDEN, "current password is incorrect"));
+    }
+    app.throttle.clear(ip);
+    Ok(())
 }
 
 fn verify_password(password: &str, stored: &str) -> bool {
