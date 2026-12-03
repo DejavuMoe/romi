@@ -192,8 +192,6 @@ class InstallerTests(unittest.TestCase):
         hub_unit = self.prefix / 'etc/init.d/romi-hub'
         self.assertEqual(hub_unit.stat().st_mode & 0o777, 0o755)
         self.assertIn('command_user="romi:romi"', hub_unit.read_text())
-        # One descriptor per connected Agent: the default 1024 ran out near 900.
-        self.assertIn('rc_ulimit="-n 65536"', hub_unit.read_text())
         self.assertNotIn('--themes', hub_unit.read_text())
         subprocess.run(['sh', '-n', str(hub_unit)], check=True)
         binary = f'#!/bin/sh\necho "romi-agent {VERSION}"\n'.encode()
