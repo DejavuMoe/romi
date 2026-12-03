@@ -2574,6 +2574,15 @@ fn a_database_written_by_duckdb_1_5_5_opens_reads_the_same_and_keeps_writing() {
     assert_eq!(fixture_view(&db, a), view, "the history the previous engine wrote reads the same");
     assert_eq!(db.metrics(a, 0, 60).unwrap()[0]["ts"], FIXTURE_OLD, "the oldest point is a rolled-up hour");
     assert_eq!(db.scalar("SELECT MIN(ts) FROM metric_hour").unwrap(), FIXTURE_OLD);
+    // The fixture is schema 3; opening it migrates it to the current schema,
+    // which anchors each expiry date at the date stored before the upgrade.
+    assert_eq!(db.scalar("SELECT version FROM romi_schema WHERE id=1").unwrap(), schema::SCHEMA_VERSION);
+    let a_expiry =
+        expected["nodes"].as_array().unwrap().iter().find(|n| n["id"] == a).unwrap()["expires_at"].clone();
+    assert_eq!(a_expiry, "2027-01-31");
+    let anchors = db.expiry_anchors().unwrap();
+    assert_eq!(anchors.get(&a).map(String::as_str), a_expiry.as_str());
+    assert!(!anchors.contains_key(&expected["node_b"].as_i64().unwrap()), "no expiry, no anchor");
     assert!(
         db.session_valid(&sha256("fixture-session")),
         "an upgrade keeps sessions; only a restore drops them"
