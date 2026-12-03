@@ -177,6 +177,9 @@ pub(super) struct MaintenancePlan {
     pub report: MaintenanceReport,
     pub rewrite: bool,
     checkpointed: i64,
+    /// The temporary `memory_limit` the rewrite needs, when the configured one
+    /// is not enough. See [`compaction_memory_limit`].
+    memory_limit: Option<String>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -900,7 +903,7 @@ pub(super) fn plan_maintenance(
     if inner.path.is_empty() {
         // Nothing on disk to reclaim.
         checkpoint(conn)?;
-        return Ok(MaintenancePlan { report, rewrite: false, checkpointed: 0 });
+        return Ok(MaintenancePlan { report, rewrite: false, checkpointed: 0, memory_limit: None });
     }
     let before = on_disk(&inner.path);
     checkpoint(conn)?;
@@ -917,7 +920,20 @@ pub(super) fn plan_maintenance(
     // told the space was not returned rather than being given an estimate.
     let threshold = 4 * 1024 * 1024;
     let rewrite = report.reusable >= threshold;
-    Ok(MaintenancePlan { report, rewrite, checkpointed: after_checkpoint })
+    // Decided here, before the replacing half drains the writer queue: a copy
+    // this host cannot afford is refused while nothing has been touched.
+    let memory_limit = if rewrite {
+        let rows: i64 = conn.query_row(
+            "SELECT (SELECT COUNT(*) FROM metric) + (SELECT COUNT(*) FROM ping_record)
+                  + (SELECT COUNT(*) FROM metric_hour) + (SELECT COUNT(*) FROM ping_hour)",
+            [],
+            |r| r.get(0),
+        )?;
+        compaction_memory_limit(&inner.options.memory_limit, rows, host_memory())?
+    } else {
+        None
+    };
+    Ok(MaintenancePlan { report, rewrite, checkpointed: after_checkpoint, memory_limit })
 }
 
 /// Performs the replacing half of maintenance: copy the live database into a
@@ -928,12 +944,16 @@ pub(super) fn apply_maintenance(
     inner: &Arc<Inner>,
     plan: MaintenancePlan,
 ) -> Result<MaintenanceReport> {
-    let MaintenancePlan { mut report, checkpointed, .. } = plan;
+    let MaintenancePlan { mut report, checkpointed, memory_limit, .. } = plan;
     let staging = scratch_file(&inner.path, "compacting");
     let outcome = (|| -> Result<()> {
         let conn = ex.conn.as_ref().ok_or_else(|| anyhow!("数据库已关闭"))?;
         let _ = std::fs::remove_file(&staging);
         let current: String = conn.query_row("SELECT current_database()", [], |r| r.get(0))?;
+        if let Some(limit) = &memory_limit {
+            conn.execute_batch(&format!("SET memory_limit='{}'", escape(limit)))
+                .context("raising memory_limit for the compaction")?;
+        }
         conn.execute_batch(&format!("ATTACH '{}' AS compacted", escape(&staging)))?;
         // Quoted: the database name is derived from the file name, which for an
         // operator's `romi-prod.db` is not a bare identifier.
@@ -941,6 +961,15 @@ pub(super) fn apply_maintenance(
         // Detached whether or not the copy worked: a failed copy must not leave
         // the staging file attached to the live database.
         let detached = conn.execute_batch("DETACH compacted");
+        // Back to the configured ceiling whatever happened. After a successful
+        // switch the reopened connections start from the configured value anyway.
+        if memory_limit.is_some() {
+            if let Err(e) =
+                conn.execute_batch(&format!("SET memory_limit='{}'", escape(&inner.options.memory_limit)))
+            {
+                warn!("restoring memory_limit after the compaction copy failed: {e:#}");
+            }
+        }
         copied.context("compacting the database into a new file")?;
         detached.context("detaching the compacted file")?;
         checkpoint(conn)?;
@@ -999,6 +1028,63 @@ fn staging_memory_limit(configured: &str, indexed_rows: i64) -> Result<String> {
         );
     }
     Ok(format!("{}MiB", chosen / 1024 / 1024))
+}
+
+/// A temporary memory ceiling for the compaction copy, or `None` when the
+/// configured one is enough.
+///
+/// `COPY FROM DATABASE` rebuilds the primary-key indexes of the four history
+/// tables in the new file, inside the live engine. When that runs out of memory
+/// DuckDB 2.0 invalidates the whole instance, the live database included, so the
+/// copy is sized before it starts rather than left to fail. Measured with
+/// DuckDB 2.0.1 at eight threads: 3.0 M indexed rows copied at 384 MB; 10.8 M
+/// failed at 512 MB and completed at 640 MB; 13.0 M failed at 768 MB and
+/// completed at 896 MB. A 128 MiB base plus 80 bytes per indexed row covers the
+/// largest of these with about 30 % to spare (1,120 MiB for 13.0 M rows).
+///
+/// The ceiling is capped like the restore staging budget: the larger of the
+/// configured value and three quarters of `host` bytes. A copy that needs more
+/// is refused with an actionable error; nothing has been changed at that point.
+pub(super) fn compaction_memory_limit(
+    configured: &str,
+    indexed_rows: i64,
+    host: Option<u64>,
+) -> Result<Option<String>> {
+    const BASE: u64 = 128 * 1024 * 1024;
+    const PER_ROW: u64 = 80;
+    let configured_bytes = parse_size(configured).unwrap_or(0);
+    let needed = BASE.saturating_add((indexed_rows.max(0) as u64).saturating_mul(PER_ROW));
+    if needed <= configured_bytes {
+        return Ok(None);
+    }
+    let cap = host.map(|bytes| bytes.saturating_mul(3) / 4).unwrap_or(u64::MAX).max(configured_bytes);
+    ensure!(
+        needed <= cap,
+        "压缩这个数据库需要约 {} MiB 内存，但本机可用预算约 {} MiB；已完成清理与 CHECKPOINT，未压缩。         请缩短保留期后再维护、在更大的主机上恢复备份，或提高 --db-memory",
+        needed / 1024 / 1024,
+        cap / 1024 / 1024
+    );
+    warn!(
+        "maintenance compaction uses a temporary memory_limit of {} MiB (configured {configured})          to rebuild the keys of {indexed_rows} indexed history rows",
+        needed / 1024 / 1024
+    );
+    Ok(Some(format!("{}MiB", needed.div_ceil(1024 * 1024))))
+}
+
+/// Test-only override of the host memory the compaction budget sees, in bytes;
+/// zero means the real figure.
+#[cfg(test)]
+pub(super) static TEST_HOST_MEMORY: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+fn host_memory() -> Option<u64> {
+    #[cfg(test)]
+    {
+        let injected = TEST_HOST_MEMORY.load(Ordering::SeqCst);
+        if injected > 0 {
+            return Some(injected);
+        }
+    }
+    system_memory_bytes()
 }
 
 /// Parse a DuckDB size string such as `512MB`, `2GiB`, or `64M`.
