@@ -962,6 +962,50 @@ fn hourly_rollup_is_idempotent_and_preserves_weighted_metrics_and_exact_ping_med
     assert_eq!(restored.scalar("SELECT COUNT(*) FROM ping_hour").unwrap(), 0);
 }
 
+/// A backlog of several days is pruned a day per transaction. The slices
+/// together roll every minute exactly once, and a second prune changes nothing.
+#[test]
+fn a_multi_day_backlog_is_rolled_up_once_across_daily_transactions() {
+    let db = db();
+    let id = node(&db, 1);
+    let task = probe(&db, vec![id]);
+    // Four and a half days of ten-minute samples, starting off an hour and a
+    // day boundary, all older than a 30-day retention.
+    let start = (Utc::now().timestamp() - 40 * 86_400) / 3600 * 3600 + 1_800;
+    let samples = 4 * 144 + 72;
+    db.exec(&format!(
+        "INSERT INTO metric (node_id, ts, cpu, mem_used, swap_used, disk_used, net_rx, net_tx, tcp, udp, procs)
+         SELECT {id}, {start} + i * 600, i % 7, 1, 0, 0, 0, 0, 1, 1, 1 FROM range(0, {samples}) r(i)"
+    ))
+    .unwrap();
+    db.exec(&format!(
+        "INSERT INTO ping_record (node_id, task_id, ts, latency) SELECT {id}, {task}, {start} + i * 600, i % 3
+         FROM range(0, {samples}) r(i)"
+    ))
+    .unwrap();
+    let cpu_total = db.scalar("SELECT CAST(SUM(cpu) AS BIGINT) FROM metric").unwrap();
+
+    assert_eq!(db.prune(30).unwrap(), 2 * samples as usize);
+    assert_eq!(db.scalar("SELECT COUNT(*) FROM metric").unwrap(), 0);
+    assert_eq!(db.scalar("SELECT COUNT(*) FROM ping_record").unwrap(), 0);
+    let rolled = || {
+        (
+            db.scalar("SELECT CAST(SUM(samples) AS BIGINT) FROM metric_hour").unwrap(),
+            db.scalar("SELECT CAST(SUM(cpu_sum) AS BIGINT) FROM metric_hour").unwrap(),
+            db.scalar("SELECT CAST(SUM(samples) AS BIGINT) FROM ping_hour").unwrap(),
+            db.scalar("SELECT COUNT(*) FROM metric_hour").unwrap(),
+        )
+    };
+    let hours = (samples * 600 + 3_599) / 3600 + 1;
+    let first = rolled();
+    assert_eq!(first.0, samples, "every minute row counted once");
+    assert_eq!(first.1, cpu_total);
+    assert_eq!(first.2, samples);
+    assert!(first.3 <= hours, "one row per hour: {} > {hours}", first.3);
+    assert_eq!(db.prune(30).unwrap(), 0);
+    assert_eq!(rolled(), first, "a second prune changes nothing");
+}
+
 #[test]
 fn hourly_history_expires_after_a_year_and_unassigned_history_survives_reassignment() {
     let db = db();
