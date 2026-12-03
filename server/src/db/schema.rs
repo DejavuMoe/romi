@@ -55,9 +55,9 @@ pub const BACKUP_TABLES: [&str; 9] = [
 /// The engine release this build was compiled and tested against.
 ///
 /// Read from `library_version()` rather than assumed from the crate version:
-/// crate `1.10505.0` vendors engine `v1.5.5`, and the two numbering schemes are
+/// crate `1.20001.0` vendors engine `v2.0.1`, and the two numbering schemes are
 /// deliberately independent.
-pub const ENGINE_VERSION: &str = "v1.5.5";
+pub const ENGINE_VERSION: &str = "v2.0.1";
 
 /// Tables that carry an allocated (rather than imported) identity.
 pub const ID_SOURCES: [&str; 2] = ["node", "ping_task"];

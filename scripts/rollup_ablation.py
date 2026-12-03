@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Raw versus hourly DuckDB history, using the production schema/SQL on ext4.
 
-The Python wheel must match the pinned engine (1.5.5). Fixture creation has a
+The Python wheel must match the pinned engine (2.0.1). Fixture creation has a
 separate 4 GB budget/process; measured query workers reopen with 512 MB. Results
 are engine expression timings, not concurrent Hub HTTP latency or Hub RSS.
 """
@@ -28,7 +28,7 @@ def sql(name):
 
 def connect(path, memory, threads):
     import duckdb
-    assert duckdb.__version__ == '1.5.5'
+    assert duckdb.__version__ == '2.0.1'
     return duckdb.connect(str(path), config={'memory_limit': memory, 'threads': threads})
 
 

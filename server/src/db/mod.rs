@@ -56,16 +56,16 @@
 //! every job sharing that group commit, the batch is rolled back and replayed
 //! job by job. See [`run_batch`].
 
-//! # A statement cache is not safe here
+//! # Statements are prepared per use
 //!
-//! `Connection::prepare_cached` in `duckdb` 1.10505.0 returns a *stale or torn*
-//! result once another connection has committed since the statement was last run.
-//! Reproduced with the crate alone -- a reader holding a cached
-//! `SELECT id, flag, n FROM t` sees `n = 232` after a writer sets `n = 999400`,
-//! and keeps seeing it while a freshly prepared statement returns the committed
-//! value. Every statement here is therefore prepared per use, at the cost of one
-//! plan per statement.
-//! `server/tests/duckdb_engine.rs` keeps the reproduction.
+//! `Connection::prepare_cached` in `duckdb` 1.10505.0 (DuckDB 1.5.5) returned a
+//! *stale or torn* result once another connection had committed since the
+//! statement was last run: a reader holding a cached `SELECT id, flag, n FROM t`
+//! saw `n = 232` after a writer set `n = 999400`, while a freshly prepared
+//! statement returned the committed value. Every statement here is therefore
+//! prepared per use, at the cost of one plan per statement. `duckdb` 1.20001.0
+//! no longer reproduces it; `server/tests/duckdb_engine.rs` records that, and
+//! moving to the cache is left to a change that measures it.
 
 use std::any::Any;
 use std::collections::{HashMap, HashSet};

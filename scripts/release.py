@@ -750,7 +750,7 @@ def fixture_release_inputs(root: Path) -> Path:
     (root / "agent" / "README.md").write_text("romi agent fixture\n", encoding="utf-8")
     schema = root / "server" / "src" / "db" / "schema.rs"
     schema.parent.mkdir(parents=True, exist_ok=True)
-    schema.write_text('pub const ENGINE_VERSION: &str = "v1.5.5";\n', encoding="utf-8")
+    schema.write_text('pub const ENGINE_VERSION: &str = "v2.0.1";\n', encoding="utf-8")
     for relative in (
         "deploy/hub/install.sh",
         "deploy/hub/romi-hub.service.in",

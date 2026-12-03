@@ -4,8 +4,8 @@ romi is independently maintained by Dejavu Moe under the MIT license in [LICENSE
 
 ## In the release binaries
 
-The Hub binary statically links its Rust crates and DuckDB v1.5.5, built from source through the bundled
-`duckdb`/`libduckdb-sys` 1.10505.0 crates together with DuckDB's own C/C++ third-party components, and it embeds
+The Hub binary statically links its Rust crates and DuckDB v2.0.1, built from source through the bundled
+`duckdb`/`libduckdb-sys` 1.20001.0 crates together with DuckDB's own C/C++ third-party components, and it embeds
 the built admin panel and status page with their JavaScript dependencies. The Agent binary links its own Rust crates.
 
 [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt) lists every one of these components with its version and

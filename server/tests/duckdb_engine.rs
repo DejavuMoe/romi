@@ -17,7 +17,7 @@ use duckdb::{params, Connection};
 fn the_engine_reports_the_version_the_hub_was_tested_against() {
     let conn = Connection::open_in_memory().unwrap();
     let version: String = conn.query_row("SELECT version()", [], |r| r.get(0)).unwrap();
-    assert_eq!(version, "v1.5.5", "crate duckdb 1.10505.0 vendors this engine");
+    assert_eq!(version, "v2.0.1", "crate duckdb 1.20001.0 vendors this engine");
     let library: String =
         conn.query_row("SELECT library_version FROM pragma_version()", [], |r| r.get(0)).unwrap();
     assert_eq!(library, version);
@@ -197,17 +197,18 @@ fn an_insert_can_be_guarded_by_a_subquery_and_replace_explicitly() {
     assert!(boolean, "BOOLEAN round-trips as a bool, not as 0/1");
 }
 
-/// A statement cache cannot be used on a connection that outlives a commit.
+/// A cached statement sees another connection's commit.
 ///
-/// This is the reproduction that made `Db` prepare every statement per use.
-/// `Connection::prepare_cached` hands back a previously prepared statement, and
-/// after another connection commits, that statement returns *torn* data: here a
-/// writer sets `n` to 999400 and the cached reader keeps reporting 232 -- the low
-/// byte of the committed value -- while a freshly prepared statement on the same
-/// connection reports 999400. It is deterministic, not a race, and it is why
-/// `db::mod` has no `prepare_cached` anywhere.
+/// With `duckdb` 1.10505.0 (DuckDB 1.5.5) it did not: after a writer set `n` to
+/// 999400, `Connection::prepare_cached` handed back a statement that kept
+/// reporting 232 -- the low byte of the committed value -- while a freshly
+/// prepared statement reported 999400. That reproduction is why `db::mod`
+/// prepares every statement per use. `duckdb` 1.20001.0 (DuckDB 2.0.1) returns
+/// the committed value through the cache; the Hub still prepares per use, and
+/// adopting the cache would be its own measured change. This test records the
+/// behaviour so a later version that regresses it is noticed.
 #[test]
-fn a_cached_statement_returns_torn_data_after_another_connection_commits() {
+fn a_cached_statement_sees_another_connections_commit() {
     let writer = Connection::open_in_memory().unwrap();
     writer
         .execute_batch(
@@ -226,13 +227,7 @@ fn a_cached_statement_returns_torn_data_after_another_connection_commits() {
     writer.execute("UPDATE t SET n=?2 WHERE id=?1", params![1i64, 999_400i64]).unwrap();
     let fresh: i64 = reader.query_row("SELECT n FROM t WHERE id=1", [], |r| r.get(0)).unwrap();
     assert_eq!(fresh, 999_400, "the committed value is there");
-
-    let through_cache = cached(&reader);
-    assert_eq!(
-        through_cache[0].2, 232,
-        "this is the crate's behaviour, recorded so a version bump that fixes it is noticed"
-    );
-    assert_ne!(through_cache[0].2, fresh, "the cache and a fresh statement disagree");
+    assert_eq!(cached(&reader), vec![(1, false, 999_400), (2, false, 0)], "1.10505.0 returned 232 here");
 }
 
 /// The reader-side conclusion the hub draws from the test above: a statement

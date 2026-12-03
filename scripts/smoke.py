@@ -116,7 +116,7 @@ def main():
                     assert json.load(response)['ok']
                 with request('/api/db') as response:
                     storage = json.load(response)
-                assert storage['engine'] == 'v1.5.5', storage['engine']
+                assert storage['engine'] == 'v2.0.1', storage['engine']
                 assert isinstance(storage.get('queue'), dict), 'writer queue diagnostics must be exposed'
                 # Simulate the trusted HTTPS proxy only on this temporary loopback server.
                 with request('/api/nodes', {'name': 'romi-smoke', 'traffic_reset_day': 1},
