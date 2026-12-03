@@ -1132,16 +1132,44 @@ impl Db {
     /// inherited even before the rows are considered.
     pub fn delete_node(&self, id: i64) -> Result<()> {
         let guard = self.guard();
+        let configured = self.0.options.memory_limit.clone();
         self.write(Kind::Solo, move |conn| {
-            let tx = conn.unchecked_transaction()?;
-            tx.execute("DELETE FROM ping_record WHERE node_id = ?1", [id])?;
-            tx.execute("DELETE FROM ping_hour WHERE node_id = ?1", [id])?;
-            tx.execute("DELETE FROM metric WHERE node_id = ?1", [id])?;
-            tx.execute("DELETE FROM metric_hour WHERE node_id = ?1", [id])?;
-            tx.execute("DELETE FROM traffic WHERE node_id = ?1", [id])?;
-            tx.execute("DELETE FROM ping_node WHERE node_id = ?1", [id])?;
-            tx.execute("DELETE FROM node WHERE id = ?1", [id])?;
-            tx.commit()?;
+            // Removing a node's keys loads the history indexes; on a large
+            // history that needs more than the service ceiling. Sized first and
+            // refused while nothing has changed. See `history_memory_limit`.
+            let rows = backup::indexed_history_rows(conn)?;
+            let limit =
+                backup::history_memory_limit(&configured, rows, backup::host_memory(), |needed, cap| {
+                    anyhow!(
+                        "删除这个节点需要约 {needed} MiB 内存，但本机可用预算约 {cap} MiB；节点未删除。\
+                     请提高 --db-memory，或缩短保留期并维护后再删除"
+                    )
+                })?;
+            if let Some(limit) = &limit {
+                conn.execute_batch(&format!("SET memory_limit='{limit}'"))?;
+            }
+            // One transaction: the node and all of its rows go together or not at all.
+            let deleted = (|| -> Result<()> {
+                let tx = conn.unchecked_transaction()?;
+                tx.execute("DELETE FROM ping_record WHERE node_id = ?1", [id])?;
+                tx.execute("DELETE FROM ping_hour WHERE node_id = ?1", [id])?;
+                tx.execute("DELETE FROM metric WHERE node_id = ?1", [id])?;
+                tx.execute("DELETE FROM metric_hour WHERE node_id = ?1", [id])?;
+                tx.execute("DELETE FROM traffic WHERE node_id = ?1", [id])?;
+                tx.execute("DELETE FROM ping_node WHERE node_id = ?1", [id])?;
+                tx.execute("DELETE FROM node WHERE id = ?1", [id])?;
+                tx.commit()?;
+                Ok(())
+            })();
+            if let Some(limit) = &limit {
+                // The indexes the delete loaded stay resident, so lowering the
+                // ceiling again can fail; the raised one then holds until the
+                // next start.
+                if let Err(e) = conn.execute_batch(&format!("SET memory_limit='{configured}'")) {
+                    warn!("memory_limit stays at {limit} until the Hub restarts: {e:#}");
+                }
+            }
+            deleted?;
             guard.lock().unwrap_or_else(|e| e.into_inner()).forget_node(id);
             Ok(())
         })
