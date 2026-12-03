@@ -825,13 +825,16 @@ mod tests {
     }
 
     /// A panel request as the trusted proxy forwards it, from `origin` if any.
+    /// The peer is that proxy, which the listener reports through `ConnectInfo`;
+    /// `oneshot` bypasses the listener, so the request carries it itself.
     fn panel(method: &str, uri: &str, cookie: &str, origin: Option<&str>) -> axum::http::request::Builder {
         let request = axum::http::Request::builder()
             .method(method)
             .uri(uri)
             .header("host", "monitor.example.com")
             .header("x-forwarded-proto", "https")
-            .header("cookie", cookie);
+            .header("cookie", cookie)
+            .extension(axum::extract::ConnectInfo(SocketAddr::from(([127, 0, 0, 1], 40000))));
         match origin {
             Some(origin) => request.header("origin", origin),
             None => request,
