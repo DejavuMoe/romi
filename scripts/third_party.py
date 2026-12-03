@@ -72,19 +72,15 @@ def normalized(text):
 def license_texts(directory, name):
     """(file name, text) for a package's license files.
 
-    Top-level files first, then those of code a package vendors under
-    `lib-vendor/` (victory-vendor carries d3 that way). A package that
-    publishes none falls back to the upstream text kept in licenses/packages/.
+    A package that publishes none falls back to the upstream text kept in
+    licenses/packages/.
     """
     found = []
     directory = Path(directory)
-    for folder in (directory, *sorted((directory / "lib-vendor").glob("*/"))):
-        if not folder.is_dir():
-            continue
-        for path in sorted(folder.iterdir(), key=lambda p: p.name.lower()):
+    if directory.is_dir():
+        for path in sorted(directory.iterdir(), key=lambda p: p.name.lower()):
             if path.is_file() and LICENSE_FILE.match(path.name):
-                label = path.relative_to(directory).as_posix()
-                found.append((label, normalized(path.read_text(encoding="utf-8", errors="replace"))))
+                found.append((path.name, normalized(path.read_text(encoding="utf-8", errors="replace"))))
     if not found:
         kept = LICENSES / "packages" / f"{name.replace('/', '__')}.txt"
         if kept.is_file():

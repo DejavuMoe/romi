@@ -147,10 +147,9 @@ export function ago(seconds: number): string {
 
 // Ticks on round clock values across `[from, to]`, in epoch milliseconds.
 //
-// recharts selects ticks by "nice number" on the raw value, which on a timestamp
-// yields 05:14 and 10:22 where a chart requires 06:00 and 12:00; it never uses a
-// time scale's own ticks, whatever `scale` specifies. The axis is therefore given
-// the list explicitly: the smallest step from the ladder keeping the count under
+// A "nice number" step on the raw value yields 05:14 and 10:22 on a timestamp
+// where a chart requires 06:00 and 12:00. The axis is therefore given the list
+// explicitly: the smallest step from the ladder keeping the count under
 // `count`, phased on local midnight so a daily tick lands on the day even in a
 // zone offset by 30 or 45 minutes.
 const TICK_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 180, 360, 720, 1440, 2880, 10080, 20160, 43200, 86400].map((m) => m * 60_000)
