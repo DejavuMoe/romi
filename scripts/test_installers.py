@@ -249,6 +249,41 @@ class InstallerTests(unittest.TestCase):
         }
         self.assertEqual(set(values.values()), {'5'}, values)
 
+    def test_uninstall_guide_covers_everything_the_installers_create(self):
+        # docs/deployment.md has no uninstall script behind it, so check the
+        # guide against what the installers actually write: every created path
+        # must lie under a path the uninstall section removes or discusses.
+        guide = (ROOT / 'docs/deployment.md').read_text(encoding='utf-8')
+        start = guide.index('\n## 卸载\n')
+        section = guide[start:guide.index('\n## ', start + 1)]
+        documented = set(re.findall(r'(/(?:opt|etc|var)/[A-Za-z0-9_./-]+)', section))
+        # The shared parents are removed last and would cover everything; each
+        # component's own paths must be named on their own.
+        documented -= {'/opt/romi', '/etc/romi'}
+
+        release = FixtureRelease(self.base, 'hub')
+        run_checked('sh', str(release.install), '--root-prefix', str(self.prefix),
+                    '--site', 'https://hub.example.com', '--no-start')
+        binary = b'#!/bin/sh\n[ "${1:-}" = "--version" ] && echo "romi-agent 0.1.0"\n'
+        openrc_prefix = self.base / 'openrc-host'
+        with LocalHub('0.1.0', binary) as hub:
+            run_checked('sh', str(AGENT_INSTALL), '--root-prefix', str(self.prefix),
+                        '--server', hub.url, '--token-stdin', input='token\n')
+            run_checked('sh', str(AGENT_INSTALL), '--root-prefix', str(openrc_prefix),
+                        '--server', hub.url, '--token-stdin', '--init', 'openrc', input='token\n')
+        created = set()
+        for prefix in (self.prefix, openrc_prefix):
+            for path in prefix.rglob('*'):
+                if path.is_file() or path.is_symlink():
+                    created.add('/' + path.relative_to(prefix).as_posix())
+        # The OpenRC log is created by the service script on first start.
+        created.add('/var/log/romi-agent.log')
+        uncovered = sorted(path for path in created
+                           if not any(path == d or path.startswith(d.rstrip('/') + '/') for d in documented))
+        self.assertEqual(uncovered, [], f'documented: {sorted(documented)}')
+        for account in ('userdel romi-agent', 'groupdel romi-agent', 'userdel romi\n', 'groupdel romi\n'):
+            self.assertIn(account, section)
+
     def test_hub_root_prefix_install_upgrade_and_state_preservation(self):
         release = FixtureRelease(self.base, 'hub', '0.1.0')
         state_marker = self.prefix / 'var/lib/romi/keep-me'
