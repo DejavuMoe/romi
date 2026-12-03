@@ -3,8 +3,8 @@
   "assets": [
     {
       "path": "revision-v16/index.html",
-      "status": "needs-review",
-      "approvalEvidence": null
+      "status": "approved",
+      "approvalEvidence": "Maintainer, 2026-12-03, after previewing revision-v16 at design commit b92e58e on the local prototype server: \"批准该原型 关闭原型服务器 开始实施\""
     }
   ]
 }

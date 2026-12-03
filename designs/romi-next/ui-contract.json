@@ -627,7 +627,7 @@
           "interface": "POST/DELETE /api/register-window"
         }
       ],
-      "status": "needs-review"
+      "status": "approved"
     }
   ]
 }

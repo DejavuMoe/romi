@@ -1,6 +1,6 @@
 # v16 恢复验证与注册命名
 
-状态：待评审（`../design-review.json` 中为 `needs-review`）。v16 由 v15 复制而来，只改管理后台的两个对话框，其余界面、设计变量和组件与 v15 相同。v16 获批并实施之前，现行规格仍是 [v15](../revision-v15/README.md)。
+状态：已批准，待实现（`../design-review.json` 中为 `approved`）。v16 由 v15 复制而来，只改管理后台的两个对话框，其余界面、设计变量和组件与 v15 相同。v16 实施之前，现行规格仍是 [v15](../revision-v15/README.md)。
 
 入口（先在仓库根运行 `node designs/preview.mjs 4311`）：
 

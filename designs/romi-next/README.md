@@ -4,7 +4,7 @@
 
 | 版本 | 状态 | 入口 |
 | --- | --- | --- |
-| [v16 恢复验证与注册命名](revision-v16/README.md) | 待评审；以 v15 为底，只改恢复备份对话框（增加当前密码）和批量注册说明 | [管理端](revision-v16/index.html) |
+| [v16 恢复验证与注册命名](revision-v16/README.md) | 已批准，待实现；以 v15 为底，只改恢复备份对话框（增加当前密码）和批量注册说明 | [管理端](revision-v16/index.html) |
 | [v15 晨昏](revision-v15/README.md) | 已批准并全部实施，现行规格；状态页、节点详情与整个管理后台均按此实现 | [管理端](revision-v15/index.html)、[公开页](revision-v15/public.html)、[设计规范](revision-v15/system.html) |
 | [v14 视觉收敛](revision-v14/README.md) | 已被 v15 取代，生产页面不再使用其布局 | [管理端](revision-v14/index.html)、[公开页](revision-v14/public.html)、[设计规范](revision-v14/system.html) |
 | [v12](revision-v12/README.md) | 已被 v14 取代 | [管理端](revision-v12/index.html)、[公开页](revision-v12/public.html) |
