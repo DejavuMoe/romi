@@ -552,6 +552,9 @@ def authenticated_upload(api, path, archive):
     total = len(archive)
     offset = 0
     started = time.monotonic()
+    # Every chunk carries the ticket the current password buys (api::RESTORE_TICKET).
+    _, issued = api.json('/api/db/restore/authorize', {'current_password': api.password})
+    ticket = issued['ticket']
     while offset < total:
         piece = archive[offset:offset + MAX_CHUNK]
         request = urllib.request.Request(
@@ -560,6 +563,7 @@ def authenticated_upload(api, path, archive):
         if api.cookie:
             request.add_header('Cookie', api.cookie)
         request.add_header('Content-Type', 'application/octet-stream')
+        request.add_header('X-Restore-Ticket', ticket)
         try:
             with urllib.request.urlopen(request, timeout=180) as response:
                 status = response.status
