@@ -178,7 +178,7 @@ pub(super) struct MaintenancePlan {
     pub rewrite: bool,
     checkpointed: i64,
     /// The temporary `memory_limit` the rewrite needs, when the configured one
-    /// is not enough. See [`compaction_memory_limit`].
+    /// is not enough. See [`history_memory_limit`].
     memory_limit: Option<String>,
 }
 
@@ -923,13 +923,13 @@ pub(super) fn plan_maintenance(
     // Decided here, before the replacing half drains the writer queue: a copy
     // this host cannot afford is refused while nothing has been touched.
     let memory_limit = if rewrite {
-        let rows: i64 = conn.query_row(
-            "SELECT (SELECT COUNT(*) FROM metric) + (SELECT COUNT(*) FROM ping_record)
-                  + (SELECT COUNT(*) FROM metric_hour) + (SELECT COUNT(*) FROM ping_hour)",
-            [],
-            |r| r.get(0),
-        )?;
-        compaction_memory_limit(&inner.options.memory_limit, rows, host_memory())?
+        let rows = indexed_history_rows(conn)?;
+        history_memory_limit(&inner.options.memory_limit, rows, host_memory(), |needed, cap| {
+            anyhow!(
+                "压缩这个数据库需要约 {needed} MiB 内存，但本机可用预算约 {cap} MiB；已完成清理与 CHECKPOINT，未压缩。\
+                 请缩短保留期后再维护、在更大的主机上恢复备份，或提高 --db-memory"
+            )
+        })?
     } else {
         None
     };
@@ -1030,25 +1030,39 @@ fn staging_memory_limit(configured: &str, indexed_rows: i64) -> Result<String> {
     Ok(format!("{}MiB", chosen / 1024 / 1024))
 }
 
-/// A temporary memory ceiling for the compaction copy, or `None` when the
-/// configured one is enough.
+/// Rows in the four history tables that carry a primary key.
+pub(super) fn indexed_history_rows(conn: &Connection) -> Result<i64> {
+    Ok(conn.query_row(
+        "SELECT (SELECT COUNT(*) FROM metric) + (SELECT COUNT(*) FROM ping_record)
+              + (SELECT COUNT(*) FROM metric_hour) + (SELECT COUNT(*) FROM ping_hour)",
+        [],
+        |r| r.get(0),
+    )?)
+}
+
+/// A temporary memory ceiling for an operation that loads or rebuilds the
+/// primary-key indexes of the history tables, or `None` when the configured
+/// one is enough. Two operations do: the compaction copy, which rebuilds them
+/// in the new file, and deleting a node, which removes its keys from them.
 ///
-/// `COPY FROM DATABASE` rebuilds the primary-key indexes of the four history
-/// tables in the new file, inside the live engine. When that runs out of memory
-/// DuckDB 2.0 invalidates the whole instance, the live database included, so the
-/// copy is sized before it starts rather than left to fail. Measured with
-/// DuckDB 2.0.1 at eight threads: 3.0 M indexed rows copied at 384 MB; 10.8 M
-/// failed at 512 MB and completed at 640 MB; 13.0 M failed at 768 MB and
-/// completed at 896 MB. A 128 MiB base plus 80 bytes per indexed row covers the
-/// largest of these with about 30 % to spare (1,120 MiB for 13.0 M rows).
+/// When either runs out of memory while committing, DuckDB 2.0 invalidates the
+/// whole instance, so the operation is sized before it starts. Measured with
+/// DuckDB 2.0.1 at eight threads: the copy of 3.0 M indexed rows completed at
+/// 384 MB; 10.8 M failed at 512 MB and completed at 640 MB; 13.0 M failed at
+/// 768 MB and completed at 896 MB. Deleting one of 100 nodes from 13.0 M rows
+/// failed at 512 MB and completed at 768 MB. A 128 MiB base plus 80 bytes per
+/// indexed row covers the largest of these with about 30 % to spare
+/// (1,120 MiB for 13.0 M rows).
 ///
 /// The ceiling is capped like the restore staging budget: the larger of the
-/// configured value and three quarters of `host` bytes. A copy that needs more
-/// is refused with an actionable error; nothing has been changed at that point.
-pub(super) fn compaction_memory_limit(
+/// configured value and three quarters of `host` bytes. An operation that needs
+/// more is refused with the error `refuse` builds from the needed and available
+/// MiB, before anything is changed.
+pub(super) fn history_memory_limit(
     configured: &str,
     indexed_rows: i64,
     host: Option<u64>,
+    refuse: impl FnOnce(u64, u64) -> anyhow::Error,
 ) -> Result<Option<String>> {
     const BASE: u64 = 128 * 1024 * 1024;
     const PER_ROW: u64 = 80;
@@ -1058,25 +1072,23 @@ pub(super) fn compaction_memory_limit(
         return Ok(None);
     }
     let cap = host.map(|bytes| bytes.saturating_mul(3) / 4).unwrap_or(u64::MAX).max(configured_bytes);
-    ensure!(
-        needed <= cap,
-        "压缩这个数据库需要约 {} MiB 内存，但本机可用预算约 {} MiB；已完成清理与 CHECKPOINT，未压缩。         请缩短保留期后再维护、在更大的主机上恢复备份，或提高 --db-memory",
-        needed / 1024 / 1024,
-        cap / 1024 / 1024
-    );
+    if needed > cap {
+        return Err(refuse(needed / 1024 / 1024, cap / 1024 / 1024));
+    }
+    let mib = needed.div_ceil(1024 * 1024);
     warn!(
-        "maintenance compaction uses a temporary memory_limit of {} MiB (configured {configured})          to rebuild the keys of {indexed_rows} indexed history rows",
-        needed / 1024 / 1024
+        "using a temporary memory_limit of {mib} MiB (configured {configured}) for the keys of \
+         {indexed_rows} indexed history rows"
     );
-    Ok(Some(format!("{}MiB", needed.div_ceil(1024 * 1024))))
+    Ok(Some(format!("{mib}MiB")))
 }
 
-/// Test-only override of the host memory the compaction budget sees, in bytes;
+/// Test-only override of the host memory [`history_memory_limit`] sees, in bytes;
 /// zero means the real figure.
 #[cfg(test)]
 pub(super) static TEST_HOST_MEMORY: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
-fn host_memory() -> Option<u64> {
+pub(super) fn host_memory() -> Option<u64> {
     #[cfg(test)]
     {
         let injected = TEST_HOST_MEMORY.load(Ordering::SeqCst);
