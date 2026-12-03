@@ -610,7 +610,9 @@
           "POST/DELETE /api/register-window"
         ],
         "tests": [
+          "e2e/v16-restore.spec.mjs",
           "e2e/v15-sections.spec.mjs",
+          "e2e/v15-admin.spec.mjs",
           "e2e/navigation.spec.mjs",
           "admin/src/lib/api.test.ts"
         ]
@@ -627,7 +629,7 @@
           "interface": "POST/DELETE /api/register-window"
         }
       ],
-      "status": "approved"
+      "status": "implemented"
     }
   ]
 }
