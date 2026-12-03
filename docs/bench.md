@@ -9,7 +9,7 @@
 | `scripts/bench_analytics.py` | 确定性历史、真实 HTTP 查询、读写并发、备份/恢复与维护；默认 100 个节点 |
 | `scripts/design_ablation.py` | 单因素 Hub 消融：100/500 节点、各重复 3 次、只在 ext4 上运行；需要 `--features bench` 构建的 Hub，开关为 `ROMI_BENCH_BATCH_OPS`、`ROMI_BENCH_PUSH_MS`、`ROMI_BENCH_NO_SNAPSHOT_CACHE` |
 | `scripts/design_baseline.py` | 对已验证的基线发行运行同一组端到端负载检查 |
-| `scripts/rollup_ablation.py` | 分钟明细与小时汇总的查询对比，使用生产 schema/SQL；需要与引擎同版本的 Python duckdb 1.5.5 |
+| `scripts/rollup_ablation.py` | 分钟明细与小时汇总的查询对比，使用生产 schema/SQL；需要与引擎同版本的 Python duckdb 2.0.1 |
 | `scripts/check_live_capacity.py` | 真实套接字检查实时连接席位与关闭后回收 |
 | `scripts/ci_ablation.py` | 在新 runner 上测量完整 CI 门禁与诊断消融 |
 | `scripts/frontend_ablation.mjs` | 当前格式化函数与本地基线版本的差分检查 |
