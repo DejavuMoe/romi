@@ -1,4 +1,4 @@
-/* romi v15 — tokens, base, controls, overlays, data, map. Page layouts follow in
+/* romi — tokens, base, controls, overlays, data, map. Page layouts follow in
    pages.css. Both themes are selected values, not an automatic inversion. */
 
 /* ---- tokens ---------------------------------------------------------------- */
@@ -71,7 +71,7 @@
   --line-3: #c3beb1;
   --text: #16171b;
   --text-2: #4d515b;
-  --text-3: #6c707b;
+  --text-3: #646873;
   --accent: #5a44ee;
   --accent-hover: #4b35df;
   --accent-soft: #eeebff;
@@ -87,6 +87,8 @@
   --bad: #e5484d;
   --bad-ink: #c1262b;
   --bad-soft: #fde8e7;
+  --bad-solid: #c1262b;
+  --on-bad: #ffffff;
   --idle: #a3a7b0;
   --idle-ink: #686c76;
   --focus: #5a44ee;
@@ -98,8 +100,8 @@
 
   --series-1: #2a78d6;
   --series-2: #eb6834;
-  --series-3: #1baf7a;
-  --series-4: #eda100;
+  --series-3: #199e70;
+  --series-4: #c27c0e;
   --series-5: #e87ba4;
 
   --map-day: 150, 144, 128;
@@ -124,6 +126,7 @@
   /* Meaning, not hue: every download and upload, every resource trend. */
   --flow-down: var(--series-1);
   --flow-up: var(--series-2);
+  --flow-up-ink: #c2410c;
   --flow-glow: 0;
   --trend: var(--accent);
 
@@ -163,6 +166,8 @@
   --bad: #ff6369;
   --bad-ink: #ff8388;
   --bad-soft: #321417;
+  --bad-solid: #ff6369;
+  --on-bad: #1a0608;
   --idle: #586071;
   --idle-ink: #9199a8;
   --focus: #a193ff;
@@ -198,6 +203,7 @@
 
   --flow-down: var(--series-1);
   --flow-up: var(--series-2);
+  --flow-up-ink: var(--flow-up);
   --flow-glow: 1;
   --trend: var(--accent);
 
@@ -223,7 +229,12 @@ html {
   -webkit-text-size-adjust: 100%;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
   scrollbar-gutter: stable;
+  /* Inherited: every scroller, the page included, draws its bar from the tokens. */
+  scrollbar-color: var(--line-3) transparent;
+  accent-color: var(--accent);
+  caret-color: var(--accent);
 }
 html.is-locked {
   overflow: hidden;
@@ -261,9 +272,54 @@ textarea {
 button {
   cursor: pointer;
 }
+/* No double-tap zoom delay on anything that is pressed. */
+a,
+button,
+label,
+summary,
+input,
+select,
+textarea,
+[role="tab"],
+[role="radio"],
+[role="switch"] {
+  touch-action: manipulation;
+}
 ::selection {
   background: var(--accent-soft);
   color: var(--text);
+}
+/* The engine's own additions to a field: its autofill tint, its password and
+   clear buttons and its number steppers. The fields draw their own. */
+input:autofill,
+input:autofill:hover,
+input:autofill:focus,
+textarea:autofill,
+select:autofill {
+  -webkit-text-fill-color: var(--text);
+  caret-color: var(--accent);
+  box-shadow: inset 0 0 0 100px var(--surface);
+}
+input:autofill:focus {
+  box-shadow: inset 0 0 0 100px var(--surface), var(--ring-focus);
+}
+input::-ms-reveal,
+input::-ms-clear,
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration {
+  display: none;
+  appearance: none;
+}
+input[type="number"] {
+  appearance: textfield;
+}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+textarea::-webkit-resizer {
+  background: linear-gradient(135deg, transparent 50%, var(--line-3) 50%, var(--line-3) 60%, transparent 60%, transparent 72%, var(--line-3) 72%, var(--line-3) 82%, transparent 82%);
 }
 :focus {
   outline: none;
@@ -290,7 +346,7 @@ button {
 .unit {
   margin-left: 0.15em;
   color: var(--text-3);
-  font-size: 0.75em;
+  font-size: max(var(--fs-xs), 0.75em);
   font-weight: 500;
   letter-spacing: 0;
 }
@@ -342,6 +398,7 @@ button {
 }
 .mark[data-tone="warn"] { --mark-probe: var(--warn); }
 .mark[data-tone="bad"] { --mark-probe: var(--bad); }
+.mark[data-tone="idle"] { --mark-probe: var(--idle); }
 .mark-r {
   fill: none;
   stroke: var(--mark-stem);
@@ -447,11 +504,11 @@ button {
   color: var(--text);
 }
 .btn-danger {
-  background: var(--bad);
-  color: var(--on-solid);
+  background: var(--bad-solid);
+  color: var(--on-bad);
 }
 .btn-danger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--bad) 88%, black);
+  background: color-mix(in srgb, var(--bad-solid) 88%, black);
 }
 .btn-danger-ghost {
   background: transparent;
@@ -588,7 +645,7 @@ button {
 }
 .input::placeholder {
   color: var(--text-3);
-  opacity: 0.85;
+  opacity: 1;
 }
 .input:hover,
 .select select:hover {
@@ -600,9 +657,11 @@ button {
   border-color: var(--accent);
   box-shadow: var(--ring-focus);
 }
+/* The ring is the border and its halo; the outline stays for forced colours. */
 .input:focus-visible,
 .select select:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
+  outline-offset: 0;
 }
 .field.has-error .input,
 .field.has-error .select select,
@@ -643,8 +702,16 @@ button {
   border: 0;
   border-radius: 0;
   background: transparent;
-  box-shadow: none !important;
   min-width: 0;
+}
+/* The group carries the ring, so the field inside never draws its own. */
+.input-group .input,
+.input-group .input:focus,
+.field.has-error .input-group .input:focus {
+  box-shadow: none;
+}
+.input-group .input:autofill {
+  box-shadow: inset 0 0 0 100px var(--surface);
 }
 .input-affix {
   display: flex;
@@ -687,6 +754,69 @@ button {
   translate: 0 -50%;
   color: var(--text-3);
   pointer-events: none;
+}
+/* The open list, where the engine lets a select be drawn: the same surface,
+   radius and rows as the search panel. A phone keeps its system picker, and an
+   engine without base-select shows its own list. */
+@media (hover: hover) and (pointer: fine) {
+  @supports (appearance: base-select) {
+    .select select,
+    select.input-unit,
+    .select select::picker(select),
+    select.input-unit::picker(select) {
+      appearance: base-select;
+    }
+    .select select,
+    select.input-unit {
+      align-items: center;
+    }
+    .select select::picker-icon,
+    select.input-unit::picker-icon {
+      display: none;
+    }
+    .select select::picker(select),
+    select.input-unit::picker(select) {
+      margin-block: 4px;
+      padding: 4px;
+      border: 1px solid var(--line-2);
+      border-radius: var(--r-md);
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-2);
+    }
+    .select option,
+    select.input-unit option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: var(--control-sm);
+      padding: 0 10px;
+      border-radius: var(--r-sm);
+      background: transparent;
+      color: var(--text);
+      font-size: var(--fs-base);
+      cursor: pointer;
+    }
+    .select option:hover,
+    .select option:focus-visible,
+    select.input-unit option:hover,
+    select.input-unit option:focus-visible {
+      background: var(--surface-3);
+      outline: 2px solid transparent;
+    }
+    .select option:checked,
+    select.input-unit option:checked {
+      color: var(--accent-ink);
+      font-weight: 500;
+    }
+    .select option::checkmark,
+    select.input-unit option::checkmark {
+      order: 1;
+      margin-left: auto;
+      color: var(--accent-ink);
+      font-size: var(--fs-sm);
+    }
+  }
 }
 .switch-row,
 .check-row {
@@ -764,7 +894,12 @@ button {
   border-radius: var(--r-xs);
   background: var(--surface);
   color: transparent;
-  transition: all var(--t-fast) var(--ease);
+  transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+@media (hover: hover) {
+  .check-row:not(.is-disabled):hover .check-box {
+    border-color: var(--accent);
+  }
 }
 .check-row input:checked + .check-box {
   background: var(--accent);
@@ -863,6 +998,10 @@ button {
 .tabs [role="tab"]:hover {
   color: var(--text);
 }
+/* Inside the tab, so the scroller around the row cannot clip the ring. */
+.tabs [role="tab"]:focus-visible {
+  outline-offset: -2px;
+}
 .tabs [role="tab"]:not([aria-selected="true"]):hover {
   background: var(--surface-3);
 }
@@ -889,7 +1028,7 @@ button {
   height: 18px;
   padding: 0 6px;
   border-radius: var(--r-full);
-  background: var(--surface-4);
+  background: var(--surface-3);
   color: var(--text-3);
   font-size: var(--fs-xs);
   line-height: 1;
@@ -1333,7 +1472,6 @@ tr:hover .copy-button {
 .meter[data-tone="warning"] { --fill: var(--warn); }
 .meter[data-tone="critical"] { --fill: var(--bad); }
 .meter[data-tone="unknown"] { --fill: var(--idle); }
-.meter[data-tone="neutral"] { --fill: var(--series-1); }
 .meter-fill {
   position: absolute;
   inset: 0 auto 0 0;
@@ -1422,7 +1560,7 @@ tr:hover .copy-button {
 }
 .chart-plot {
   position: relative;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   cursor: crosshair;
   border-radius: var(--r-sm);
   user-select: none;
@@ -1459,9 +1597,14 @@ tr:hover .copy-button {
 .chart-band {
   opacity: 0.14;
 }
-.chart-gap {
-  fill: var(--surface-3);
-  opacity: 0.55;
+/* A stretch with no report: hatched, so it reads as absent and not as zero. */
+.chart-hatch {
+  stroke: var(--line-3);
+  stroke-width: 1;
+}
+.chart-gap-label {
+  fill: var(--text-3);
+  font-size: var(--fs-xs);
 }
 .chart-loss {
   fill: var(--bad);
@@ -1580,10 +1723,17 @@ button.legend-item:hover {
 .quota {
   display: grid;
   gap: 8px;
-  --fill: var(--series-1);
+  --fill: var(--ok);
 }
 .quota[data-tone="warning"] { --fill: var(--warn); }
 .quota[data-tone="critical"] { --fill: var(--bad); }
+.quota-pct {
+  margin-left: 8px;
+  color: var(--text-2);
+  font-weight: 500;
+}
+.quota[data-tone="warning"] .quota-pct { color: var(--warn-ink); }
+.quota[data-tone="critical"] .quota-pct { color: var(--bad-ink); }
 .quota-row {
   display: flex;
   align-items: baseline;
@@ -1605,7 +1755,6 @@ button.legend-item:hover {
   height: 6px;
   border-radius: var(--r-full);
   background: var(--surface-3);
-  overflow: hidden;
 }
 .quota-fill {
   position: absolute;
@@ -1626,12 +1775,46 @@ button.legend-item:hover {
 .quota-proj[data-tone="critical"] {
   background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--bad) 55%, transparent) 0 3px, transparent 3px 6px);
 }
+/* The alert line, drawn as a meter's marker. It sits above a card's link so
+   the pointer can reach it; its label shows on hover. */
 .quota-threshold {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 1.5px;
-  background: color-mix(in srgb, var(--text) 25%, transparent);
+  z-index: 2;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  translate: -50% 0;
+  border-radius: var(--r-xs);
+  background: var(--text-2);
+}
+.quota-threshold::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+.quota-threshold::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  translate: -50% 2px;
+  padding: 6px 8px;
+  border-radius: var(--r-sm);
+  background: var(--text);
+  color: var(--bg);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  line-height: var(--lh-snug);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--t-fast) var(--ease), translate var(--t-fast) var(--ease);
+}
+@media (hover: hover) {
+  .quota-threshold:hover::after {
+    opacity: 1;
+    translate: -50% 0;
+  }
 }
 .quota-foot {
   display: flex;
@@ -1727,6 +1910,7 @@ button.legend-item:hover {
   *::before,
   *::after {
     animation-duration: var(--t-none) !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: var(--t-none) !important;
   }
@@ -1736,7 +1920,7 @@ button.legend-item:hover {
   }
 }
 .dialog:focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 /* Touch: every target at least 44px, without changing the desktop density. */
@@ -1748,7 +1932,7 @@ button.legend-item:hover {
   .brand,
   .segmented button,
   .tabs [role="tab"],
-  .legend-item,
+  button.legend-item,
   .copy-button,
   .chip,
   .placeholder {

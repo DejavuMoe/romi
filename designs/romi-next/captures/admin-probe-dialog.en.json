@@ -1,9 +1,12 @@
 {
   "schemaVersion": 1,
   "generator": "prototype-first-ui/collect_dom_content.js",
-  "capturedAt": "2026-12-03T02:09:23.962Z",
+  "capturedAt": "2026-12-03T12:11:09.433Z",
   "page": {
-    "url": "http://127.0.0.1:4316/romi-next/revision-v16/index.html",
+    "url": "http://127.0.0.1:4311/romi-next/index.html?theme=light",
+    "reviewState": {
+      "theme": "light"
+    },
     "title": "Monitors · romi",
     "language": "en",
     "viewport": {
@@ -1751,11 +1754,11 @@
       "redacted": false
     },
     {
-      "id": "dom-a52183b5",
+      "id": "dom-41b0725b",
       "text": "Filter nodes",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "form#probe-form > fieldset.form-set > div.picker-tools:nth-of-type(1) > label.search-field > input",
+      "location": "form#probe-form > fieldset.form-set > div.picker-tools:nth-of-type(1) > span.search-field > input",
       "visibility": "visible",
       "attribute": "aria-label",
       "reference": null,
@@ -1763,11 +1766,11 @@
       "redacted": false
     },
     {
-      "id": "dom-6fbf293e",
+      "id": "dom-f83c0bba",
       "text": "Filter nodes",
       "kind": "attribute",
       "channel": "placeholder",
-      "location": "form#probe-form > fieldset.form-set > div.picker-tools:nth-of-type(1) > label.search-field > input",
+      "location": "form#probe-form > fieldset.form-set > div.picker-tools:nth-of-type(1) > span.search-field > input",
       "visibility": "visible",
       "attribute": "placeholder",
       "reference": null,

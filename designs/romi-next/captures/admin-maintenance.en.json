@@ -1,9 +1,12 @@
 {
   "schemaVersion": 1,
   "generator": "prototype-first-ui/collect_dom_content.js",
-  "capturedAt": "2026-12-03T02:11:51.578Z",
+  "capturedAt": "2026-12-03T12:13:30.266Z",
   "page": {
-    "url": "http://127.0.0.1:4316/romi-next/revision-v16/index.html",
+    "url": "http://127.0.0.1:4311/romi-next/index.html?theme=light",
+    "reviewState": {
+      "theme": "light"
+    },
     "title": "Data · romi",
     "language": "en",
     "viewport": {
@@ -887,8 +890,8 @@
       "redacted": false
     },
     {
-      "id": "dom-22b8708a",
-      "text": "neutral",
+      "id": "dom-821e6c64",
+      "text": "normal",
       "kind": "data-attribute",
       "channel": "data-*",
       "location": "main#main > div.data-layout > section.card:nth-of-type(3) > div.queue:nth-of-type(2) > div.queue-gauge > span.meter.meter-thin:nth-of-type(2)",

@@ -25,6 +25,15 @@
     }
     return `${bytes(used)} / ${bytes(total)}`
   }
+  // Period usage against its quota, both in the unit the quota was set in:
+  // three significant digits used, the limit without padding. A null `used`
+  // is a node that has never reported.
+  function quotaPair(used, limit, unit) {
+    const i = unit === "TB" ? 4 : 3
+    const v = (used || 0) / 1024 ** i
+    const u = used == null ? "—" : !v ? "0" : v.toFixed(v >= 100 ? 0 : v >= 10 ? 1 : v >= 1 ? 2 : 3)
+    return `${u} / ${Number((limit / 1024 ** i).toFixed(2))} ${UNITS[i]}`
+  }
   const rate = (n) => `${bytes(n, 1)}/s`
   function rateParts(n) {
     const { value, unit } = bytesParts(n, 1)
@@ -42,7 +51,7 @@
     const d = Math.floor(seconds / 86400)
     const h = Math.floor((seconds % 86400) / 3600)
     const m = Math.floor((seconds % 3600) / 60)
-    return d > 0 ? T("{d} 天 {h} 小时", { d, h }) : h > 0 ? T("{h} 小时 {m} 分", { h, m }) : T("{m} 分", { m })
+    return d > 0 ? T("{d} 天 {h} 小时", { d, h }) : h > 0 ? T("{h} 小时 {m} 分", { h, m }) : T("{m} 分钟", { m })
   }
   const SYMBOLS = { USD: "$", CNY: "¥", EUR: "€", GBP: "£", JPY: "¥" }
   const money = (amount, currency) =>
@@ -85,11 +94,23 @@
     if (days === 0) return { text: T("今日到期"), tone: "warn", days }
     return { text: T("{n} 天后到期", { n: days }), tone: days <= 7 ? "warn" : "muted", days }
   }
+  // The date and how far off it is, for a row that is already labelled "到期".
+  function expiryLine(node) {
+    const { days, text } = expiry(node)
+    if (days === null) return text
+    return `${node.expires_at} · ${days > 0 ? T("{n} 天后", { n: days }) : text}`
+  }
+  // The length of one history bucket.
+  const bucket = (seconds) =>
+    seconds < 3600 ? T("{m} 分钟", { m: Math.round(seconds / 60) }) : seconds < 86400 ? T("{n} 小时", { n: Math.round(seconds / 3600) }) : T("{n} 天", { n: Math.round(seconds / 86400) })
   const osName = (name) => (name || "").replace("GNU/Linux ", "").replace(/\s*\([^)]*\)\s*$/, "")
   const bandwidth = (value) => (!value ? T("未设置") : value >= 1000 ? `${value / 1000} Gbps` : `${value} Mbps`)
   const tone = (value) =>
     value == null || !Number.isFinite(value) ? "unknown" : value >= 85 ? "critical" : value >= 60 ? "warning" : "normal"
-  const price = (node) => (node.price > 0 ? `${money(node.price, node.currency)} / ${CYCLES[node.billing_cycle] ? T(CYCLES[node.billing_cycle]) : node.billing_cycle}` : T("免费"))
+  // The period after a price, in its short form: "$5.00 / 月", "€36.00 /yr".
+  const PERIODS = { monthly: "/ 月", quarterly: "/ 季", semiannual: "/ 半年", yearly: "/ 年", biennial: "/ 两年", triennial: "/ 三年" }
+  const period = (cycle) => (PERIODS[cycle] ? T(PERIODS[cycle]) : `/ ${CYCLES[cycle] ? T(CYCLES[cycle]) : cycle}`)
+  const price = (node) => (node.price > 0 ? `${money(node.price, node.currency)} ${period(node.billing_cycle)}` : T("免费"))
 
   // Next reset of the billing period, from the configured day of month.
   function nextReset(day, now = new Date()) {
@@ -175,8 +196,8 @@
 
   window.romiFormat = {
     numericError, dateError,
-    UNITS, unitOf, bytes, bytesParts, pair, rate, rateParts, percent, axisBytes, uptime, money,
-    monthUsage, connection, connectionLabel, continuousUptime, daysUntil, expiry, osName, bandwidth, tone,
+    UNITS, unitOf, bytes, bytesParts, pair, quotaPair, rate, rateParts, percent, axisBytes, uptime, money,
+    monthUsage, connection, connectionLabel, continuousUptime, daysUntil, expiry, expiryLine, bucket, osName, bandwidth, tone,
     price, nextReset, periodStart, projection, shortDate, clock, clockFor, full, ago, timeTicks, niceMax,
     // Labels in the page's language, read when used.
     get FOREVER() { return T("永不到期") },

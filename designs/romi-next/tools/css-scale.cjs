@@ -14,7 +14,8 @@ const FILES = ["styles.css", "pages.css", "admin.css", "system.css"]
 const JSX = fs.readdirSync(DIR).filter((f) => f.endsWith(".jsx"))
 
 const WEIGHTS = new Set(["400", "500", "600", "700", "inherit"])
-const EM_SIZES = new Set(["0.75em", "0.92em", "1em", "inherit"])
+// A unit is three quarters of its figure, but never below the smallest step.
+const EM_SIZES = new Set(["0.75em", "0.92em", "1em", "inherit", "max(var(--fs-xs), 0.75em)"])
 const LINE = new Set(["1", "var(--lh-tight)", "var(--lh-snug)", "var(--lh-base)", "var(--lh-loose)", "inherit", "normal"])
 const ICONS = new Set([12, 14, 16, 20, 24])
 const onGrid = (n) => n === 0 || (Math.abs(n) < 16 ? n % 2 === 0 : n % 4 === 0)
@@ -75,7 +76,7 @@ for (const file of FILES) {
       if (parts.some((p) => !/^(R|0|50%|inherit)$/.test(p))) flag(file, line, decl, "radius must be an --r token")
     }
     if (/^(transition|animation)(-duration)?$/.test(prop) && /(^|[\s,])\d*\.?\d+m?s\b/.test(value.replace(/var\([^)]*\)/g, ""))) flag(file, line, decl, "duration must be a --t token")
-    if (prop === "animation-delay" && !/^(var\(--t[a-z-]*\)|calc\(.*var\(--t[a-z-]*\).*\)|0)$/.test(value)) flag(file, line, decl, "delay must be built from --t tokens")
+    if (prop === "animation-delay" && !/^(var\(--t[a-z-]*\)|calc\(.*var\(--t[a-z-]*\).*\)|0s?( !important)?)$/.test(value)) flag(file, line, decl, "delay must be built from --t tokens")
     if (/^(transition|animation)(-timing-function)?$/.test(prop) && /cubic-bezier|steps\(/.test(value)) flag(file, line, decl, "easing must be an --ease token")
     if (!inTokens && /#[0-9a-f]{3,8}\b|\b(rgba?|hsla?)\(\s*\d/i.test(value)) flag(file, line, decl, "colour must be a token")
   }

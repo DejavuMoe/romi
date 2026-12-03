@@ -3,18 +3,18 @@
   "assets": [
     {
       "path": "index.html",
-      "status": "approved",
-      "approvalEvidence": "Maintainer, 2026-12-03, after previewing revision-v16 at design commit b92e58e on the local prototype server: \"批准该原型 关闭原型服务器 开始实施\". The file was moved in place unchanged apart from the vendor script paths."
+      "status": "needs-review",
+      "approvalEvidence": null
     },
     {
       "path": "public.html",
-      "status": "approved",
-      "approvalEvidence": "Approved as revision-v15/public.html: recorded by the maintainer in _d_meta.json (2026-09-29) and in commit 7d0fb13; implemented in production. The file was moved in place unchanged apart from the vendor script paths."
+      "status": "needs-review",
+      "approvalEvidence": null
     },
     {
       "path": "system.html",
-      "status": "approved",
-      "approvalEvidence": "Approved as revision-v15/system.html: recorded by the maintainer in _d_meta.json (2026-09-29) and in commit 7d0fb13; implemented in production. The file was moved in place unchanged apart from the vendor script paths."
+      "status": "needs-review",
+      "approvalEvidence": null
     }
   ]
 }

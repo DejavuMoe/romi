@@ -1,9 +1,12 @@
 {
   "schemaVersion": 1,
   "generator": "prototype-first-ui/collect_dom_content.js",
-  "capturedAt": "2026-12-03T02:06:57.125Z",
+  "capturedAt": "2026-12-03T12:09:01.706Z",
   "page": {
-    "url": "http://127.0.0.1:4316/romi-next/revision-v16/index.html",
+    "url": "http://127.0.0.1:4311/romi-next/index.html?theme=light",
+    "reviewState": {
+      "theme": "light"
+    },
     "title": "节点 · romi",
     "language": "zh-CN",
     "viewport": {
@@ -611,8 +614,8 @@
       "redacted": false
     },
     {
-      "id": "dom-c9234ee1",
-      "text": "内存 87%",
+      "id": "dom-451e01e7",
+      "text": "内存 85%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(1)",
@@ -695,8 +698,8 @@
       "redacted": false
     },
     {
-      "id": "dom-09980af0",
-      "text": "离线 12 分",
+      "id": "dom-8a4168bd",
+      "text": "离线 12 分钟",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(2) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(1)",
@@ -971,11 +974,11 @@
       "redacted": false
     },
     {
-      "id": "dom-7bb07473",
+      "id": "dom-afe2ba89",
       "text": "搜索节点",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "main#main > div.stack-page > div.toolbar:nth-of-type(1) > label.search-field.search-wide > input",
+      "location": "main#main > div.stack-page > div.toolbar:nth-of-type(1) > span.search-field.search-wide > input",
       "visibility": "visible",
       "attribute": "aria-label",
       "reference": null,
@@ -983,11 +986,11 @@
       "redacted": false
     },
     {
-      "id": "dom-d50ecb70",
+      "id": "dom-3cf5db44",
       "text": "搜索名称、IP 或节点标识",
       "kind": "attribute",
       "channel": "placeholder",
-      "location": "main#main > div.stack-page > div.toolbar:nth-of-type(1) > label.search-field.search-wide > input",
+      "location": "main#main > div.stack-page > div.toolbar:nth-of-type(1) > span.search-field.search-wide > input",
       "visibility": "visible",
       "attribute": "placeholder",
       "reference": null,
@@ -1127,8 +1130,8 @@
       "redacted": false
     },
     {
-      "id": "dom-7aff5728",
-      "text": "更新于 10:06:56",
+      "id": "dom-9100fbd8",
+      "text": "更新于 20:09:01",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.toolbar:nth-of-type(1) > div.toolbar-end:nth-of-type(2) > span.toolbar-meta > span.num:nth-of-type(2)",
@@ -1463,8 +1466,8 @@
       "redacted": false
     },
     {
-      "id": "dom-94379879",
-      "text": "20%",
+      "id": "dom-903314ff",
+      "text": "22%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td:nth-of-type(2) > span.load-cell > span.load-row:nth-of-type(1) > b.num",
@@ -1607,8 +1610,8 @@
       "redacted": false
     },
     {
-      "id": "dom-2c3b25ac",
-      "text": "4.0",
+      "id": "dom-32524597",
+      "text": "14.6",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(1) > span.num:nth-of-type(2)",
@@ -1667,8 +1670,8 @@
       "redacted": false
     },
     {
-      "id": "dom-e7eccb96",
-      "text": "1.2",
+      "id": "dom-1ad96aa4",
+      "text": "4.5",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(2) > span.num:nth-of-type(2)",
@@ -1691,11 +1694,23 @@
       "redacted": false
     },
     {
-      "id": "dom-619db213",
+      "id": "dom-0ad5a283",
+      "text": "Agent 版本",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td.at-version.mono:nth-of-type(4) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-49e7cfe1",
       "text": "0.1.0",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td.mono:nth-of-type(4)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td.at-version.mono:nth-of-type(4)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1703,11 +1718,23 @@
       "redacted": false
     },
     {
-      "id": "dom-8f69532b",
+      "id": "dom-8b5fb61f",
+      "text": "接入标识",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td.at-id:nth-of-type(5) > span.at-label:nth-of-type(1)",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-f27d30d6",
       "text": "node-1",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td:nth-of-type(5) > span.copy-value.mono > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1715,11 +1742,11 @@
       "redacted": false
     },
     {
-      "id": "dom-14d12276",
+      "id": "dom-a1c33c51",
       "text": "复制东京 · edge-01 接入标识",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td:nth-of-type(5) > span.copy-value.mono > button.copy-button",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > button.copy-button",
       "visibility": "visually-hidden",
       "attribute": "aria-label",
       "reference": null,
@@ -1727,11 +1754,23 @@
       "redacted": false
     },
     {
-      "id": "dom-471daead",
+      "id": "dom-f359326e",
+      "text": "优先级",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td.at-priority.num:nth-of-type(6) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-6e3ae872",
       "text": "90",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td.num.num-col:nth-of-type(6)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td.at-priority.num:nth-of-type(6)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1907,8 +1946,8 @@
       "redacted": false
     },
     {
-      "id": "dom-ab287249",
-      "text": "2001:db8::12",
+      "id": "dom-4e041ad8",
+      "text": "2001:db8:85a3:8d3:1319:8a2e:370:7348",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(2) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
@@ -1931,8 +1970,8 @@
       "redacted": false
     },
     {
-      "id": "dom-b24c548a",
-      "text": "normal",
+      "id": "dom-444d1d07",
+      "text": "warning",
       "kind": "data-attribute",
       "channel": "data-*",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td:nth-of-type(2) > span.load-cell > span.load-row:nth-of-type(1)",
@@ -1955,8 +1994,8 @@
       "redacted": false
     },
     {
-      "id": "dom-3373b9da",
-      "text": "normal",
+      "id": "dom-d3afd697",
+      "text": "warning",
       "kind": "data-attribute",
       "channel": "data-*",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td:nth-of-type(2) > span.load-cell > span.load-row:nth-of-type(1) > span.meter.meter-thin:nth-of-type(2)",
@@ -1967,8 +2006,8 @@
       "redacted": false
     },
     {
-      "id": "dom-c2e38d89",
-      "text": "45%",
+      "id": "dom-f956a24c",
+      "text": "66%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td:nth-of-type(2) > span.load-cell > span.load-row:nth-of-type(1) > b.num",
@@ -2015,8 +2054,8 @@
       "redacted": false
     },
     {
-      "id": "dom-20e49dd0",
-      "text": "69%",
+      "id": "dom-04e23325",
+      "text": "68%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td:nth-of-type(2) > span.load-cell > span.load-row:nth-of-type(2) > b.num",
@@ -2111,8 +2150,8 @@
       "redacted": false
     },
     {
-      "id": "dom-fd097448",
-      "text": "1.6",
+      "id": "dom-e97bf2a3",
+      "text": "10.7",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(1) > span.num:nth-of-type(2)",
@@ -2171,8 +2210,8 @@
       "redacted": false
     },
     {
-      "id": "dom-70bc190d",
-      "text": "1.0",
+      "id": "dom-089ec9be",
+      "text": "6.6",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(2) > span.num:nth-of-type(2)",
@@ -2195,11 +2234,23 @@
       "redacted": false
     },
     {
-      "id": "dom-51602a0a",
+      "id": "dom-237f20be",
+      "text": "Agent 版本",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-version.mono:nth-of-type(4) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-eb4397e2",
       "text": "0.1.0",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td.mono:nth-of-type(4)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-version.mono:nth-of-type(4)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -2207,11 +2258,23 @@
       "redacted": false
     },
     {
-      "id": "dom-766126e3",
+      "id": "dom-4c8632bc",
+      "text": "接入标识",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-id:nth-of-type(5) > span.at-label:nth-of-type(1)",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-5ebffd64",
       "text": "node-2",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td:nth-of-type(5) > span.copy-value.mono > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -2219,11 +2282,11 @@
       "redacted": false
     },
     {
-      "id": "dom-0bec5d71",
+      "id": "dom-9373ce46",
       "text": "复制新加坡 · core-02 接入标识",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td:nth-of-type(5) > span.copy-value.mono > button.copy-button",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > button.copy-button",
       "visibility": "visually-hidden",
       "attribute": "aria-label",
       "reference": null,
@@ -2231,11 +2294,23 @@
       "redacted": false
     },
     {
-      "id": "dom-531d4175",
+      "id": "dom-b1a71f19",
+      "text": "优先级",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-priority.num:nth-of-type(6) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-bdd4ae16",
       "text": "80",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td.num.num-col:nth-of-type(6)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-priority.num:nth-of-type(6)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -2483,8 +2558,8 @@
       "redacted": false
     },
     {
-      "id": "dom-20700d23",
-      "text": "11%",
+      "id": "dom-b468a75a",
+      "text": "14%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td:nth-of-type(2) > span.load-cell > span.load-row:nth-of-type(1) > b.num",
@@ -2531,8 +2606,8 @@
       "redacted": false
     },
     {
-      "id": "dom-0a28124d",
-      "text": "29%",
+      "id": "dom-797f46ab",
+      "text": "30%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td:nth-of-type(2) > span.load-cell > span.load-row:nth-of-type(2) > b.num",
@@ -2627,8 +2702,8 @@
       "redacted": false
     },
     {
-      "id": "dom-96956fb6",
-      "text": "1.1",
+      "id": "dom-5da7043e",
+      "text": "6.2",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(1) > span.num:nth-of-type(2)",
@@ -2687,8 +2762,8 @@
       "redacted": false
     },
     {
-      "id": "dom-0d5b87e7",
-      "text": "558.0",
+      "id": "dom-2fd7bea3",
+      "text": "3.1",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(2) > span.num:nth-of-type(2)",
@@ -2699,8 +2774,8 @@
       "redacted": false
     },
     {
-      "id": "dom-4d12bcfc",
-      "text": "KiB/s",
+      "id": "dom-b58359c6",
+      "text": "MiB/s",
       "kind": "text",
       "channel": "text",
       "location": "div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(2) > span.num:nth-of-type(2) > span.unit",
@@ -2711,11 +2786,23 @@
       "redacted": false
     },
     {
-      "id": "dom-0e57b9c9",
+      "id": "dom-942b5a65",
+      "text": "Agent 版本",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-version.mono:nth-of-type(4) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-98b6f33b",
       "text": "0.1.0",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td.mono:nth-of-type(4)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-version.mono:nth-of-type(4)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -2723,11 +2810,23 @@
       "redacted": false
     },
     {
-      "id": "dom-3b15906f",
+      "id": "dom-ba9148d9",
+      "text": "接入标识",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-id:nth-of-type(5) > span.at-label:nth-of-type(1)",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-c9d26942",
       "text": "node-3",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td:nth-of-type(5) > span.copy-value.mono > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -2735,11 +2834,11 @@
       "redacted": false
     },
     {
-      "id": "dom-0ed0552a",
+      "id": "dom-32cc4667",
       "text": "复制香港 · relay-03 接入标识",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td:nth-of-type(5) > span.copy-value.mono > button.copy-button",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > button.copy-button",
       "visibility": "visually-hidden",
       "attribute": "aria-label",
       "reference": null,
@@ -2747,11 +2846,23 @@
       "redacted": false
     },
     {
-      "id": "dom-675e4fd9",
+      "id": "dom-efbb0a24",
+      "text": "优先级",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-priority.num:nth-of-type(6) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-90c76eca",
       "text": "70",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td.num.num-col:nth-of-type(6)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-priority.num:nth-of-type(6)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -2987,8 +3098,8 @@
       "redacted": false
     },
     {
-      "id": "dom-5f6e6505",
-      "text": "72%",
+      "id": "dom-7b5f868f",
+      "text": "74%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td:nth-of-type(2) > span.load-cell > span.load-row:nth-of-type(1) > b.num",
@@ -3035,8 +3146,8 @@
       "redacted": false
     },
     {
-      "id": "dom-a8fafee2",
-      "text": "87%",
+      "id": "dom-35005874",
+      "text": "85%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td:nth-of-type(2) > span.load-cell > span.load-row:nth-of-type(2) > b.num",
@@ -3131,8 +3242,8 @@
       "redacted": false
     },
     {
-      "id": "dom-5db1ea67",
-      "text": "1.1",
+      "id": "dom-9960dd80",
+      "text": "883.6",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(1) > span.num:nth-of-type(2)",
@@ -3143,8 +3254,8 @@
       "redacted": false
     },
     {
-      "id": "dom-44fcc890",
-      "text": "MiB/s",
+      "id": "dom-849c99e2",
+      "text": "KiB/s",
       "kind": "text",
       "channel": "text",
       "location": "div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(1) > span.num:nth-of-type(2) > span.unit",
@@ -3191,8 +3302,8 @@
       "redacted": false
     },
     {
-      "id": "dom-386541e1",
-      "text": "433.5",
+      "id": "dom-f4a5798a",
+      "text": "343.6",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(2) > span.num:nth-of-type(2)",
@@ -3215,11 +3326,23 @@
       "redacted": false
     },
     {
-      "id": "dom-338cb3a8",
+      "id": "dom-bf11cd88",
+      "text": "Agent 版本",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-version.mono:nth-of-type(4) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-6388cc0c",
       "text": "0.1.0",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td.mono:nth-of-type(4)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-version.mono:nth-of-type(4)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -3227,11 +3350,23 @@
       "redacted": false
     },
     {
-      "id": "dom-3c60b077",
+      "id": "dom-69fdd1a6",
+      "text": "接入标识",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-id:nth-of-type(5) > span.at-label:nth-of-type(1)",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-6f6e2564",
       "text": "node-4",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td:nth-of-type(5) > span.copy-value.mono > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -3239,11 +3374,11 @@
       "redacted": false
     },
     {
-      "id": "dom-09098859",
+      "id": "dom-cf03c448",
       "text": "复制法兰克福 · eu-01 接入标识",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td:nth-of-type(5) > span.copy-value.mono > button.copy-button",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > button.copy-button",
       "visibility": "visually-hidden",
       "attribute": "aria-label",
       "reference": null,
@@ -3251,11 +3386,23 @@
       "redacted": false
     },
     {
-      "id": "dom-474f42e1",
+      "id": "dom-fe66d9b7",
+      "text": "优先级",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-priority.num:nth-of-type(6) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-dd5bb3ae",
       "text": "60",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td.num.num-col:nth-of-type(6)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-priority.num:nth-of-type(6)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -3671,11 +3818,23 @@
       "redacted": false
     },
     {
-      "id": "dom-28a72907",
+      "id": "dom-bf53c1e7",
+      "text": "Agent 版本",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(5) > td.at-version.mono:nth-of-type(4) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-0bb7fc65",
       "text": "0.1.0",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(5) > td.mono:nth-of-type(4)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(5) > td.at-version.mono:nth-of-type(4)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -3683,11 +3842,23 @@
       "redacted": false
     },
     {
-      "id": "dom-873838d3",
+      "id": "dom-4eb07133",
+      "text": "接入标识",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(5) > td.at-id:nth-of-type(5) > span.at-label:nth-of-type(1)",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-bebf1926",
       "text": "node-5",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(5) > td:nth-of-type(5) > span.copy-value.mono > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(5) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -3695,11 +3866,11 @@
       "redacted": false
     },
     {
-      "id": "dom-00dbe04c",
+      "id": "dom-c2ca21a5",
       "text": "复制洛杉矶 · west-01 接入标识",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(5) > td:nth-of-type(5) > span.copy-value.mono > button.copy-button",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(5) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > button.copy-button",
       "visibility": "visually-hidden",
       "attribute": "aria-label",
       "reference": null,
@@ -3707,11 +3878,23 @@
       "redacted": false
     },
     {
-      "id": "dom-6e07715d",
+      "id": "dom-630ede72",
+      "text": "优先级",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(5) > td.at-priority.num:nth-of-type(6) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-cd3f0a3a",
       "text": "50",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(5) > td.num.num-col:nth-of-type(6)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(5) > td.at-priority.num:nth-of-type(6)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -4163,11 +4346,23 @@
       "redacted": false
     },
     {
-      "id": "dom-41cf86be",
+      "id": "dom-cef75172",
+      "text": "Agent 版本",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(6) > td.at-version.mono:nth-of-type(4) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-19e85286",
       "text": "0.1.0",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(6) > td.mono:nth-of-type(4)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(6) > td.at-version.mono:nth-of-type(4)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -4175,11 +4370,23 @@
       "redacted": false
     },
     {
-      "id": "dom-d7aa02ab",
+      "id": "dom-5f28c640",
+      "text": "接入标识",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(6) > td.at-id:nth-of-type(5) > span.at-label:nth-of-type(1)",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-826570ac",
       "text": "node-6",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(6) > td:nth-of-type(5) > span.copy-value.mono > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(6) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -4187,11 +4394,11 @@
       "redacted": false
     },
     {
-      "id": "dom-bce4986d",
+      "id": "dom-e2d04440",
       "text": "复制阿姆斯特丹 · ams-01 接入标识",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(6) > td:nth-of-type(5) > span.copy-value.mono > button.copy-button",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(6) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > button.copy-button",
       "visibility": "visually-hidden",
       "attribute": "aria-label",
       "reference": null,
@@ -4199,11 +4406,23 @@
       "redacted": false
     },
     {
-      "id": "dom-612e5366",
+      "id": "dom-8393285d",
+      "text": "优先级",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(6) > td.at-priority.num:nth-of-type(6) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-4a4394f5",
       "text": "45",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(6) > td.num.num-col:nth-of-type(6)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(6) > td.at-priority.num:nth-of-type(6)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -4415,8 +4634,8 @@
       "redacted": false
     },
     {
-      "id": "dom-07dcdd7c",
-      "text": "12%",
+      "id": "dom-2623a86e",
+      "text": "7%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td:nth-of-type(2) > span.load-cell > span.load-row:nth-of-type(1) > b.num",
@@ -4559,8 +4778,8 @@
       "redacted": false
     },
     {
-      "id": "dom-eddc39cf",
-      "text": "3.0",
+      "id": "dom-1e8ae222",
+      "text": "7.7",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(1) > span.num:nth-of-type(2)",
@@ -4619,8 +4838,8 @@
       "redacted": false
     },
     {
-      "id": "dom-9aedfc95",
-      "text": "2.6",
+      "id": "dom-713f5f47",
+      "text": "6.8",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(2) > span.num:nth-of-type(2)",
@@ -4643,11 +4862,23 @@
       "redacted": false
     },
     {
-      "id": "dom-f4d30eed",
+      "id": "dom-974fcc39",
+      "text": "Agent 版本",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td.at-version.mono:nth-of-type(4) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-8acf60af",
       "text": "0.1.0",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td.mono:nth-of-type(4)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td.at-version.mono:nth-of-type(4)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -4655,11 +4886,23 @@
       "redacted": false
     },
     {
-      "id": "dom-061b6d9f",
+      "id": "dom-8d3afcad",
+      "text": "接入标识",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td.at-id:nth-of-type(5) > span.at-label:nth-of-type(1)",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-72e49dba",
       "text": "node-7",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td:nth-of-type(5) > span.copy-value.mono > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -4667,11 +4910,11 @@
       "redacted": false
     },
     {
-      "id": "dom-1a54b58e",
+      "id": "dom-a77076e1",
       "text": "复制首尔 · kr-01 接入标识",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td:nth-of-type(5) > span.copy-value.mono > button.copy-button",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > button.copy-button",
       "visibility": "visually-hidden",
       "attribute": "aria-label",
       "reference": null,
@@ -4679,11 +4922,23 @@
       "redacted": false
     },
     {
-      "id": "dom-03bab08e",
+      "id": "dom-a1569ee8",
+      "text": "优先级",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td.at-priority.num:nth-of-type(6) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-9c6be63d",
       "text": "40",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td.num.num-col:nth-of-type(6)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td.at-priority.num:nth-of-type(6)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -4931,8 +5186,8 @@
       "redacted": false
     },
     {
-      "id": "dom-54f4f555",
-      "text": "32%",
+      "id": "dom-3182621e",
+      "text": "22%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td:nth-of-type(2) > span.load-cell > span.load-row:nth-of-type(1) > b.num",
@@ -5075,8 +5330,8 @@
       "redacted": false
     },
     {
-      "id": "dom-47a6593f",
-      "text": "1.5",
+      "id": "dom-db2fcb6d",
+      "text": "461.5",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(1) > span.num:nth-of-type(2)",
@@ -5087,8 +5342,8 @@
       "redacted": false
     },
     {
-      "id": "dom-14eaf19c",
-      "text": "MiB/s",
+      "id": "dom-7d59fb66",
+      "text": "KiB/s",
       "kind": "text",
       "channel": "text",
       "location": "div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(1) > span.num:nth-of-type(2) > span.unit",
@@ -5135,8 +5390,8 @@
       "redacted": false
     },
     {
-      "id": "dom-9ad96a3d",
-      "text": "2.5",
+      "id": "dom-2671072e",
+      "text": "780.9",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(2) > span.num:nth-of-type(2)",
@@ -5147,8 +5402,8 @@
       "redacted": false
     },
     {
-      "id": "dom-1c4d6ee3",
-      "text": "MiB/s",
+      "id": "dom-8d05c2cd",
+      "text": "KiB/s",
       "kind": "text",
       "channel": "text",
       "location": "div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(2) > span.num:nth-of-type(2) > span.unit",
@@ -5159,11 +5414,23 @@
       "redacted": false
     },
     {
-      "id": "dom-e5ca103c",
+      "id": "dom-4c24efcc",
+      "text": "Agent 版本",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-version.mono:nth-of-type(4) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-91656a40",
       "text": "0.1.0",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.mono:nth-of-type(4)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-version.mono:nth-of-type(4)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -5171,11 +5438,23 @@
       "redacted": false
     },
     {
-      "id": "dom-474fc8c7",
+      "id": "dom-a3b7a49a",
+      "text": "接入标识",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-id:nth-of-type(5) > span.at-label:nth-of-type(1)",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-9a1d42fc",
       "text": "node-8",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td:nth-of-type(5) > span.copy-value.mono > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -5183,11 +5462,11 @@
       "redacted": false
     },
     {
-      "id": "dom-1a9503af",
+      "id": "dom-a545de2a",
       "text": "复制圣何塞 · sjc-02 接入标识",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td:nth-of-type(5) > span.copy-value.mono > button.copy-button",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > button.copy-button",
       "visibility": "visually-hidden",
       "attribute": "aria-label",
       "reference": null,
@@ -5195,11 +5474,23 @@
       "redacted": false
     },
     {
-      "id": "dom-dc73a7c0",
+      "id": "dom-5eec754b",
+      "text": "优先级",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-priority.num:nth-of-type(6) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-b0f1a607",
       "text": "30",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.num.num-col:nth-of-type(6)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-priority.num:nth-of-type(6)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -5423,8 +5714,8 @@
       "redacted": false
     },
     {
-      "id": "dom-7cb6f7e2",
-      "text": "16%",
+      "id": "dom-e8be5dab",
+      "text": "13%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td:nth-of-type(2) > span.load-cell > span.load-row:nth-of-type(1) > b.num",
@@ -5471,8 +5762,8 @@
       "redacted": false
     },
     {
-      "id": "dom-0ae209bf",
-      "text": "47%",
+      "id": "dom-0ee68d39",
+      "text": "45%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td:nth-of-type(2) > span.load-cell > span.load-row:nth-of-type(2) > b.num",
@@ -5567,8 +5858,8 @@
       "redacted": false
     },
     {
-      "id": "dom-55f24087",
-      "text": "1.0",
+      "id": "dom-ff914b4a",
+      "text": "3.1",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(1) > span.num:nth-of-type(2)",
@@ -5627,8 +5918,8 @@
       "redacted": false
     },
     {
-      "id": "dom-8fca08ed",
-      "text": "609.9",
+      "id": "dom-a82228e0",
+      "text": "1.8",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(2) > span.num:nth-of-type(2)",
@@ -5639,8 +5930,8 @@
       "redacted": false
     },
     {
-      "id": "dom-7b9a889a",
-      "text": "KiB/s",
+      "id": "dom-68d92c08",
+      "text": "MiB/s",
       "kind": "text",
       "channel": "text",
       "location": "div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(2) > span.num:nth-of-type(2) > span.unit",
@@ -5651,11 +5942,23 @@
       "redacted": false
     },
     {
-      "id": "dom-59b7254b",
+      "id": "dom-732d00fb",
+      "text": "Agent 版本",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-version.mono:nth-of-type(4) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-007dafd9",
       "text": "0.1.0",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.mono:nth-of-type(4)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-version.mono:nth-of-type(4)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -5663,11 +5966,23 @@
       "redacted": false
     },
     {
-      "id": "dom-23a9386b",
+      "id": "dom-37d01857",
+      "text": "接入标识",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-id:nth-of-type(5) > span.at-label:nth-of-type(1)",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-b7a3d5f6",
       "text": "node-9",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td:nth-of-type(5) > span.copy-value.mono > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -5675,11 +5990,11 @@
       "redacted": false
     },
     {
-      "id": "dom-2ba3fa7a",
+      "id": "dom-82f5e7fb",
       "text": "复制悉尼 · syd-01 接入标识",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td:nth-of-type(5) > span.copy-value.mono > button.copy-button",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > button.copy-button",
       "visibility": "visually-hidden",
       "attribute": "aria-label",
       "reference": null,
@@ -5687,11 +6002,23 @@
       "redacted": false
     },
     {
-      "id": "dom-723bd856",
+      "id": "dom-b9c0f1b6",
+      "text": "优先级",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-priority.num:nth-of-type(6) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-970f7549",
       "text": "20",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.num.num-col:nth-of-type(6)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-priority.num:nth-of-type(6)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -6071,11 +6398,23 @@
       "redacted": false
     },
     {
-      "id": "dom-6dc3285c",
+      "id": "dom-548abfa8",
+      "text": "Agent 版本",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(10) > td.at-version.mono:nth-of-type(4) > span.at-label:nth-of-type(1)",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-bcc7207c",
       "text": "未上报",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(10) > td.mono:nth-of-type(4) > span.muted",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(10) > td.at-version.mono:nth-of-type(4) > span.muted:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -6083,11 +6422,23 @@
       "redacted": false
     },
     {
-      "id": "dom-06650bf7",
+      "id": "dom-f5b038f1",
+      "text": "接入标识",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(10) > td.at-id:nth-of-type(5) > span.at-label:nth-of-type(1)",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-54f687cc",
       "text": "node-10",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(10) > td:nth-of-type(5) > span.copy-value.mono > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(10) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -6095,11 +6446,11 @@
       "redacted": false
     },
     {
-      "id": "dom-7a154f07",
+      "id": "dom-d0451ef4",
       "text": "复制备用 · standby 接入标识",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(10) > td:nth-of-type(5) > span.copy-value.mono > button.copy-button",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(10) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > button.copy-button",
       "visibility": "visually-hidden",
       "attribute": "aria-label",
       "reference": null,
@@ -6107,11 +6458,23 @@
       "redacted": false
     },
     {
-      "id": "dom-1ed3745a",
+      "id": "dom-b28efeec",
+      "text": "优先级",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(10) > td.at-priority.num:nth-of-type(6) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-ec616abf",
       "text": "0",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(10) > td.num.num-col:nth-of-type(6)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(10) > td.at-priority.num:nth-of-type(6)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -6491,11 +6854,23 @@
       "redacted": false
     },
     {
-      "id": "dom-9a8af1d9",
+      "id": "dom-9f2a4b15",
+      "text": "Agent 版本",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(11) > td.at-version.mono:nth-of-type(4) > span.at-label:nth-of-type(1)",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-8a9ab4ad",
       "text": "未上报",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(11) > td.mono:nth-of-type(4) > span.muted",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(11) > td.at-version.mono:nth-of-type(4) > span.muted:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -6503,11 +6878,23 @@
       "redacted": false
     },
     {
-      "id": "dom-4f150d5d",
+      "id": "dom-d9ee19d4",
+      "text": "接入标识",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(11) > td.at-id:nth-of-type(5) > span.at-label:nth-of-type(1)",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-0916d12c",
       "text": "node-11",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(11) > td:nth-of-type(5) > span.copy-value.mono > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(11) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -6515,11 +6902,11 @@
       "redacted": false
     },
     {
-      "id": "dom-bd89880e",
+      "id": "dom-86c602b7",
       "text": "复制东京 · edge-02 接入标识",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(11) > td:nth-of-type(5) > span.copy-value.mono > button.copy-button",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(11) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > button.copy-button",
       "visibility": "visually-hidden",
       "attribute": "aria-label",
       "reference": null,
@@ -6527,11 +6914,23 @@
       "redacted": false
     },
     {
-      "id": "dom-d89461f7",
+      "id": "dom-d6cef161",
+      "text": "优先级",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(11) > td.at-priority.num:nth-of-type(6) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-fd6ad942",
       "text": "0",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(11) > td.num.num-col:nth-of-type(6)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(11) > td.at-priority.num:nth-of-type(6)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -6791,8 +7190,8 @@
       "redacted": false
     },
     {
-      "id": "dom-60dac5ce",
-      "text": "sample-token-not-valid-e92ee779",
+      "id": "dom-07bfc848",
+      "text": "sample-token-not-valid-93f525cb",
       "kind": "text",
       "channel": "text",
       "location": "html.is-locked > body > div.overlay.overlay-center:nth-of-type(2) > div.dialog.dialog-center > div.dialog-body:nth-of-type(2) > div.inspector-form > div.token-reveal:nth-of-type(1) > div.code-block:nth-of-type(2) > pre",

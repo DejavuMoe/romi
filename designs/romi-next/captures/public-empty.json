@@ -1,9 +1,13 @@
 {
   "schemaVersion": 1,
   "generator": "prototype-first-ui/collect_dom_content.js",
-  "capturedAt": "2026-12-03T02:03:51.530Z",
+  "capturedAt": "2026-12-03T12:06:25.702Z",
   "page": {
-    "url": "http://127.0.0.1:4316/romi-next/revision-v16/public.html",
+    "url": "http://127.0.0.1:4311/romi-next/public.html?state=empty&theme=light",
+    "reviewState": {
+      "state": "empty",
+      "theme": "light"
+    },
     "title": "romi",
     "language": "zh-CN",
     "viewport": {
@@ -299,11 +303,11 @@
       "redacted": false
     },
     {
-      "id": "dom-9bca3275",
+      "id": "dom-32629787",
       "text": "搜索节点",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "main#main > section.fleet > div.fleet-bar:nth-of-type(1) > div.fleet-tools:nth-of-type(2) > label.search-field > input",
+      "location": "main#main > section.fleet > div.fleet-bar:nth-of-type(1) > div.fleet-tools:nth-of-type(2) > span.search-field > input",
       "visibility": "visible",
       "attribute": "aria-label",
       "reference": null,
@@ -311,11 +315,11 @@
       "redacted": false
     },
     {
-      "id": "dom-31a4fe21",
+      "id": "dom-a37e2bdd",
       "text": "搜索名称、地区或系统",
       "kind": "attribute",
       "channel": "placeholder",
-      "location": "main#main > section.fleet > div.fleet-bar:nth-of-type(1) > div.fleet-tools:nth-of-type(2) > label.search-field > input",
+      "location": "main#main > section.fleet > div.fleet-bar:nth-of-type(1) > div.fleet-tools:nth-of-type(2) > span.search-field > input",
       "visibility": "visible",
       "attribute": "placeholder",
       "reference": null,

@@ -37,7 +37,7 @@
       price: 8, currency: "USD", billing_cycle: "monthly", expires: 29,
       traffic_limit: 1000 * GiB, traffic_mode: "sum", traffic_reset_day: 1, traffic_unit: "GB",
       total_rx: 2.19 * TiB, total_tx: 1.09 * TiB, month_rx: 431 * GiB, month_tx: 287 * GiB,
-      bandwidth_down: 1000, bandwidth_up: 1000, ipv4: "192.0.2.12", ipv6: "2001:db8::12",
+      bandwidth_down: 1000, bandwidth_up: 1000, ipv4: "192.0.2.12", ipv6: "2001:db8:85a3:8d3:1319:8a2e:370:7348",
       since: 18 * DAY + 2 * HOUR, boot: 18 * DAY + 2 * HOUR, remark: "API 与队列", notify: true,
       swapfile: 0, zram: { total: 2, used: 0.32, devices: 1 },
     },

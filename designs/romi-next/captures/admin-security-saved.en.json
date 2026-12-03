@@ -1,9 +1,12 @@
 {
   "schemaVersion": 1,
   "generator": "prototype-first-ui/collect_dom_content.js",
-  "capturedAt": "2026-12-03T02:12:30.243Z",
+  "capturedAt": "2026-12-03T12:14:05.381Z",
   "page": {
-    "url": "http://127.0.0.1:4316/romi-next/revision-v16/index.html",
+    "url": "http://127.0.0.1:4311/romi-next/index.html?theme=light",
+    "reviewState": {
+      "theme": "light"
+    },
     "title": "Security · romi",
     "language": "en",
     "viewport": {
@@ -707,8 +710,8 @@
       "redacted": false
     },
     {
-      "id": "dom-12de6e0b",
-      "text": "Signed in 12/03/2026, 07:58",
+      "id": "dom-057ff36a",
+      "text": "Signed in 12/03/2026, 18:00",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.security-layout > section.card:nth-of-type(2) > ul.session-list > li > span.session-text:nth-of-type(2) > span.num:nth-of-type(1)",

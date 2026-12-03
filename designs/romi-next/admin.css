@@ -363,16 +363,17 @@
 .admin-table tbody tr:hover {
   background: var(--surface-2);
 }
-.num-col {
-  text-align: right !important;
+.admin-table .num-col {
+  text-align: right;
 }
 .at-node {
   min-width: 220px;
 }
+/* The name starts 16px in, where the tags and the remark under it start. */
 .at-name {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   font-weight: 600;
   font-size: var(--fs-base);
 }
@@ -452,19 +453,49 @@
   justify-items: start;
   gap: 8px;
 }
+/* The column is as wide as its widest rate, so a rate never runs into the next column. */
+.at-net-rates .dir-value {
+  min-width: max-content;
+}
 .admin-table .copy-text {
   overflow-wrap: normal;
   white-space: nowrap;
 }
-.at-actions {
-  text-align: right !important;
-  vertical-align: middle !important;
+/* A full IPv6 address takes two lines rather than a wider column. */
+.admin-table .addr-line {
+  align-items: baseline;
 }
-.admin-table tr[data-status="offline"] .load-cell,
-.admin-table tr[data-status="never"] .load-cell,
-.admin-table tr[data-status="offline"] .at-net,
-.admin-table tr[data-status="never"] .at-net {
-  opacity: 0.5;
+.admin-table .addr-line .copy-text {
+  max-width: 24ch;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+/* With a mouse the copy control overhangs its line instead of making it
+   taller, so an address or an id starts on the same line as the name. */
+@media (pointer: fine) and (min-width: 768px) {
+  .admin-table .copy-value {
+    height: 1lh;
+  }
+  .admin-table .addr-line {
+    min-height: 0;
+  }
+  .admin-table .addr-line + .addr-line {
+    margin-top: 8px;
+  }
+}
+/* A phone card names the three values that lose their column heading. */
+.at-label {
+  display: none;
+}
+.admin-table .at-actions {
+  text-align: right;
+}
+/* The button is centred on the name's first line, which is one root line tall. */
+.at-actions .btn {
+  margin-top: calc((1rlh - var(--control-sm)) / 2);
+}
+.admin-table tr:is([data-status="offline"], [data-status="never"]) :is(.meter, .spark, .dir) {
+  opacity: 0.45;
 }
 
 /* ---- inspector -------------------------------------------------------------- */
@@ -538,12 +569,17 @@
 .form-set legend + * {
   clear: both;
 }
+/* The unit beside a figure: a select inside the field's frame. A select takes
+   no child element, so its chevron is the icon set's chevron-down as a mask
+   over the field, in the ink Select gives its own. */
 .input-unit {
+  appearance: none;
   width: auto;
   min-width: 78px;
-  padding: 0 10px;
+  padding: 0 28px 0 10px;
   border: 0;
   border-left: 1px solid var(--line);
+  border-radius: 0;
   background: var(--surface-2);
   color: var(--text-2);
   font-size: var(--fs-md);
@@ -553,6 +589,50 @@
   outline: 2px solid var(--focus);
   outline-offset: -2px;
   border-radius: 0;
+}
+.input-group:has(> .input-unit) {
+  position: relative;
+}
+.input-group:has(> .input-unit)::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  width: 14px;
+  height: 14px;
+  translate: 0 -50%;
+  background: var(--text-3);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+}
+/* A date keeps the engine's picker and its segmented editing. Where the
+   engine exposes its button, that is redrawn as the icon set's calendar in the
+   same ink, and the segment being edited takes the accent tint. */
+.input[type="date"] {
+  appearance: none;
+}
+.input[type="date"]::-webkit-date-and-time-value {
+  text-align: start;
+}
+.input[type="date"]::-webkit-calendar-picker-indicator {
+  width: 16px;
+  height: 16px;
+  margin: 0 0 0 8px;
+  padding: 0;
+  background: var(--text-3);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2v3'/%3E%3Cpath d='M16 2v3'/%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Cpath d='M3 9h18'/%3E%3C/svg%3E") center / contain no-repeat;
+  cursor: pointer;
+}
+.input[type="date"]::-webkit-calendar-picker-indicator:hover {
+  background: var(--text);
+}
+.input[type="date"]::-webkit-datetime-edit-year-field:focus,
+.input[type="date"]::-webkit-datetime-edit-month-field:focus,
+.input[type="date"]::-webkit-datetime-edit-day-field:focus {
+  border-radius: var(--r-xs);
+  background: var(--accent-soft);
+  color: var(--text);
+  outline: none;
 }
 .inspector-actions {
   display: flex;
@@ -621,6 +701,9 @@
 }
 .disclosure summary::-webkit-details-marker {
   display: none;
+}
+.disclosure summary::marker {
+  content: "";
 }
 .disclosure summary .icon {
   color: var(--text-3);
@@ -879,9 +962,10 @@
 }
 .card-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
 }
 .card-title {
   display: flex;
@@ -1099,6 +1183,7 @@
    card the list takes that card's height and scrolls inside it. */
 .switch-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   margin: 0 -8px;
   overflow-y: auto;
@@ -1426,7 +1511,7 @@
   position: fixed;
   z-index: 25;
   left: calc(240px + 50%);
-  bottom: 22px;
+  bottom: 24px;
   translate: calc(-50% - 120px) 30px;
   display: flex;
   align-items: center;
@@ -1505,7 +1590,7 @@
 }
 .login-submit {
   width: 100%;
-  min-height: 42px;
+  min-height: 44px;
 }
 .login-back {
   display: inline-flex;
@@ -1628,9 +1713,12 @@
   .admin-table tbody {
     display: block;
   }
+  /* Dense, so the priority moves up beside the version, ahead of the id's
+     full row. */
   .admin-table tbody tr {
     display: grid;
     grid-template-columns: 1fr 1fr;
+    grid-auto-flow: dense;
     gap: 10px 14px;
     padding: 14px 16px;
     border-bottom: 1px solid var(--line);
@@ -1638,24 +1726,47 @@
   .admin-table tbody tr:last-child {
     border-bottom: 0;
   }
-  .admin-table tbody > tr > * {
+  .admin-table tbody > tr > *,
+  .admin-table tbody > tr > *:first-child {
     display: block;
-    padding: 0 !important;
+    padding: 0;
     border: 0;
   }
   .admin-table .at-node,
-  .admin-table .at-addr {
-    grid-column: 1 / -1;
-  }
+  .admin-table .at-addr,
+  .admin-table .at-id,
   .admin-table .at-actions {
     grid-column: 1 / -1;
-    text-align: left !important;
+  }
+  .admin-table .at-version,
+  .admin-table .at-priority {
+    align-self: start;
   }
   .admin-table .at-actions .btn {
     width: 100%;
   }
   .admin-table .num-col {
-    text-align: left !important;
+    text-align: left;
+  }
+  .at-label {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--text-3);
+    font-family: var(--font-sans);
+    font-size: var(--fs-xs);
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+  /* A long address wraps inside the card; its kind stays on the first line. */
+  .admin-table .copy-text {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .addr-line {
+    align-items: baseline;
+  }
+  .load-cell {
+    min-width: 0;
   }
   .form-grid,
   .picker-list {
@@ -1694,48 +1805,31 @@
   .db-size {
     font-size: var(--fs-3xl);
   }
-  .save-bar {
-    left: 16px;
-    right: 16px;
-    translate: 0 30px;
-    border-radius: var(--r-xl);
-  }
-  .save-bar.is-visible {
-    translate: 0 0;
-  }
-  .save-bar > span {
-    flex: 1;
-  }
   .steps li span:last-child {
     display: none;
   }
-}
-.input-unit {
-  appearance: none;
-  padding-right: 28px;
-  background-image: linear-gradient(45deg, transparent 50%, var(--text-3) 50%), linear-gradient(135deg, var(--text-3) 50%, transparent 50%);
-  background-position: calc(100% - 14px) 52%, calc(100% - 9px) 52%;
-  background-size: 5px 5px, 5px 5px;
-  background-repeat: no-repeat;
-  background-color: var(--surface-2);
-}
-@media (max-width: 767px) {
+  /* A swiped card comes to rest on the page margin, not the screen edge. */
   .attention-list {
     flex-wrap: nowrap;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
+    scroll-padding-inline: 16px;
     margin: 0 -16px;
-    padding: 2px 16px 6px;
+    padding: 4px 16px 6px;
     scrollbar-width: none;
   }
   .attention-list > .attention-card {
     flex: 0 0 78%;
     scroll-snap-align: start;
   }
-  /* On a phone the bar spans the screen: the note, then both buttons. */
+  /* On a phone the bar spans the screen: the note, then both buttons. The
+     page keeps room under its last card for the taller bar. */
+  .settings-layout {
+    padding-bottom: 80px;
+  }
   .save-bar {
-    left: 12px;
-    right: 12px;
+    left: 16px;
+    right: 16px;
     flex-wrap: wrap;
     justify-content: flex-end;
     padding: 8px 8px 8px 16px;
@@ -1764,8 +1858,11 @@
     min-height: 44px;
   }
   .view-option,
-  .login-submit,
   .login-back {
     min-height: 44px;
+  }
+  /* The name's line is as tall as the button here, so both start together. */
+  .at-actions .btn {
+    margin-top: 0;
   }
 }

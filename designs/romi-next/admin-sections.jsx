@@ -91,10 +91,7 @@ function ProbeDialog({ probe, nodes, onClose, onSave }) {
         <fieldset className="form-set">
           <legend>{T("执行节点")} <span className="muted num">{v.nodes.length} / {nodes.length}</span></legend>
           <div className="picker-tools">
-            <label className="search-field">
-              <Icon name="search" />
-              <input type="search" aria-label={T("筛选节点")} placeholder={T("筛选节点")} value={q} onChange={(e) => setQ(e.target.value)} />
-            </label>
+            <SearchField label={T("筛选节点")} placeholder={T("筛选节点")} value={q} onChange={setQ} />
             <button type="button" className="link-button" onClick={() => set("nodes", nodes.map((n) => n.id))}>{T("全选")}</button>
             <button type="button" className="link-button" onClick={() => set("nodes", nodes.filter((n) => n.online).map((n) => n.id))}>{T("仅在线")}</button>
             <button type="button" className="link-button" onClick={() => set("nodes", [])}>{T("清空")}</button>
@@ -418,7 +415,7 @@ function RestoreDialog({ file, onClose, onDone }) {
     setRefused("")
     check.current = setTimeout(() => {
       if (restoreFailures >= 4 || password !== "romi-prototype") {
-        if (restoreFailures >= 4) setRefused(T("尝试次数过多，请稍后再试"))
+        if (restoreFailures >= 4) setRefused(T("尝试次数过多，请 15 分钟后再试"))
         else {
           restoreFailures++
           setPasswordError(T("当前密码不正确"))
@@ -562,7 +559,7 @@ function DataPage({ settings, setSettings, state, onRetry, onRestored }) {
             <div className="queue-gauge">
               <span className="muted small">{T("当前排队")}</span>
               <b className="num">{q.queued_ops_current} / {q.queue_capacity}</b>
-              <Meter value={(q.queued_ops_current / q.queue_capacity) * 100} thin tone="neutral" />
+              <Meter value={(q.queued_ops_current / q.queue_capacity) * 100} thin />
             </div>
             <dl className="stat-grid stat-grid-sm">
               <div><dt>{T("已接收")}</dt><dd className="num">{q.accepted_ops_total.toLocaleString()}</dd></div>

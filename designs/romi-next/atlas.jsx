@@ -187,7 +187,9 @@ const STATUS_COLOR = { online: "ok", reconnecting: "warn", offline: "bad", never
 // hands back which group the pointer is on and where the open card should sit.
 function createGlobe(canvas, host, opts) {
   const ctx = canvas.getContext("2d")
-  const motion = !reduceMotion()
+  // Follows the system setting while the page is open, not only at creation.
+  const motionQuery = matchMedia("(prefers-reduced-motion: reduce)")
+  let motion = !motionQuery.matches
   const variant = opts.variant
   const S = {
     w: 0, h: 0, dpr: 1, R: 0, cx: 0, cy: 0, dotR: 1,
@@ -736,6 +738,15 @@ function createGlobe(canvas, host, opts) {
     if (S.visible) { S.dirty = true; wake() }
   }
   document.addEventListener("visibilitychange", onVisibility)
+  // The turn stops or resumes on the next frame rather than easing.
+  const onMotion = () => {
+    motion = !motionQuery.matches
+    S.spinNow = motion && !(S.pressed || S.hover || S.active) ? S.spin : 0
+    S.vlon = S.vlat = 0
+    if (!motion) S.ripples.length = 0
+    setGroups(S.groups)
+  }
+  motionQuery.addEventListener("change", onMotion)
   restyle()
   resize()
   wake()
@@ -766,6 +777,7 @@ function createGlobe(canvas, host, opts) {
       ro.disconnect()
       io.disconnect()
       document.removeEventListener("visibilitychange", onVisibility)
+      motionQuery.removeEventListener("change", onMotion)
       host.removeEventListener("pointerdown", onDown)
       host.removeEventListener("pointermove", onMove)
       host.removeEventListener("pointerup", onUp)
@@ -832,8 +844,11 @@ function Globe({ variant = "hero", nodes = [], beat, theme, connected = true, si
           return
         }
         const w = el.offsetWidth, h = el.offsetHeight
-        const x = at.x + (at.x > at.w * 0.55 ? -w - 18 : 18)
-        const y = Math.max(8, Math.min(at.h - h - 8, at.y - h / 2))
+        // Beside the node while the frame has room for the card on either
+        // side; on a narrow frame, docked to the edge across from the node.
+        const docked = at.w < 2 * w + 36
+        const x = docked ? (at.w - w) / 2 : Math.max(8, Math.min(at.w - w - 8, at.x + (at.x > at.w * 0.55 ? -w - 18 : 18)))
+        const y = docked ? (at.y < at.h / 2 ? at.h - h - 8 : 8) : Math.max(8, Math.min(at.h - h - 8, at.y - h / 2))
         el.style.visibility = "visible"
         el.style.translate = `${Math.round(x)}px ${Math.round(y)}px`
       },
@@ -912,6 +927,13 @@ function GlobeCard({ group, onOpen, pinned, onClose, cardRef, onEnter, onLeave }
   )
 }
 
+// A node's mean rate, both directions, over the last minute of pushes.
+const REGION_SORT_MS = 30000
+function minuteRate(id) {
+  const recent = window.romiSim.spark(id).slice(-30)
+  return recent.length ? recent.reduce((t, p) => t + (p.rx || 0) + (p.tx || 0), 0) / recent.length : 0
+}
+
 // The hero's globe with its hover card, flow key and the list of places. The
 // list is what a keyboard or screen reader uses; the globe is the picture.
 function FleetGlobe({ nodes, beat, theme, connected, onOpen }) {
@@ -926,7 +948,21 @@ function FleetGlobe({ nodes, beat, theme, connected, onOpen }) {
   const byCode = new Map(groups.map((g) => [g.code, g]))
   const code = [pinned && pinned.code, focus, hover].find((c) => c && byCode.has(c)) || null
   const group = code && byCode.get(code)
-  const ordered = [...groups].sort((a, b) => b.rx + b.tx - (a.rx + a.tx) || STATUS_RANK[b.status] - STATUS_RANK[a.status])
+  // Worst status first, then the busiest over the last minute. The order is
+  // taken afresh at most every 30 seconds, and never while the list is under
+  // the pointer, holds the focus or has a card pinned, so a row does not move
+  // away from the hand reaching for it. The figures still follow every push.
+  const list = useRef(null)
+  const listHover = useRef(false)
+  const order = useRef({ codes: [], at: 0 })
+  const frozen = !!pinned || listHover.current || !!(list.current && list.current.contains(document.activeElement))
+  const sameSet = order.current.codes.length === groups.length && groups.every((g) => order.current.codes.includes(g.code))
+  if (!sameSet || (!frozen && Date.now() - order.current.at >= REGION_SORT_MS)) {
+    const mean = new Map(groups.map((g) => [g.code, g.nodes.reduce((t, n) => t + minuteRate(n.id), 0)]))
+    const codes = [...groups].sort((a, b) => STATUS_RANK[b.status] - STATUS_RANK[a.status] || mean.get(b.code) - mean.get(a.code)).map((g) => g.code)
+    order.current = { codes, at: Date.now() }
+  }
+  const ordered = order.current.codes.map((c) => byCode.get(c))
 
   useEffect(() => {
     if (!pinned) return
@@ -980,7 +1016,13 @@ function FleetGlobe({ nodes, beat, theme, connected, onOpen }) {
           <span data-dir="up"><i></i>{T("上传")}</span>
         </div>
       </div>
-      <ul className="region-list" aria-label={T("节点分布")}>
+      <ul
+        ref={list}
+        className="region-list"
+        aria-label={T("节点分布")}
+        onPointerEnter={(e) => { if (e.pointerType === "mouse") listHover.current = true }}
+        onPointerLeave={() => { listHover.current = false }}
+      >
         {ordered.map((g) => (
           <li key={g.code}>
             <button
@@ -988,8 +1030,9 @@ function FleetGlobe({ nodes, beat, theme, connected, onOpen }) {
               className="region-row"
               data-code={g.code}
               data-status={g.status}
-              aria-current={code === g.code ? "true" : undefined}
-              aria-label={g.nodes.length > 1 ? T("{name}，{n} 个节点", { name: Geo.countryName(g.code), n: g.nodes.length }) : T("{name}，{status}", { name: g.nodes[0].name, status: fmt.connectionLabel(g.nodes[0]) })}
+              data-active={code === g.code ? "true" : undefined}
+              aria-haspopup={g.nodes.length > 1 ? "dialog" : undefined}
+              aria-expanded={g.nodes.length > 1 ? !!(pinned && pinned.code === g.code) : undefined}
               onPointerEnter={(e) => e.pointerType === "mouse" && setFocus(g.code)}
               onPointerLeave={(e) => e.pointerType === "mouse" && setFocus(null)}
               onFocus={() => setFocus(g.code)}
@@ -1000,8 +1043,15 @@ function FleetGlobe({ nodes, beat, theme, connected, onOpen }) {
               }}
             >
               <StatusDot status={g.status} />
+              {/* The name a screen reader gets is the row as it reads: the place,
+                  then the node and its status or the count, then the rates.
+                  A row that is not online already shows its status. */}
               <span className="region-row-name">{Geo.countryName(g.code)}</span>
-              {g.nodes.length > 1 && <span className="region-row-count num">{g.nodes.length}</span>}
+              {g.nodes.length > 1 ? (
+                <span className="region-row-count num">{g.nodes.length}<span className="sr-only"> {T("个节点", { n: g.nodes.length })}</span></span>
+              ) : (
+                <span className="sr-only">{g.online ? T("{name}，{status}", { name: g.nodes[0].name, status: fmt.connectionLabel(g.nodes[0]) }) : g.nodes[0].name}</span>
+              )}
               <span className="region-row-rates">
                 {g.online ? (
                   <>
@@ -1113,16 +1163,46 @@ function DayMap({ nodes, theme, label }) {
     glow.addColorStop(1, `rgba(${colors.glow}, 0)`)
     g.fillStyle = glow
     g.beginPath(); g.arc(sx, sy, cell * 5, 0, Math.PI * 2); g.fill()
-    g.fillStyle = `rgb(${getComputedStyle(host.current).getPropertyValue("--map-sun").trim()})`
-    g.beginPath(); g.arc(sx, sy, cell * 0.9, 0, Math.PI * 2); g.fill()
-    // Nodes over the land: a ring of page colour keeps each one legible.
+    // An open ring with eight short rays, so it is never taken for a node.
+    g.strokeStyle = `rgb(${getComputedStyle(host.current).getPropertyValue("--map-sun").trim()})`
+    g.lineCap = "round"
+    g.lineWidth = 1.5
+    g.beginPath(); g.arc(sx, sy, cell * 0.9, 0, Math.PI * 2); g.stroke()
+    g.lineWidth = 1
+    g.beginPath()
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4
+      g.moveTo(sx + Math.cos(a) * cell * 1.4, sy + Math.sin(a) * cell * 1.4)
+      g.lineTo(sx + Math.cos(a) * cell * 2.1, sy + Math.sin(a) * cell * 2.1)
+    }
+    g.stroke()
+    // Nodes over the land, in the shapes the status dot uses: solid online,
+    // half solid in a ring while reconnecting, an open ring offline, a dashed
+    // one before the first report. A disc of page colour keeps each legible.
+    const idle = getComputedStyle(host.current).getPropertyValue("--idle").trim()
     for (const p of groups) {
-      const px = x(p.lon), py = y(p.lat)
+      const px = x(p.lon), py = y(p.lat), r = cell * 0.8
       const tone = colors[STATUS_COLOR[p.status]] || colors.line
       g.fillStyle = bg
       g.beginPath(); g.arc(px, py, cell * 1.25, 0, Math.PI * 2); g.fill()
-      g.fillStyle = tone
-      g.beginPath(); g.arc(px, py, cell * 0.8, 0, Math.PI * 2); g.fill()
+      g.fillStyle = g.strokeStyle = tone
+      g.setLineDash([])
+      if (p.status === "reconnecting") {
+        g.lineWidth = 1
+        g.beginPath(); g.arc(px, py, r - 0.5, 0, Math.PI * 2); g.stroke()
+        g.beginPath(); g.arc(px, py, r, Math.PI / 2, Math.PI * 1.5); g.fill()
+      } else if (p.status === "offline") {
+        g.lineWidth = 2
+        g.beginPath(); g.arc(px, py, r - 1, 0, Math.PI * 2); g.stroke()
+      } else if (p.status === "never") {
+        g.strokeStyle = idle
+        g.lineWidth = 1.5
+        g.setLineDash([2, 2])
+        g.beginPath(); g.arc(px, py, r - 0.75, 0, Math.PI * 2); g.stroke()
+        g.setLineDash([])
+      } else {
+        g.beginPath(); g.arc(px, py, r, 0, Math.PI * 2); g.fill()
+      }
     }
   }, [width, height, now, theme, key])
   return (

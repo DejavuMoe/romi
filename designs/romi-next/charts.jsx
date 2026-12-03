@@ -91,6 +91,8 @@ const KIND = {
   rate: { tick: (v) => `${fmt.axisBytes(v)}/s`, value: (v) => fmt.rate(v), max: (m) => fmt.niceMax(m, "bytes") },
   count: { tick: (v) => String(Math.round(v)), value: (v) => String(Math.round(v)), max: (m) => fmt.niceMax(m) },
   ms: { tick: (v) => `${v < 10 && v % 1 ? v.toFixed(1) : Math.round(v)} ms`, value: (v) => `${v < 10 ? v.toFixed(1) : Math.round(v)} ms`, max: (m) => fmt.niceMax(m) },
+  // Packet loss as the table lists it; the chart draws it as bars.
+  loss: { value: (v) => `${v}%` },
 }
 const AXIS_W = 56
 const AXIS_H = 24
@@ -101,7 +103,19 @@ function HistoryChart({ title, summary, ts, series, kind = "percent", lead, doma
   const wrap = useRef(null)
   const width = useWidth(wrap)
   const [drag, setDrag] = useState(null)
+  // A reading left on the chart after a finger lifts.
+  const [held, setHeld] = useState(false)
   const clipId = useId("clip")
+  const hatchId = useId("hatch")
+  useEffect(() => {
+    if (!held) return
+    const clear = () => { setHeld(false); onHover(null) }
+    // A touch on another chart starts its own reading; only the hold ends here.
+    const outside = (e) => (e.target.closest && e.target.closest(".chart-plot") ? setHeld(false) : clear())
+    const timer = setTimeout(clear, 4000)
+    document.addEventListener("pointerdown", outside)
+    return () => { clearTimeout(timer); document.removeEventListener("pointerdown", outside) }
+  }, [held])
   const K = KIND[kind]
   const [from, to] = domain
   const plotW = Math.max(10, width - AXIS_W - 8)
@@ -126,10 +140,34 @@ function HistoryChart({ title, summary, ts, series, kind = "percent", lead, doma
       const d = Math.abs(x - t)
       if (d < dist) { dist = d; best = i }
     })
-    return { index: best, t }
+    return { index: best, t, dist }
   }
-  const at = hover != null ? ts.findIndex((t) => t === hover) : -1
-  const hoverX = at >= 0 ? X(ts[at]) : null
+  // The crosshair takes a sample only when one is close; further away it stays
+  // under the pointer and reads as no data, never as the neighbouring value.
+  const SNAP = step * 0.8
+  const read = (clientX) => {
+    const { index, t, dist } = nearest(clientX)
+    onHover(index >= 0 && dist <= SNAP ? ts[index] : Math.round(Math.max(from, Math.min(to, t))))
+  }
+  let at = -1
+  if (hover != null) {
+    let dist = SNAP
+    ts.forEach((x, i) => {
+      const d = Math.abs(x - hover)
+      if (inView[i] && d <= dist) { dist = d; at = i }
+    })
+  }
+  const hoverT = hover == null || hover < from || hover > to ? null : at >= 0 ? ts[at] : hover
+  const hoverX = hoverT != null ? X(hoverT) : null
+  // What the stretch around a crosshair with no sample is: a hole between two
+  // samples, or the node having stopped reporting.
+  const missing = () => {
+    const before = ts.filter((x) => x < hoverT).pop()
+    const after = ts.find((x) => x > hoverT)
+    if (before != null && after == null && to - before > step * 2) return T("离线")
+    if (before == null || after == null) return T("无数据")
+    return T("无数据 · {from}–{to}", { from: label(before * 1000), to: label(after * 1000) })
+  }
 
   const paths = shown.map((s) => {
     const segs = runs(s.values.map((v, i) => (inView[i] || (i > 0 && inView[i - 1]) || inView[i + 1] ? v : null)), ts, step * 1.6)
@@ -166,21 +204,34 @@ function HistoryChart({ title, summary, ts, series, kind = "percent", lead, doma
         role="img"
         aria-label={T("{title}，{from} 至 {to}", { title, from: label(from * 1000), to: label(to * 1000) })}
         onPointerMove={(e) => {
-          if (!width) return
-          const { index, t } = nearest(e.clientX)
-          if (index >= 0) onHover(ts[index])
-          if (drag) setDrag({ ...drag, b: Math.max(from, Math.min(to, t)) })
+          if (!width || !e.isPrimary) return
+          read(e.clientX)
+          if (drag) setDrag({ ...drag, b: Math.max(from, Math.min(to, nearest(e.clientX).t)) })
         }}
-        onPointerLeave={() => { onHover(null); }}
+        // A finger leaves when it lifts; its reading stays until the hold ends.
+        onPointerLeave={(e) => { if (e.pointerType !== "touch") onHover(null) }}
         onPointerDown={(e) => {
-          if (e.button !== 0 || !onZoom) return
+          if (e.button !== 0 || !width) return
+          // A finger reads values and never selects a range: the drag would
+          // fight the page scroll, and the range control sits above the chart.
+          if (e.pointerType === "touch") {
+            setHeld(false)
+            read(e.clientX)
+            return
+          }
+          if (!onZoom) return
           e.currentTarget.setPointerCapture(e.pointerId)
           const { t } = nearest(e.clientX)
           setDrag({ a: t, b: t })
         }}
-        onPointerUp={() => {
+        onPointerUp={(e) => {
+          if (e.pointerType === "touch") return setHeld(true)
           if (drag && Math.abs(X(drag.b) - X(drag.a)) > 10) onZoom([Math.min(drag.a, drag.b), Math.max(drag.a, drag.b)])
           setDrag(null)
+        }}
+        onPointerCancel={(e) => {
+          setDrag(null)
+          if (e.pointerType === "touch") setHeld(true)
         }}
         onDoubleClick={() => onZoom && onZoom(null)}
         onKeyDown={(e) => {
@@ -207,9 +258,20 @@ function HistoryChart({ title, summary, ts, series, kind = "percent", lead, doma
             {xTicks.map((t) => (
               <text key={t} x={X(t / 1000)} y={height - 6} className="chart-tick" textAnchor="middle">{label(t)}</text>
             ))}
-            {gapRects.map(([a, b], i) => (
-              <rect key={i} x={X(a)} width={Math.max(1, X(b) - X(a))} y={6} height={plotH - 6} className="chart-gap"></rect>
-            ))}
+            <defs>
+              <pattern id={hatchId} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <line x1="0" x2="0" y1="0" y2="6" className="chart-hatch"></line>
+              </pattern>
+            </defs>
+            {gapRects.map(([a, b], i) => {
+              const w = Math.max(1, X(b) - X(a))
+              return (
+                <g key={i}>
+                  <rect x={X(a)} width={w} y={6} height={plotH - 6} fill={`url(#${hatchId})`} className="chart-gap"></rect>
+                  {w >= 48 && <text x={X(a) + w / 2} y={20} textAnchor="middle" className="chart-gap-label">{T("无数据")}</text>}
+                </g>
+              )
+            })}
             <clipPath id={clipId}><rect x={AXIS_W} y={0} width={plotW} height={plotH + 2}></rect></clipPath>
             <g clipPath={`url(#${clipId})`}>
               {paths.map(({ s, band }) => band.map((d, i) => <path key={`${s.key}b${i}`} d={d} fill={s.color} className="chart-band"></path>))}
@@ -221,7 +283,7 @@ function HistoryChart({ title, summary, ts, series, kind = "percent", lead, doma
             {hoverX != null && (
               <g>
                 <line x1={hoverX} x2={hoverX} y1={6} y2={Y(0)} className="chart-cross"></line>
-                {shown.map((s) => (s.values[at] != null ? <circle key={s.key} cx={hoverX} cy={Y(s.values[at])} r={4} fill={s.color} className="chart-dot"></circle> : null))}
+                {shown.map((s) => (at >= 0 && s.values[at] != null ? <circle key={s.key} cx={hoverX} cy={Y(s.values[at])} r={4} fill={s.color} className="chart-dot"></circle> : null))}
               </g>
             )}
           </svg>
@@ -229,15 +291,16 @@ function HistoryChart({ title, summary, ts, series, kind = "percent", lead, doma
         {nothing && <div className="chart-empty">{empty || T("此时段没有数据")}</div>}
         {hoverX != null && !nothing && (
           <div className="chart-tip" style={{ left: tipLeft ? undefined : hoverX + 12, right: tipLeft ? width - hoverX + 12 : undefined }}>
-            <div className="chart-tip-time">{fmt.full(ts[at] * 1000)}</div>
-            {shown.map((s) => (
+            <div className="chart-tip-time">{fmt.full(hoverT * 1000)}</div>
+            {at < 0 && <div className="chart-tip-row is-missing"><span>{missing()}</span></div>}
+            {at >= 0 && shown.map((s) => (
               <div className="chart-tip-row" key={s.key}>
                 <i style={{ background: s.color }}></i>
                 <strong>{s.values[at] == null ? "—" : K.value(s.values[at])}</strong>
                 <span>{s.label}</span>
               </div>
             ))}
-            {loss && loss[at] ? <div className="chart-tip-row is-loss"><i></i><strong>{loss[at]}%</strong><span>{T("丢包")}</span></div> : null}
+            {loss && at >= 0 && loss[at] ? <div className="chart-tip-row is-loss"><i></i><strong>{loss[at]}%</strong><span>{T("丢包")}</span></div> : null}
           </div>
         )}
       </div>
@@ -246,11 +309,11 @@ function HistoryChart({ title, summary, ts, series, kind = "percent", lead, doma
       <div className="chart-legend">
         {series.map((s) => {
           const off = hidden.includes(s.key)
-          const v = at >= 0 ? s.values[at] : s.values.filter((x) => x != null).slice(-1)[0]
+          const v = hoverT != null ? (at >= 0 ? s.values[at] : null) : s.values.filter((x) => x != null).slice(-1)[0]
           const Tag = onToggle ? "button" : "span"
           return (
             <Tag key={s.key} type={onToggle ? "button" : undefined} className={cx("legend-item", off && "is-off")} aria-pressed={onToggle ? !off : undefined} onClick={onToggle ? () => onToggle(s.key) : undefined}>
-              <i style={{ background: s.color }} className={s.dash ? "is-dashed" : ""}></i>
+              <i style={{ background: s.color, color: s.color }} className={s.dash ? "is-dashed" : ""}></i>
               <span>{s.label}</span>
               <strong>{s.status || (v == null ? "—" : K.value(v))}</strong>
             </Tag>
@@ -262,27 +325,47 @@ function HistoryChart({ title, summary, ts, series, kind = "percent", lead, doma
 }
 
 // The same history as rows, for reading exact values.
-function HistoryTable({ ts, charts }) {
-  const cols = charts.flatMap((c) => c.series.map((s) => ({ ...s, kind: c.kind, chart: c.title })))
-  const rows = ts.map((t, i) => ({ t, i })).reverse().slice(0, 120)
+// `ts` is the time column and every series holds one value per entry of it, so
+// series sampled at different times arrive already aligned, with null where a
+// series has no sample. Only the rows inside `domain` are listed.
+const TABLE_PAGE = 120
+function HistoryTable({ ts, charts, domain, step = 60, label }) {
+  const [pages, setPages] = useState(1)
+  const [from, to] = domain
+  const cols = charts.flatMap((c, n) => c.series.map((s) => ({ ...s, kind: c.kind, chart: c.title, id: `${n}-${s.key}` })))
+  const all = ts.map((t, i) => ({ t, i })).filter(({ t }) => t >= from && t <= to).reverse()
+  const rows = all.slice(0, pages * TABLE_PAGE)
+  // A range that can cross midnight names its days, or both ends read the same.
+  const hours = (to - from) / 3600
+  const clock = fmt.clockFor(hours >= 12 ? 48 : hours)
+  const span = { from: clock(from * 1000), to: clock(to * 1000), step: fmt.bucket(step), n: all.length, m: rows.length }
   return (
-    <div className="history-table-wrap" tabIndex={0} role="region" aria-label={T("历史数据表")}>
-      <table className="data-table history-table">
-        <thead>
-          <tr>
-            <th scope="col">{T("时间")}</th>
-            {cols.map((c) => <th scope="col" key={`${c.chart}-${c.key}`}>{c.chart === c.label ? c.label : `${c.chart} · ${c.label}`}</th>)}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(({ t, i }) => (
-            <tr key={t}>
-              <th scope="row" className="mono">{fmt.full(t * 1000)}</th>
-              {cols.map((c) => <td key={`${c.chart}-${c.key}`} className="num">{c.values[i] == null ? "—" : KIND[c.kind].value(c.values[i])}</td>)}
+    <div className="history-rows">
+      <p className="history-caption num">
+        {rows.length < all.length ? T("{from}–{to} · 每行为 {step} 均值 · 共 {n} 行，显示最新 {m} 行", span) : T("{from}–{to} · 每行为 {step} 均值 · 共 {n} 行", span)}
+      </p>
+      <div className="history-table-wrap" tabIndex={0} role="region" aria-label={label}>
+        <table className="data-table history-table">
+          <thead>
+            <tr>
+              <th scope="col">{T("时间")}</th>
+              {cols.map((c) => <th scope="col" key={c.id}>{c.chart === c.label ? c.label : `${c.chart} · ${c.label}`}</th>)}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map(({ t, i }) => (
+              <tr key={t}>
+                <th scope="row" className="mono">{fmt.full(t * 1000)}</th>
+                {cols.map((c) => {
+                  const v = c.values[i]
+                  return <td key={c.id} className={cx("num", v == null && "is-missing", c.kind === "loss" && v > 0 && "is-loss")}>{v == null ? "—" : KIND[c.kind].value(v)}</td>
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {rows.length < all.length && <Button className="history-more" onClick={() => setPages(pages + 1)}>{T("再显示 120 行")}</Button>}
     </div>
   )
 }
@@ -290,10 +373,12 @@ function HistoryTable({ ts, charts }) {
 // The billing period's usage against its quota, with where the current pace
 // would end the period.
 function QuotaBar({ node, threshold = 80, compact }) {
-  const used = fmt.monthUsage(node)
+  // A node that has never reported has no usage to show, not a usage of zero.
+  const never = !node.last_seen
+  const used = never ? null : fmt.monthUsage(node)
   const limit = node.traffic_limit
-  const pct = limit > 0 ? (used / limit) * 100 : null
-  const proj = limit > 0 ? fmt.projection(node) : null
+  const pct = limit > 0 && !never ? (used / limit) * 100 : null
+  const proj = limit > 0 && !never ? fmt.projection(node) : null
   const projPct = proj ? (proj.value / limit) * 100 : null
   const tone = pct == null ? "normal" : pct >= 100 ? "critical" : pct >= threshold ? "warning" : "normal"
   const projTone = projPct != null && projPct >= 100 ? "critical" : projPct != null && projPct >= threshold ? "warning" : "normal"
@@ -302,18 +387,19 @@ function QuotaBar({ node, threshold = 80, compact }) {
       <div className="quota-row">
         <span className="quota-label">{T("本期流量")}</span>
         <span className="quota-value num">
-          {limit > 0 ? fmt.pair(used, limit) : `${fmt.bytes(used)}`}
+          {limit > 0 ? fmt.quotaPair(used, limit, node.traffic_unit) : never ? "—" : fmt.bytes(used)}
           {limit > 0 ? null : <span className="muted"> {T("· 不限")}</span>}
+          {pct != null && <span className="quota-pct">{pct.toFixed(0)}%</span>}
         </span>
       </div>
       <span className="quota-track" aria-hidden="true">
         {projPct != null && <span className="quota-proj" data-tone={projTone} style={{ width: `${Math.min(100, projPct)}%` }}></span>}
         <span className="quota-fill" style={{ width: `${Math.min(100, pct || 0)}%` }}></span>
-        {limit > 0 && <span className="quota-threshold" style={{ left: `${threshold}%` }}></span>}
+        {limit > 0 && <span className="quota-threshold" data-tip={T("提醒线 {n}%", { n: threshold })} style={{ left: `${threshold}%` }}></span>}
       </span>
       {!compact && (
         <div className="quota-foot">
-          <span>{proj ? <>{T("预计")} <b className={projTone !== "normal" ? `ink-${projTone}` : ""}>{fmt.bytes(proj.value)}</b></> : pct != null ? `${pct.toFixed(0)}%` : fmt.MODES[node.traffic_mode]}</span>
+          <span>{proj ? <>{T("按本期日均推算")} <b className={projTone !== "normal" ? `ink-${projTone}` : ""}>{fmt.bytes(proj.value)}</b></> : fmt.MODES[node.traffic_mode]}</span>
           <span>{T("{date}重置", { date: fmt.shortDate(fmt.nextReset(node.traffic_reset_day || 1)) })}</span>
         </div>
       )}

@@ -9,6 +9,20 @@ const NAV = [
   { id: "settings", label: "设置", icon: "settings" },
 ]
 
+// Why the last session ended, left in sessionStorage for the sign-in card and
+// taken out as it is read, so it shows once and not after another reload.
+const NOTICE_KEY = "romi.notice"
+const NOTICES = { restored: "已恢复，请重新登录", expired: "登录已失效，请重新登录" }
+function takeNotice() {
+  try {
+    const kind = sessionStorage.getItem(NOTICE_KEY)
+    sessionStorage.removeItem(NOTICE_KEY)
+    return NOTICES[kind] ? kind : ""
+  } catch (_) {
+    return ""
+  }
+}
+
 function Login({ site, theme, onTheme, onLogin, publicOpen, notice }) {
   const [account, setAccount] = useState("")
   const [password, setPassword] = useState("")
@@ -22,7 +36,8 @@ function Login({ site, theme, onTheme, onLogin, publicOpen, notice }) {
     setError("")
     setTimeout(() => {
       setBusy(false)
-      if (fails.current >= 4) return setError(T("尝试次数过多，请稍后再试"))
+      // The Hub locks sign-in for 15 minutes.
+      if (fails.current >= 4) return setError(T("尝试次数过多，请 15 分钟后再试"))
       if (account !== "admin" || password !== "romi-prototype") {
         fails.current++
         setError(T("账号或密码不正确"))
@@ -40,7 +55,7 @@ function Login({ site, theme, onTheme, onLogin, publicOpen, notice }) {
           <Brand name={site} size={28} />
         </div>
         <h1>{T("登录")}</h1>
-        {notice && <Notice tone="info" icon="info">{notice}</Notice>}
+        {NOTICES[notice] && <Notice tone="info">{T(NOTICES[notice])}</Notice>}
         <Field label={T("账号")}>
           <Input data-autofocus autoComplete="username" value={account} onChange={(e) => { setAccount(e.target.value); setError("") }} />
         </Field>
@@ -102,8 +117,9 @@ function AdminApp() {
   const locale = useLocale()
   const { nodes: live, tick, connected } = useFleet()
   const [route, go] = useRoute("nodes")
-  const [logged, setLogged] = useState(scenario !== "login")
-  const [loginNotice, setLoginNotice] = useState("")
+  const [loginNotice, setLoginNotice] = useState(takeNotice)
+  // A page that reloads with a notice waiting has just lost its session.
+  const [logged, setLogged] = useState(scenario !== "login" && !loginNotice)
   const [settings, setSettings] = useState(() => ({ ...window.romiFixtures.settings }))
   const [probes, setProbes] = useState(() => window.romiFixtures.probes.map((p) => ({ ...p })))
   const [pageState, setPageState] = useState(scenario === "loading" ? "loading" : scenario === "error" ? "error" : "ready")
@@ -123,17 +139,26 @@ function AdminApp() {
   }, [])
 
   const nodes = scenario === "empty" ? [] : live
-  const tone = fleetTone(nodes)
+  const tone = fleetTone(nodes, connected)
   useFavicon(tone)
   useHotkey((e, typing) => logged && !typing && (e.key === "/" || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k")), () => setPalette(true), [logged])
   const section = route[0] === "node" ? "nodes" : NAV.some((n) => n.id === route[0]) ? route[0] : "nodes"
   const selected = route[0] === "node" ? nodes.find((n) => String(n.id) === route[1]) : null
   const inspected = inspect && nodes.find((n) => n.id === inspect.id)
   const openDetail = (n) => go(`node/${n.id}`)
-  const logout = (text) => {
+  const logout = (kind) => {
     setLogged(false)
-    setLoginNotice(typeof text === "string" ? text : "")
+    setLoginNotice(NOTICES[kind] ? kind : "")
     setInspect(null)
+  }
+  // A restore replaces the database under the page, so the page starts over.
+  const restored = () => {
+    try {
+      sessionStorage.setItem(NOTICE_KEY, "restored")
+    } catch (_) {
+      return logout("restored")
+    }
+    location.reload()
   }
   useEffect(() => {
     const label = selected ? selected.name : T(NAV.find((n) => n.id === section)?.label)
@@ -163,7 +188,7 @@ function AdminApp() {
 
   let page
   if (expired) {
-    page = <Empty icon="lock" title={T("登录已失效")} detail={T("当前会话已结束，请重新登录后继续。")} action={T("重新登录")} onAction={() => logout("")} />
+    page = <Empty icon="lock" title={T("登录已失效")} detail={T("当前会话已结束，请重新登录后继续。")} action={T("重新登录")} onAction={() => logout("expired")} />
   } else if (route[0] === "node") {
     page = selected ? (
       <NodeDetail node={selected} beat={tick} theme={theme} admin backLabel={T("节点")} onBack={() => go("nodes")} onManage={(n) => setInspect({ id: n.id, tab: "overview" })} scenarioState={scenario} threshold={Number(settings.notify_traffic) || 80} />
@@ -187,7 +212,7 @@ function AdminApp() {
     )
   } else if (section === "probes") page = <ProbesPage probes={probes} setProbes={setProbes} nodes={nodes} state={pageState} onRetry={retry} />
   else if (section === "notify") page = <NotifyPage settings={settings} setSettings={setSettings} nodes={nodes} state={pageState} onRetry={retry} />
-  else if (section === "data") page = <DataPage settings={settings} setSettings={setSettings} state={pageState} onRetry={retry} onRestored={() => logout(T("已恢复，请重新登录"))} />
+  else if (section === "data") page = <DataPage settings={settings} setSettings={setSettings} state={pageState} onRetry={retry} onRestored={restored} />
   else if (section === "security") page = <SecurityPage settings={settings} setSettings={setSettings} state={pageState} onRetry={retry} />
   else page = <SettingsPage settings={settings} setSettings={setSettings} state={pageState} onRetry={retry} />
 

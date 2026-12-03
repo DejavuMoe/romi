@@ -204,6 +204,8 @@ async function loads() {
 
 // 2. No horizontal overflow from 320 to 1440, in either language.
 async function overflow() {
+  // Every page is measured before any is reported, so one run lists them all.
+  const failures = []
   for (const name of OVERFLOW_PAGES) {
     for (const width of WIDTHS) for (const lang of LANGS) {
       const { context, page } = await open(null, name, { width, height: 860, mobile: width < 768, lang })
@@ -228,10 +230,11 @@ async function overflow() {
             .map((el) => el.className || el.tagName),
         }
       })
-      assert.ok(over.scroll <= 0 && !over.items.length, `${name} (${lang}) at ${width}px overflows: ${JSON.stringify(over)}`)
+      if (over.scroll > 0 || over.items.length) failures.push(`${name} (${lang}) at ${width}px overflows: ${JSON.stringify(over)}`)
       await context.close()
     }
   }
+  assert.deepEqual(failures, [], 'pages overflow')
   return `${OVERFLOW_PAGES.length} surfaces stay inside the viewport at ${WIDTHS.join(', ')} px in Chinese and English`
 }
 

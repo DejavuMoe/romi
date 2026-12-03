@@ -1,9 +1,12 @@
 {
   "schemaVersion": 1,
   "generator": "prototype-first-ui/collect_dom_content.js",
-  "capturedAt": "2026-12-03T02:12:15.840Z",
+  "capturedAt": "2026-12-03T12:13:52.169Z",
   "page": {
-    "url": "http://127.0.0.1:4316/romi-next/revision-v16/index.html",
+    "url": "http://127.0.0.1:4311/romi-next/index.html?theme=light",
+    "reviewState": {
+      "theme": "light"
+    },
     "title": "Security · romi",
     "language": "en",
     "viewport": {
@@ -707,8 +710,8 @@
       "redacted": false
     },
     {
-      "id": "dom-c52f8f40",
-      "text": "Signed in 12/03/2026, 07:58",
+      "id": "dom-58c61384",
+      "text": "Signed in 12/03/2026, 17:59",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.security-layout > section.card:nth-of-type(2) > ul.session-list > li:nth-of-type(1) > span.session-text:nth-of-type(2) > span.num:nth-of-type(1)",
@@ -755,8 +758,8 @@
       "redacted": false
     },
     {
-      "id": "dom-c3396a98",
-      "text": "Signed in 11/30/2026, 05:12",
+      "id": "dom-273d2228",
+      "text": "Signed in 11/30/2026, 15:13",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.security-layout > section.card:nth-of-type(2) > ul.session-list > li:nth-of-type(2) > span.session-text:nth-of-type(2) > span.num:nth-of-type(1)",
@@ -815,8 +818,8 @@
       "redacted": false
     },
     {
-      "id": "dom-6e8e36f0",
-      "text": "Signed in 11/22/2026, 09:12",
+      "id": "dom-c5eaca80",
+      "text": "Signed in 11/22/2026, 19:13",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.security-layout > section.card:nth-of-type(2) > ul.session-list > li:nth-of-type(3) > span.session-text:nth-of-type(2) > span.num:nth-of-type(1)",

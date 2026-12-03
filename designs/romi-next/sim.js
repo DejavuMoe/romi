@@ -81,14 +81,16 @@
   let connected = true
   let tickCount = 0
   let paused = false
+  // When the last push arrived; it stands still while nothing comes in.
+  let updatedAt = Date.now()
 
   function fillSpark(node) {
     const t = Date.now() / 1000
     spark[node.id] = Array.from({ length: SPARK }, (_, i) => {
       const at = t - (SPARK - 1 - i) * (PUSH_MS / 1000)
-      if (node._sim.state === "never" || inGap(node.id, at)) return { t: at, cpu: null, rx: null, tx: null }
+      if (node._sim.state === "never" || inGap(node.id, at)) return { t: at, cpu: null, rx: null, tx: null, tcp: null, procs: null }
       const s = sample(node, at)
-      return { t: at, cpu: s.cpu, rx: s.net_rx, tx: s.net_tx, mem: s.mem_used, disk: s.disk_used }
+      return { t: at, cpu: s.cpu, rx: s.net_rx, tx: s.net_tx, mem: s.mem_used, disk: s.disk_used, tcp: s.tcp, procs: s.procs }
     })
   }
   nodes.forEach(fillSpark)
@@ -133,12 +135,13 @@
     if (paused || !connected) return
     const t = Date.now() / 1000
     tickCount++
+    updatedAt = t * 1000
     for (const node of nodes) {
       flap(node, t)
       if (node.online) apply(node, t)
       const s = node.online && node.metrics ? node.metrics : null
       const buf = spark[node.id]
-      buf.push({ t, cpu: s ? s.cpu : null, rx: s ? s.net_rx : null, tx: s ? s.net_tx : null, mem: s ? s.mem_used : null, disk: s ? s.disk_used : null })
+      buf.push({ t, cpu: s ? s.cpu : null, rx: s ? s.net_rx : null, tx: s ? s.net_tx : null, mem: s ? s.mem_used : null, disk: s ? s.disk_used : null, tcp: s ? s.tcp : null, procs: s ? s.procs : null })
       if (buf.length > SPARK) buf.shift()
     }
     emit()
@@ -180,12 +183,17 @@
     const step = Math.max(60, Math.round((hours * 3600) / points / 60) * 60)
     return probes
       .filter((p) => p.nodes.includes(node.id))
-      .map((p) => {
+      .map((p, order) => {
         const base = (F.latency[p.id] && F.latency[p.id][node.id]) || 60
         const rows = []
         let lostTotal = 0
         for (let t = end - (points - 1) * step; t <= end; t += step) {
           if (!booted(node, t) || inGap(node.id, t)) continue
+          // The second task misses three buckets in a row while the node itself
+          // reports, so the tasks' timestamps do not line up by index. Counted
+          // from the newest bucket, so the hole is inside every range.
+          const back = (end - t) / step
+          if (order === 1 && back >= 30 && back < 33) continue
           const d = diurnal(localHour(node, t))
           const jitter = smooth(t, 900, p.id * 31 + node.id) * 0.12 + smooth(t, 120, p.id * 7 + node.id * 3) * 0.05
           const congested = hash(Math.floor(t / 1800), p.id * 97 + node.id) > 0.9
@@ -216,6 +224,7 @@
     pings,
     tick: () => tickCount,
     connected: () => connected,
+    updated: () => updatedAt,
     setConnected(value) {
       connected = value
       emit()
@@ -257,7 +266,7 @@
       base.cpu = 4
       node._sim = { state: "online", base, event: "joined" }
       fillSpark(node)
-      spark[id] = spark[id].map((p) => ({ ...p, cpu: null, rx: null, tx: null }))
+      spark[id] = spark[id].map((p) => ({ ...p, cpu: null, rx: null, tx: null, mem: null, disk: null, tcp: null, procs: null }))
       emit()
     },
     update(id, patch) {

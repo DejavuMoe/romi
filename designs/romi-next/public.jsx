@@ -16,8 +16,9 @@ function zoneLabel(date = new Date()) {
   return `UTC${off < 0 ? "−" : "+"}${hh}:${mm}`
 }
 
+// `nodes` is null until the list is known.
 function Footer({ nodes, connected, theme, tone }) {
-  const regions = new Set(nodes.map((n) => n.country).filter(Boolean)).size
+  const regions = new Set((nodes || []).map((n) => n.country).filter(Boolean)).size
   return (
     <footer className="footer">
       <div className="footer-inner">
@@ -25,11 +26,11 @@ function Footer({ nodes, connected, theme, tone }) {
           <span className="brand footer-brand"><Brand tone={tone} version={window.romiFixtures.version} /></span>
           <ul className="footer-facts">
             <li className="footer-live" data-live={connected}><span className="live-dot"></span>{connected ? T("实时连接") : T("连接中断")}</li>
-            <li className="num">{T("{n} 个节点", { n: nodes.length })} · {T("{n} 个国家/地区", { n: regions })}</li>
+            <li className="num">{nodes ? <>{T("{n} 个节点", { n: nodes.length })} · {T("{n} 个国家/地区", { n: regions })}</> : "—"}</li>
             <li className="num">{T("时间按 {zone} 显示", { zone: zoneLabel() })}</li>
           </ul>
         </div>
-        <DayMap nodes={nodes} theme={theme} label={T("昼夜与节点位置")} />
+        <DayMap nodes={nodes || []} theme={theme} label={T("昼夜与节点位置")} />
       </div>
     </footer>
   )
@@ -38,7 +39,7 @@ function Footer({ nodes, connected, theme, tone }) {
 function PublicApp() {
   const [theme, toggleTheme] = useTheme()
   const locale = useLocale()
-  const { nodes: all, tick, connected } = useFleet()
+  const { nodes: all, tick, connected, updated } = useFleet()
   const [route, go] = useRoute("")
   const settings = window.romiFixtures.settings
   const params = new URLSearchParams(location.search)
@@ -59,7 +60,8 @@ function PublicApp() {
   }, [])
 
   const nodes = scenario === "empty" ? [] : all.filter((n) => n.public).map(anonymous)
-  const tone = fleetTone(nodes)
+  const known = state === "ready"
+  const tone = fleetTone(known ? nodes : null, connected)
   useFavicon(tone)
   const open = (n) => go(`node/${n.id}`)
   useHotkey((e, typing) => !typing && (e.key === "/" || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k")), () => setPalette(true))
@@ -100,6 +102,7 @@ function PublicApp() {
         setView={setView}
         state={state}
         connected={connected}
+        updated={updated}
         onRetry={() => { setState("ready"); toast(T("已重新加载")) }}
       />
     )
@@ -111,7 +114,7 @@ function PublicApp() {
       <header className="topbar">
         <div className="topbar-inner">
           <a className="brand" href="#/" onClick={(e) => { e.preventDefault(); go("") }}>
-            <Brand name={settings.site_name} tone={tone} beat={connected ? tick : undefined} />
+            <Brand name={settings.site_name} tone={tone} beat={tone === "idle" ? undefined : tick} />
           </a>
           <div className="topbar-actions">
             <button type="button" className="search-trigger" onClick={() => setPalette(true)}>
@@ -129,7 +132,7 @@ function PublicApp() {
       <main id="main" className="page" tabIndex={-1} data-screen-id={route[0] === "node" ? "node-detail" : "public"}>
         {content}
       </main>
-      <Footer nodes={nodes} connected={connected} theme={theme} tone={tone} />
+      <Footer nodes={known ? nodes : null} connected={connected} theme={theme} tone={tone} />
       {palette && <Palette items={nodeItems(nodes, open)} onClose={() => setPalette(false)} />}
       <Toasts />
     </>

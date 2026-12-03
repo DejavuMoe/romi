@@ -155,6 +155,39 @@ function Select({ className, children, ...rest }) {
   )
 }
 
+// A figure and its unit in one frame. The field's label and message belong to
+// the input; the unit is a select of its own, named by unitLabel. Each unit is
+// a value, or a [value, shown] pair where the stored value reads differently.
+function UnitInput({ unit, units, unitLabel, onUnit, ...rest }) {
+  return (
+    <span className="input-group">
+      <input className="input" inputMode="decimal" {...rest} />
+      <select className="input-unit" aria-label={unitLabel} value={unit} onChange={(e) => onUnit(e.target.value)}>
+        {units.map((u) => {
+          const [value, shown = value] = [].concat(u)
+          return <option key={value} value={value}>{shown}</option>
+        })}
+      </select>
+    </span>
+  )
+}
+
+// A search field with its own clear button in place of the engine's.
+function SearchField({ label, value, onChange, placeholder, className }) {
+  const ref = useRef(null)
+  return (
+    <span className={cx("search-field", className)}>
+      <Icon name="search" />
+      <input ref={ref} type="search" aria-label={label} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
+      {value && (
+        <button type="button" className="search-clear" aria-label={T("清除搜索")} onClick={() => { onChange(""); ref.current.focus() }}>
+          <Icon name="x" size={14} />
+        </button>
+      )}
+    </span>
+  )
+}
+
 function Switch({ checked, onChange, label, detail, disabled, id }) {
   const own = useId("switch")
   return (
@@ -578,7 +611,7 @@ function useFleet() {
   const [, setVersion] = useState(0)
   useEffect(() => window.romiSim.subscribe(() => setVersion((v) => v + 1)), [])
   const nodes = window.romiSim.nodes().map((n) => ({ ...n }))
-  return { nodes, tick: window.romiSim.tick(), connected: window.romiSim.connected() }
+  return { nodes, tick: window.romiSim.tick(), connected: window.romiSim.connected(), updated: window.romiSim.updated() }
 }
 
 function useNow(ms = 1000) {
@@ -706,8 +739,10 @@ function useRoute(fallback) {
   return [route, go]
 }
 
-// The fleet's overall tone, for the brand mark and the tab icon.
-function fleetTone(nodes) {
+// The fleet's overall tone, for the brand mark and the tab icon. With no list
+// yet, or none arriving, the fleet's health is not known.
+function fleetTone(nodes, connected = true) {
+  if (!nodes || !connected) return "idle"
   const statuses = nodes.map((n) => fmt.connection(n))
   if (statuses.includes("offline")) return "bad"
   const hot = nodes.some((n) => n.online && n.metrics && (n.metrics.cpu >= 85 || fmt.percent(n.metrics.mem_used, n.metrics.mem_total) >= 85 || fmt.percent(n.metrics.disk_used, n.metrics.disk_total) >= 85))
@@ -715,10 +750,11 @@ function fleetTone(nodes) {
   return "ok"
 }
 // Draws the favicon: the mark in white on a violet tile, the probe in the
-// fleet's tone once something needs attention.
+// fleet's tone once something needs attention: on a white disc so it holds at
+// 16px, and an open ring while the tone is not known.
 function useFavicon(tone) {
   useEffect(() => {
-    const probe = { ok: "#ffffff", warn: "#f5b83d", bad: "#ff5a60" }
+    const probe = { warn: "#f5b83d", bad: "#ff6369" }
     const c = document.createElement("canvas")
     c.width = c.height = 64
     const g = c.getContext("2d")
@@ -730,8 +766,17 @@ function useFavicon(tone) {
     g.lineWidth = 3.4
     g.lineCap = "round"
     g.beginPath(); g.moveTo(5.5, 20); g.lineTo(5.5, 12); g.arc(12.5, 12, 7, Math.PI, Math.PI * 1.5); g.stroke()
-    g.fillStyle = probe[tone] || probe.ok
-    g.beginPath(); g.arc(18.3, 5, 2.8, 0, Math.PI * 2); g.fill()
+    g.fillStyle = "#ffffff"
+    if (tone === "idle") {
+      g.lineWidth = 1.4
+      g.beginPath(); g.arc(18.3, 5, 2.8, 0, Math.PI * 2); g.stroke()
+    } else if (probe[tone]) {
+      g.beginPath(); g.arc(18.3, 5, 3.6, 0, Math.PI * 2); g.fill()
+      g.fillStyle = probe[tone]
+      g.beginPath(); g.arc(18.3, 5, 2.6, 0, Math.PI * 2); g.fill()
+    } else {
+      g.beginPath(); g.arc(18.3, 5, 2.8, 0, Math.PI * 2); g.fill()
+    }
     let link = document.querySelector("link[rel=icon]")
     if (!link) {
       link = document.createElement("link")
@@ -760,7 +805,7 @@ function useHotkey(match, handler, deps = []) {
 const scenario = new URLSearchParams(location.search).get("state") || "ready"
 
 Object.assign(window, {
-  cx, reduceMotion, Icon, Mark, Brand, Button, IconButton, Kbd, Field, Input, PasswordInput, Textarea, Select, Switch, Check,
+  cx, reduceMotion, Icon, Mark, Brand, Button, IconButton, Kbd, Field, Input, PasswordInput, Textarea, Select, UnitInput, SearchField, Switch, Check,
   Segmented, Tabs, Dialog, Confirm, toast, Toasts, copyText, CopyValue, CodeBlock, StatusDot, StatusBadge, DirMark, DirValue, Region, LocalSky,
   Meter, Empty, Notice, useFleet, useNow, AnimatedNumber, Quantity, useTheme, ThemeButton, useLocale, LangButton, transition, useRoute,
   fleetTone, useFavicon, useHotkey, useId, scenario, useOverlay,

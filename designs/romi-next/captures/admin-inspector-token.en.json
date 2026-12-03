@@ -1,9 +1,12 @@
 {
   "schemaVersion": 1,
   "generator": "prototype-first-ui/collect_dom_content.js",
-  "capturedAt": "2026-12-03T02:06:22.675Z",
+  "capturedAt": "2026-12-03T12:08:34.539Z",
   "page": {
-    "url": "http://127.0.0.1:4316/romi-next/revision-v16/index.html",
+    "url": "http://127.0.0.1:4311/romi-next/index.html?theme=light",
+    "reviewState": {
+      "theme": "light"
+    },
     "title": "Nodes · romi",
     "language": "en",
     "viewport": {
@@ -611,8 +614,8 @@
       "redacted": false
     },
     {
-      "id": "dom-b3ed8b33",
-      "text": "Memory 87%",
+      "id": "dom-c7f227dd",
+      "text": "Memory 85%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(1)",
@@ -695,8 +698,8 @@
       "redacted": false
     },
     {
-      "id": "dom-e688a465",
-      "text": "Offline for 12m",
+      "id": "dom-4027108a",
+      "text": "Offline for 12 min",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(2) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(1)",
@@ -923,11 +926,11 @@
       "redacted": false
     },
     {
-      "id": "dom-5a209281",
+      "id": "dom-cc25e38f",
       "text": "Search nodes",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "main#main > div.stack-page > div.toolbar:nth-of-type(1) > label.search-field.search-wide > input",
+      "location": "main#main > div.stack-page > div.toolbar:nth-of-type(1) > span.search-field.search-wide > input",
       "visibility": "visible",
       "attribute": "aria-label",
       "reference": null,
@@ -935,11 +938,11 @@
       "redacted": false
     },
     {
-      "id": "dom-b04449c5",
+      "id": "dom-c4f23331",
       "text": "Search name, IP or node ID",
       "kind": "attribute",
       "channel": "placeholder",
-      "location": "main#main > div.stack-page > div.toolbar:nth-of-type(1) > label.search-field.search-wide > input",
+      "location": "main#main > div.stack-page > div.toolbar:nth-of-type(1) > span.search-field.search-wide > input",
       "visibility": "visible",
       "attribute": "placeholder",
       "reference": null,
@@ -1079,8 +1082,8 @@
       "redacted": false
     },
     {
-      "id": "dom-baeeb9a8",
-      "text": "Updated 10:06:22",
+      "id": "dom-2fc8cc08",
+      "text": "Updated 20:08:32",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.toolbar:nth-of-type(1) > div.toolbar-end:nth-of-type(2) > span.toolbar-meta > span.num:nth-of-type(2)",
@@ -1415,8 +1418,8 @@
       "redacted": false
     },
     {
-      "id": "dom-c7d9a315",
-      "text": "19%",
+      "id": "dom-120c2ffe",
+      "text": "30%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td:nth-of-type(2) > span.load-cell > span.load-row:nth-of-type(1) > b.num",
@@ -1559,8 +1562,8 @@
       "redacted": false
     },
     {
-      "id": "dom-8b5866d0",
-      "text": "3.7",
+      "id": "dom-25574948",
+      "text": "19.2",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(1) > span.num:nth-of-type(2)",
@@ -1619,8 +1622,8 @@
       "redacted": false
     },
     {
-      "id": "dom-e6ecca03",
-      "text": "1.1",
+      "id": "dom-2a9b903f",
+      "text": "5.9",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(2) > span.num:nth-of-type(2)",
@@ -1643,11 +1646,23 @@
       "redacted": false
     },
     {
-      "id": "dom-619db213",
+      "id": "dom-9c62d429",
+      "text": "Agent version",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td.at-version.mono:nth-of-type(4) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-49e7cfe1",
       "text": "0.1.0",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td.mono:nth-of-type(4)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td.at-version.mono:nth-of-type(4)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1655,11 +1670,23 @@
       "redacted": false
     },
     {
-      "id": "dom-8f69532b",
+      "id": "dom-183231b1",
+      "text": "Node ID",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td.at-id:nth-of-type(5) > span.at-label:nth-of-type(1)",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-f27d30d6",
       "text": "node-1",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td:nth-of-type(5) > span.copy-value.mono > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1667,11 +1694,11 @@
       "redacted": false
     },
     {
-      "id": "dom-04e03ee6",
+      "id": "dom-f01a64d7",
       "text": "Copy Tokyo · edge-01 node ID",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td:nth-of-type(5) > span.copy-value.mono > button.copy-button",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > button.copy-button",
       "visibility": "visually-hidden",
       "attribute": "aria-label",
       "reference": null,
@@ -1679,11 +1706,23 @@
       "redacted": false
     },
     {
-      "id": "dom-471daead",
+      "id": "dom-75b6b769",
+      "text": "Priority",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td.at-priority.num:nth-of-type(6) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-6e3ae872",
       "text": "90",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td.num.num-col:nth-of-type(6)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td.at-priority.num:nth-of-type(6)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1859,8 +1898,8 @@
       "redacted": false
     },
     {
-      "id": "dom-ab287249",
-      "text": "2001:db8::12",
+      "id": "dom-4e041ad8",
+      "text": "2001:db8:85a3:8d3:1319:8a2e:370:7348",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(2) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
@@ -1883,8 +1922,8 @@
       "redacted": false
     },
     {
-      "id": "dom-b24c548a",
-      "text": "normal",
+      "id": "dom-444d1d07",
+      "text": "warning",
       "kind": "data-attribute",
       "channel": "data-*",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td:nth-of-type(2) > span.load-cell > span.load-row:nth-of-type(1)",
@@ -1907,8 +1946,8 @@
       "redacted": false
     },
     {
-      "id": "dom-3373b9da",
-      "text": "normal",
+      "id": "dom-d3afd697",
+      "text": "warning",
       "kind": "data-attribute",
       "channel": "data-*",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td:nth-of-type(2) > span.load-cell > span.load-row:nth-of-type(1) > span.meter.meter-thin:nth-of-type(2)",
@@ -1919,8 +1958,8 @@
       "redacted": false
     },
     {
-      "id": "dom-b6539699",
-      "text": "56%",
+      "id": "dom-f956a24c",
+      "text": "66%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td:nth-of-type(2) > span.load-cell > span.load-row:nth-of-type(1) > b.num",
@@ -1967,8 +2006,8 @@
       "redacted": false
     },
     {
-      "id": "dom-20e49dd0",
-      "text": "69%",
+      "id": "dom-04e23325",
+      "text": "68%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td:nth-of-type(2) > span.load-cell > span.load-row:nth-of-type(2) > b.num",
@@ -2063,8 +2102,8 @@
       "redacted": false
     },
     {
-      "id": "dom-3f95beab",
-      "text": "2.0",
+      "id": "dom-f67c071a",
+      "text": "10.8",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(1) > span.num:nth-of-type(2)",
@@ -2123,8 +2162,8 @@
       "redacted": false
     },
     {
-      "id": "dom-6ebc15e7",
-      "text": "1.2",
+      "id": "dom-099ecb51",
+      "text": "6.7",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(2) > span.num:nth-of-type(2)",
@@ -2147,11 +2186,23 @@
       "redacted": false
     },
     {
-      "id": "dom-51602a0a",
+      "id": "dom-3167f436",
+      "text": "Agent version",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-version.mono:nth-of-type(4) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-eb4397e2",
       "text": "0.1.0",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td.mono:nth-of-type(4)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-version.mono:nth-of-type(4)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -2159,11 +2210,23 @@
       "redacted": false
     },
     {
-      "id": "dom-766126e3",
+      "id": "dom-f42a30c8",
+      "text": "Node ID",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-id:nth-of-type(5) > span.at-label:nth-of-type(1)",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-5ebffd64",
       "text": "node-2",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td:nth-of-type(5) > span.copy-value.mono > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -2171,11 +2234,11 @@
       "redacted": false
     },
     {
-      "id": "dom-fde81044",
+      "id": "dom-bd8f1113",
       "text": "Copy Singapore · core-02 node ID",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td:nth-of-type(5) > span.copy-value.mono > button.copy-button",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > button.copy-button",
       "visibility": "visually-hidden",
       "attribute": "aria-label",
       "reference": null,
@@ -2183,11 +2246,23 @@
       "redacted": false
     },
     {
-      "id": "dom-531d4175",
+      "id": "dom-36ecc9dc",
+      "text": "Priority",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-priority.num:nth-of-type(6) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-bdd4ae16",
       "text": "80",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td.num.num-col:nth-of-type(6)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-priority.num:nth-of-type(6)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -2435,8 +2510,8 @@
       "redacted": false
     },
     {
-      "id": "dom-04721fa6",
-      "text": "10%",
+      "id": "dom-946ab391",
+      "text": "17%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td:nth-of-type(2) > span.load-cell > span.load-row:nth-of-type(1) > b.num",
@@ -2483,8 +2558,8 @@
       "redacted": false
     },
     {
-      "id": "dom-0a28124d",
-      "text": "29%",
+      "id": "dom-797f46ab",
+      "text": "30%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td:nth-of-type(2) > span.load-cell > span.load-row:nth-of-type(2) > b.num",
@@ -2579,8 +2654,8 @@
       "redacted": false
     },
     {
-      "id": "dom-97957149",
-      "text": "1.0",
+      "id": "dom-3e842933",
+      "text": "7.4",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(1) > span.num:nth-of-type(2)",
@@ -2639,8 +2714,8 @@
       "redacted": false
     },
     {
-      "id": "dom-7f92175d",
-      "text": "520.7",
+      "id": "dom-35d7c815",
+      "text": "3.7",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(2) > span.num:nth-of-type(2)",
@@ -2651,8 +2726,8 @@
       "redacted": false
     },
     {
-      "id": "dom-4d12bcfc",
-      "text": "KiB/s",
+      "id": "dom-b58359c6",
+      "text": "MiB/s",
       "kind": "text",
       "channel": "text",
       "location": "div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(2) > span.num:nth-of-type(2) > span.unit",
@@ -2663,11 +2738,23 @@
       "redacted": false
     },
     {
-      "id": "dom-0e57b9c9",
+      "id": "dom-e72a1e4b",
+      "text": "Agent version",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-version.mono:nth-of-type(4) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-98b6f33b",
       "text": "0.1.0",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td.mono:nth-of-type(4)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-version.mono:nth-of-type(4)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -2675,11 +2762,23 @@
       "redacted": false
     },
     {
-      "id": "dom-3b15906f",
+      "id": "dom-0d362817",
+      "text": "Node ID",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-id:nth-of-type(5) > span.at-label:nth-of-type(1)",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-c9d26942",
       "text": "node-3",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td:nth-of-type(5) > span.copy-value.mono > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -2687,11 +2786,11 @@
       "redacted": false
     },
     {
-      "id": "dom-0353d121",
+      "id": "dom-fed1b12e",
       "text": "Copy Hong Kong · relay-03 node ID",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td:nth-of-type(5) > span.copy-value.mono > button.copy-button",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > button.copy-button",
       "visibility": "visually-hidden",
       "attribute": "aria-label",
       "reference": null,
@@ -2699,11 +2798,23 @@
       "redacted": false
     },
     {
-      "id": "dom-675e4fd9",
+      "id": "dom-78f3004b",
+      "text": "Priority",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-priority.num:nth-of-type(6) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-90c76eca",
       "text": "70",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td.num.num-col:nth-of-type(6)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-priority.num:nth-of-type(6)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -2939,8 +3050,8 @@
       "redacted": false
     },
     {
-      "id": "dom-7bfc368e",
-      "text": "62%",
+      "id": "dom-6bfe5bf5",
+      "text": "61%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td:nth-of-type(2) > span.load-cell > span.load-row:nth-of-type(1) > b.num",
@@ -2987,8 +3098,8 @@
       "redacted": false
     },
     {
-      "id": "dom-a8fafee2",
-      "text": "87%",
+      "id": "dom-35005874",
+      "text": "85%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td:nth-of-type(2) > span.load-cell > span.load-row:nth-of-type(2) > b.num",
@@ -3083,8 +3194,8 @@
       "redacted": false
     },
     {
-      "id": "dom-ad215520",
-      "text": "940.8",
+      "id": "dom-70e8d857",
+      "text": "737.9",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(1) > span.num:nth-of-type(2)",
@@ -3143,8 +3254,8 @@
       "redacted": false
     },
     {
-      "id": "dom-3791769f",
-      "text": "365.9",
+      "id": "dom-1eadeeeb",
+      "text": "286.9",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(2) > span.num:nth-of-type(2)",
@@ -3167,11 +3278,23 @@
       "redacted": false
     },
     {
-      "id": "dom-338cb3a8",
+      "id": "dom-392633e8",
+      "text": "Agent version",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-version.mono:nth-of-type(4) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-6388cc0c",
       "text": "0.1.0",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td.mono:nth-of-type(4)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-version.mono:nth-of-type(4)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -3179,11 +3302,23 @@
       "redacted": false
     },
     {
-      "id": "dom-3c60b077",
+      "id": "dom-b977f046",
+      "text": "Node ID",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-id:nth-of-type(5) > span.at-label:nth-of-type(1)",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-6f6e2564",
       "text": "node-4",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td:nth-of-type(5) > span.copy-value.mono > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -3191,11 +3326,11 @@
       "redacted": false
     },
     {
-      "id": "dom-22ef6675",
+      "id": "dom-45d4f6da",
       "text": "Copy Frankfurt · eu-01 node ID",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td:nth-of-type(5) > span.copy-value.mono > button.copy-button",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > button.copy-button",
       "visibility": "visually-hidden",
       "attribute": "aria-label",
       "reference": null,
@@ -3203,11 +3338,23 @@
       "redacted": false
     },
     {
-      "id": "dom-474f42e1",
+      "id": "dom-5b49b68e",
+      "text": "Priority",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-priority.num:nth-of-type(6) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-dd5bb3ae",
       "text": "60",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td.num.num-col:nth-of-type(6)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-priority.num:nth-of-type(6)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -3623,11 +3770,23 @@
       "redacted": false
     },
     {
-      "id": "dom-28a72907",
+      "id": "dom-90a30e3d",
+      "text": "Agent version",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(5) > td.at-version.mono:nth-of-type(4) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-0bb7fc65",
       "text": "0.1.0",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(5) > td.mono:nth-of-type(4)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(5) > td.at-version.mono:nth-of-type(4)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -3635,11 +3794,23 @@
       "redacted": false
     },
     {
-      "id": "dom-873838d3",
+      "id": "dom-ce53d015",
+      "text": "Node ID",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(5) > td.at-id:nth-of-type(5) > span.at-label:nth-of-type(1)",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-bebf1926",
       "text": "node-5",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(5) > td:nth-of-type(5) > span.copy-value.mono > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(5) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -3647,11 +3818,11 @@
       "redacted": false
     },
     {
-      "id": "dom-7596e779",
+      "id": "dom-795b3e00",
       "text": "Copy Los Angeles · west-01 node ID",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(5) > td:nth-of-type(5) > span.copy-value.mono > button.copy-button",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(5) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > button.copy-button",
       "visibility": "visually-hidden",
       "attribute": "aria-label",
       "reference": null,
@@ -3659,11 +3830,23 @@
       "redacted": false
     },
     {
-      "id": "dom-6e07715d",
+      "id": "dom-d2333bbd",
+      "text": "Priority",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(5) > td.at-priority.num:nth-of-type(6) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-cd3f0a3a",
       "text": "50",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(5) > td.num.num-col:nth-of-type(6)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(5) > td.at-priority.num:nth-of-type(6)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -4115,11 +4298,23 @@
       "redacted": false
     },
     {
-      "id": "dom-41cf86be",
+      "id": "dom-e6b935aa",
+      "text": "Agent version",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(6) > td.at-version.mono:nth-of-type(4) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-19e85286",
       "text": "0.1.0",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(6) > td.mono:nth-of-type(4)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(6) > td.at-version.mono:nth-of-type(4)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -4127,11 +4322,23 @@
       "redacted": false
     },
     {
-      "id": "dom-d7aa02ab",
+      "id": "dom-d43e8b5c",
+      "text": "Node ID",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(6) > td.at-id:nth-of-type(5) > span.at-label:nth-of-type(1)",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-826570ac",
       "text": "node-6",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(6) > td:nth-of-type(5) > span.copy-value.mono > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(6) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -4139,11 +4346,11 @@
       "redacted": false
     },
     {
-      "id": "dom-29dcf16d",
+      "id": "dom-d75eb4d0",
       "text": "Copy Amsterdam · ams-01 node ID",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(6) > td:nth-of-type(5) > span.copy-value.mono > button.copy-button",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(6) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > button.copy-button",
       "visibility": "visually-hidden",
       "attribute": "aria-label",
       "reference": null,
@@ -4151,11 +4358,23 @@
       "redacted": false
     },
     {
-      "id": "dom-612e5366",
+      "id": "dom-0f9ef840",
+      "text": "Priority",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(6) > td.at-priority.num:nth-of-type(6) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-4a4394f5",
       "text": "45",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(6) > td.num.num-col:nth-of-type(6)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(6) > td.at-priority.num:nth-of-type(6)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -4367,8 +4586,8 @@
       "redacted": false
     },
     {
-      "id": "dom-07dcdd7c",
-      "text": "12%",
+      "id": "dom-26307461",
+      "text": "8%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td:nth-of-type(2) > span.load-cell > span.load-row:nth-of-type(1) > b.num",
@@ -4511,8 +4730,8 @@
       "redacted": false
     },
     {
-      "id": "dom-ecdc383c",
-      "text": "3.1",
+      "id": "dom-8b9c49b4",
+      "text": "9.3",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(1) > span.num:nth-of-type(2)",
@@ -4571,8 +4790,8 @@
       "redacted": false
     },
     {
-      "id": "dom-9cedffbb",
-      "text": "2.8",
+      "id": "dom-344bd55b",
+      "text": "8.2",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(2) > span.num:nth-of-type(2)",
@@ -4595,11 +4814,23 @@
       "redacted": false
     },
     {
-      "id": "dom-f4d30eed",
+      "id": "dom-44e63d6f",
+      "text": "Agent version",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td.at-version.mono:nth-of-type(4) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-8acf60af",
       "text": "0.1.0",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td.mono:nth-of-type(4)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td.at-version.mono:nth-of-type(4)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -4607,11 +4838,23 @@
       "redacted": false
     },
     {
-      "id": "dom-061b6d9f",
+      "id": "dom-a33b7adb",
+      "text": "Node ID",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td.at-id:nth-of-type(5) > span.at-label:nth-of-type(1)",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-72e49dba",
       "text": "node-7",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td:nth-of-type(5) > span.copy-value.mono > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -4619,11 +4862,11 @@
       "redacted": false
     },
     {
-      "id": "dom-0455d3da",
+      "id": "dom-67199c43",
       "text": "Copy Seoul · kr-01 node ID",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td:nth-of-type(5) > span.copy-value.mono > button.copy-button",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > button.copy-button",
       "visibility": "visually-hidden",
       "attribute": "aria-label",
       "reference": null,
@@ -4631,11 +4874,23 @@
       "redacted": false
     },
     {
-      "id": "dom-03bab08e",
+      "id": "dom-d28e0e6f",
+      "text": "Priority",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td.at-priority.num:nth-of-type(6) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-9c6be63d",
       "text": "40",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td.num.num-col:nth-of-type(6)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td.at-priority.num:nth-of-type(6)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -4883,8 +5138,8 @@
       "redacted": false
     },
     {
-      "id": "dom-54f4f555",
-      "text": "32%",
+      "id": "dom-cd7f861b",
+      "text": "23%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td:nth-of-type(2) > span.load-cell > span.load-row:nth-of-type(1) > b.num",
@@ -4931,8 +5186,8 @@
       "redacted": false
     },
     {
-      "id": "dom-98480c52",
-      "text": "50%",
+      "id": "dom-c7ee8dd0",
+      "text": "49%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td:nth-of-type(2) > span.load-cell > span.load-row:nth-of-type(2) > b.num",
@@ -5027,8 +5282,8 @@
       "redacted": false
     },
     {
-      "id": "dom-47a6593f",
-      "text": "1.5",
+      "id": "dom-fd8eabd6",
+      "text": "465.4",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(1) > span.num:nth-of-type(2)",
@@ -5039,8 +5294,8 @@
       "redacted": false
     },
     {
-      "id": "dom-14eaf19c",
-      "text": "MiB/s",
+      "id": "dom-7d59fb66",
+      "text": "KiB/s",
       "kind": "text",
       "channel": "text",
       "location": "div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(1) > span.num:nth-of-type(2) > span.unit",
@@ -5087,8 +5342,8 @@
       "redacted": false
     },
     {
-      "id": "dom-9ad96a3d",
-      "text": "2.5",
+      "id": "dom-69462bfd",
+      "text": "787.7",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(2) > span.num:nth-of-type(2)",
@@ -5099,8 +5354,8 @@
       "redacted": false
     },
     {
-      "id": "dom-1c4d6ee3",
-      "text": "MiB/s",
+      "id": "dom-8d05c2cd",
+      "text": "KiB/s",
       "kind": "text",
       "channel": "text",
       "location": "div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(2) > span.num:nth-of-type(2) > span.unit",
@@ -5111,11 +5366,23 @@
       "redacted": false
     },
     {
-      "id": "dom-e5ca103c",
+      "id": "dom-fad1f23c",
+      "text": "Agent version",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-version.mono:nth-of-type(4) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-91656a40",
       "text": "0.1.0",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.mono:nth-of-type(4)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-version.mono:nth-of-type(4)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -5123,11 +5390,23 @@
       "redacted": false
     },
     {
-      "id": "dom-474fc8c7",
+      "id": "dom-605d0b2a",
+      "text": "Node ID",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-id:nth-of-type(5) > span.at-label:nth-of-type(1)",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-9a1d42fc",
       "text": "node-8",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td:nth-of-type(5) > span.copy-value.mono > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -5135,11 +5414,11 @@
       "redacted": false
     },
     {
-      "id": "dom-573b0f2e",
+      "id": "dom-246ee5e5",
       "text": "Copy San Jose · sjc-02 node ID",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td:nth-of-type(5) > span.copy-value.mono > button.copy-button",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > button.copy-button",
       "visibility": "visually-hidden",
       "attribute": "aria-label",
       "reference": null,
@@ -5147,11 +5426,23 @@
       "redacted": false
     },
     {
-      "id": "dom-dc73a7c0",
+      "id": "dom-135264e2",
+      "text": "Priority",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-priority.num:nth-of-type(6) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-b0f1a607",
       "text": "30",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.num.num-col:nth-of-type(6)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-priority.num:nth-of-type(6)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -5375,8 +5666,8 @@
       "redacted": false
     },
     {
-      "id": "dom-08bc5174",
-      "text": "14%",
+      "id": "dom-dcb9cd99",
+      "text": "15%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td:nth-of-type(2) > span.load-cell > span.load-row:nth-of-type(1) > b.num",
@@ -5423,8 +5714,8 @@
       "redacted": false
     },
     {
-      "id": "dom-0ae209bf",
-      "text": "47%",
+      "id": "dom-0ee68d39",
+      "text": "45%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td:nth-of-type(2) > span.load-cell > span.load-row:nth-of-type(2) > b.num",
@@ -5519,8 +5810,8 @@
       "redacted": false
     },
     {
-      "id": "dom-e22c9bf2",
-      "text": "941.2",
+      "id": "dom-fa91436b",
+      "text": "3.6",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(1) > span.num:nth-of-type(2)",
@@ -5531,8 +5822,8 @@
       "redacted": false
     },
     {
-      "id": "dom-afc71641",
-      "text": "KiB/s",
+      "id": "dom-a0305d1f",
+      "text": "MiB/s",
       "kind": "text",
       "channel": "text",
       "location": "div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(1) > span.num:nth-of-type(2) > span.unit",
@@ -5579,8 +5870,8 @@
       "redacted": false
     },
     {
-      "id": "dom-ce8a2864",
-      "text": "541.9",
+      "id": "dom-40ee2082",
+      "text": "2.1",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(2) > span.num:nth-of-type(2)",
@@ -5591,8 +5882,8 @@
       "redacted": false
     },
     {
-      "id": "dom-7b9a889a",
-      "text": "KiB/s",
+      "id": "dom-68d92c08",
+      "text": "MiB/s",
       "kind": "text",
       "channel": "text",
       "location": "div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(2) > span.num:nth-of-type(2) > span.unit",
@@ -5603,11 +5894,23 @@
       "redacted": false
     },
     {
-      "id": "dom-59b7254b",
+      "id": "dom-4ff65781",
+      "text": "Agent version",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-version.mono:nth-of-type(4) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-007dafd9",
       "text": "0.1.0",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.mono:nth-of-type(4)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-version.mono:nth-of-type(4)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -5615,11 +5918,23 @@
       "redacted": false
     },
     {
-      "id": "dom-23a9386b",
+      "id": "dom-29c459c9",
+      "text": "Node ID",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-id:nth-of-type(5) > span.at-label:nth-of-type(1)",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-b7a3d5f6",
       "text": "node-9",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td:nth-of-type(5) > span.copy-value.mono > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -5627,11 +5942,11 @@
       "redacted": false
     },
     {
-      "id": "dom-bcd23519",
+      "id": "dom-002aa8dc",
       "text": "Copy Sydney · syd-01 node ID",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td:nth-of-type(5) > span.copy-value.mono > button.copy-button",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > button.copy-button",
       "visibility": "visually-hidden",
       "attribute": "aria-label",
       "reference": null,
@@ -5639,11 +5954,23 @@
       "redacted": false
     },
     {
-      "id": "dom-723bd856",
+      "id": "dom-2e50f4e1",
+      "text": "Priority",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-priority.num:nth-of-type(6) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-970f7549",
       "text": "20",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.num.num-col:nth-of-type(6)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-priority.num:nth-of-type(6)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -6023,11 +6350,23 @@
       "redacted": false
     },
     {
-      "id": "dom-ece6b962",
+      "id": "dom-d7b1b7c8",
+      "text": "Agent version",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(10) > td.at-version.mono:nth-of-type(4) > span.at-label:nth-of-type(1)",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-fff84e82",
       "text": "No report yet",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(10) > td.mono:nth-of-type(4) > span.muted",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(10) > td.at-version.mono:nth-of-type(4) > span.muted:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -6035,11 +6374,23 @@
       "redacted": false
     },
     {
-      "id": "dom-06650bf7",
+      "id": "dom-512093ef",
+      "text": "Node ID",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(10) > td.at-id:nth-of-type(5) > span.at-label:nth-of-type(1)",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-54f687cc",
       "text": "node-10",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(10) > td:nth-of-type(5) > span.copy-value.mono > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(10) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -6047,11 +6398,11 @@
       "redacted": false
     },
     {
-      "id": "dom-6ed86d3d",
+      "id": "dom-9e225344",
       "text": "Copy Standby · standby node ID",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(10) > td:nth-of-type(5) > span.copy-value.mono > button.copy-button",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(10) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > button.copy-button",
       "visibility": "visually-hidden",
       "attribute": "aria-label",
       "reference": null,
@@ -6059,11 +6410,23 @@
       "redacted": false
     },
     {
-      "id": "dom-1ed3745a",
+      "id": "dom-eddbd303",
+      "text": "Priority",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(10) > td.at-priority.num:nth-of-type(6) > span.at-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-ec616abf",
       "text": "0",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(10) > td.num.num-col:nth-of-type(6)",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(10) > td.at-priority.num:nth-of-type(6)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -6455,8 +6818,8 @@
       "redacted": false
     },
     {
-      "id": "dom-c450ff85",
-      "text": "sample-token-not-valid-17624a8",
+      "id": "dom-87c970a1",
+      "text": "sample-token-not-valid-18b757a",
       "kind": "text",
       "channel": "text",
       "location": "div#inspect-panel-install > div.inspector-form > div.token-reveal:nth-of-type(3) > div.code-block:nth-of-type(2) > pre",

@@ -20,7 +20,7 @@ function attention(nodes, settings) {
     const f = nodeFacts(n)
     const reasons = []
     const gap = Math.max(0, Date.now() / 1000 - n.last_seen)
-    if (f.status === "offline") reasons.push({ tone: "bad", icon: "wifi-off", text: T("离线 {time}", { time: gap < 60 ? T("{m} 分", { m: 1 }) : fmt.uptime(gap) }) })
+    if (f.status === "offline") reasons.push({ tone: "bad", icon: "wifi-off", text: T("离线 {time}", { time: gap < 60 ? T("{m} 分钟", { m: 1 }) : fmt.uptime(gap) }) })
     if (f.status === "reconnecting") reasons.push({ tone: "warn", icon: "loader-circle", text: T("重连中") })
     if (f.status === "never") reasons.push({ tone: "info", icon: "clock", text: T("尚未接入") })
     if (f.m) {
@@ -146,9 +146,9 @@ function NodesTable({ nodes, beat, onInspect, onOpen }) {
                     <FlowValue dir="up" value={f.m ? f.m.net_tx : null} />
                   </span>
                 </td>
-                <td className="mono">{n.agent_version || <span className="muted">{T("未上报")}</span>}</td>
-                <td><CopyValue value={`node-${n.id}`} label={T("{name} 接入标识", { name: n.name })} /></td>
-                <td className="num num-col">{n.priority}</td>
+                <td className="at-version mono"><span className="at-label">{T("Agent 版本")}</span>{n.agent_version || <span className="muted">{T("未上报")}</span>}</td>
+                <td className="at-id"><span className="at-label">{T("接入标识")}</span><CopyValue value={`node-${n.id}`} label={T("{name} 接入标识", { name: n.name })} /></td>
+                <td className="at-priority num num-col"><span className="at-label">{T("优先级")}</span>{n.priority}</td>
                 <td className="at-actions">
                   <Button size="sm" icon="sliders-horizontal" onClick={() => onInspect(n)} aria-label={T("管理 {name}", { name: n.name })}>{T("管理")}</Button>
                 </td>
@@ -197,10 +197,7 @@ function NodesPage({ nodes, beat, settings, onInspect, onOpen, onAdd, onRegister
     <div className="stack-page">
       <AttentionBand items={attention(nodes, settings)} onInspect={onInspect} />
       <div className="toolbar">
-        <label className="search-field search-wide">
-          <Icon name="search" />
-          <input type="search" aria-label={T("搜索节点")} placeholder={T("搜索名称、IP 或节点标识")} value={query} onChange={(e) => setQuery(e.target.value)} />
-        </label>
+        <SearchField className="search-wide" label={T("搜索节点")} placeholder={T("搜索名称、IP 或节点标识")} value={query} onChange={setQuery} />
         <Segmented
           label={T("节点状态筛选")}
           value={filter}
@@ -222,7 +219,7 @@ function NodesPage({ nodes, beat, settings, onInspect, onOpen, onAdd, onRegister
         </div>
       </div>
       {!canProvision() && <Notice tone="warn" icon="lock">{T("请通过 HTTPS 域名访问面板后添加或安装节点。")}</Notice>}
-      {!connected && <Notice tone="warn" icon="wifi-off">{T("实时连接已断开，正在重连。列表停留在最后一次更新。")}</Notice>}
+      {!connected && <Notice tone="warn" icon="wifi-off">{T("实时连接已断开，数据停在 {time}，正在重连。", { time: fmt.clock(window.romiSim.updated()) })}</Notice>}
       {!shown.length ? (
         <Empty icon="search" compact title={T("没有匹配的节点")} action={T("清除搜索")} onAction={() => { setQuery(""); setFilter("all") }} />
       ) : (
@@ -249,13 +246,14 @@ function BandwidthInput({ label, value, onChange, error }) {
   useEffect(() => onChange(msg ? NaN : Number(text) * (unit === "Gbps" ? 1000 : 1)), [text, unit])
   return (
     <Field label={label} hint={T("0 表示未设置")} error={msg || error}>
-      <span className="input-group">
-        <input className="input" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} />
-        <select className="input-unit" aria-label={T("{label}单位", { label })} value={unit} onChange={(e) => { const u = e.target.value; if (!msg) setText(String(+(Number(text) * (u === "Gbps" ? 0.001 : 1000)).toFixed(3))); setUnit(u) }}>
-          <option>Mbps</option>
-          <option>Gbps</option>
-        </select>
-      </span>
+      <UnitInput
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        unit={unit}
+        units={["Mbps", "Gbps"]}
+        unitLabel={T("{label}单位", { label })}
+        onUnit={(u) => { if (!msg) setText(String(+(Number(text) * (u === "Gbps" ? 0.001 : 1000)).toFixed(3))); setUnit(u) }}
+      />
     </Field>
   )
 }
@@ -320,7 +318,7 @@ function SettingsForm({ node, onSaved, onDelete }) {
       <Switch checked={v.notify} onChange={(x) => form.set("notify", x)} label={T("离线通知")} detail={T("掉线超过宽限期推送一条，恢复在线时再推一条")} />
       <div className="inspector-actions">
         <span className="dirty-note">{form.dirty ? T("有未保存的修改") : ""}</span>
-        <Button disabled={!form.dirty || busy} onClick={form.reset}>{T("还原")}</Button>
+        <Button disabled={!form.dirty || busy} onClick={form.reset}>{T("放弃")}</Button>
         <Button kind="primary" type="submit" busy={busy} disabled={!form.dirty || invalid}>{T("保存")}</Button>
       </div>
       <div className="danger-zone">
@@ -377,12 +375,7 @@ function BillingForm({ node, onSaved }) {
         <legend>{T("账单")}</legend>
         <div className="form-grid">
           <Field label={T("价格")} hint={T("留空或 0 为免费")} error={errors.price}>
-            <span className="input-group">
-              <input className="input" inputMode="decimal" placeholder={T("免费")} value={v.price} onChange={(e) => form.set("price", e.target.value)} />
-              <select className="input-unit" aria-label={T("货币")} value={v.currency} onChange={(e) => form.set("currency", e.target.value)}>
-                {["USD", "CNY", "EUR", "GBP", "JPY"].map((c) => <option key={c}>{c}</option>)}
-              </select>
-            </span>
+            <UnitInput placeholder={T("免费")} value={v.price} onChange={(e) => form.set("price", e.target.value)} unit={v.currency} units={["USD", "CNY", "EUR", "GBP", "JPY"]} unitLabel={T("货币")} onUnit={(c) => form.set("currency", c)} />
           </Field>
           <Field label={T("付款周期")}>
             <Select value={v.billing_cycle} onChange={(e) => form.set("billing_cycle", e.target.value)}>
@@ -397,14 +390,16 @@ function BillingForm({ node, onSaved }) {
       <fieldset className="form-set">
         <legend>{T("流量")}</legend>
         <div className="form-grid">
-          <Field label={T("每月流量额度")} hint={T("0 表示不限")} error={errors.limit}>
-            <span className="input-group">
-              <input className="input" inputMode="decimal" value={v.limit} onChange={(e) => form.set("limit", e.target.value)} />
-              <select className="input-unit" aria-label={T("额度单位")} value={v.unit} onChange={(e) => { const u = e.target.value; if (!errors.limit) form.set("limit", String(+(Number(v.limit) * (u === "TB" ? 1 / 1024 : 1024)).toFixed(3))); form.set("unit", u) }}>
-                <option>GB</option>
-                <option>TB</option>
-              </select>
-            </span>
+          {/* The stored unit stays GB or TB; both have always counted in powers of 1024. */}
+          <Field label={T("每月流量额度")} hint={T("0 表示不限。按 1024 进制：1 TB（十进制）≈ 931 GiB")} error={errors.limit}>
+            <UnitInput
+              value={v.limit}
+              onChange={(e) => form.set("limit", e.target.value)}
+              unit={v.unit}
+              units={[["GB", "GiB"], ["TB", "TiB"]]}
+              unitLabel={T("额度单位")}
+              onUnit={(u) => { if (!errors.limit) form.set("limit", String(+(Number(v.limit) * (u === "TB" ? 1 / 1024 : 1024)).toFixed(3))); form.set("unit", u) }}
+            />
           </Field>
           <Field label={T("每月重置日")} hint={T("1–31。本月流量按新周期重算，总流量不变")} error={errors.reset}>
             <Input inputMode="numeric" value={v.reset} onChange={(e) => form.set("reset", e.target.value)} />
@@ -416,17 +411,17 @@ function BillingForm({ node, onSaved }) {
         </div>
         <details className="disclosure">
           <summary><Icon name="chevron-right" size={14} />{T("流量校正")}</summary>
-          <p className="muted small">{T("按 GB 填入需要校正的值，未修改的计数器继续正常累计。")}</p>
+          <p className="muted small">{T("按 GiB 填入需要校正的值，未修改的计数器继续正常累计。")}</p>
           <div className="form-grid">
             {[["total_rx", T("累计下行")], ["total_tx", T("累计上行")], ["month_rx", T("本月下行")], ["month_tx", T("本月上行")]].map(([k, label]) => (
-              <Field key={k} label={`${label} (GB)`} error={errors[k]}><Input inputMode="decimal" value={v[k]} onChange={(e) => form.set(k, e.target.value)} /></Field>
+              <Field key={k} label={T("{label}（GiB）", { label })} error={errors[k]}><Input inputMode="decimal" value={v[k]} onChange={(e) => form.set(k, e.target.value)} /></Field>
             ))}
           </div>
         </details>
       </fieldset>
       <div className="inspector-actions">
         <span className="dirty-note">{form.dirty ? T("有未保存的修改") : ""}</span>
-        <Button disabled={!form.dirty || busy} onClick={form.reset}>{T("还原")}</Button>
+        <Button disabled={!form.dirty || busy} onClick={form.reset}>{T("放弃")}</Button>
         <Button kind="primary" type="submit" busy={busy} disabled={!form.dirty || invalid}>{T("保存")}</Button>
       </div>
     </form>
@@ -503,7 +498,7 @@ function Overview({ node, beat, onTab }) {
   return (
     <div className="inspector-form">
       <div className="vitals vitals-2">
-        <VitalTile icon="cpu" label="CPU" value={f.cpu} unit="%" tone={fmt.tone(f.cpu)} sub={m ? T("负载 {load}", { load: m.load[0].toFixed(2) }) : T("待上报")} spark={spark} get={(p) => p.cpu} max={100} beat={beat} color="var(--trend)" />
+        <VitalTile icon="cpu" label="CPU" value={f.cpu} unit="%" tone={fmt.tone(f.cpu)} sub={m ? T("负载 {load}", { load: m.load[0].toFixed(2) }) : node.cpu_cores ? `${node.cpu_cores} vCPU` : T("待上报")} spark={spark} get={(p) => p.cpu} max={100} beat={beat} color="var(--trend)" />
         <VitalTile icon="arrow-down-up" label={T("网络")} value={m ? <span className="vital-rates"><FlowValue dir="down" value={m.net_rx} /><FlowValue dir="up" value={m.net_tx} /></span> : null} sub={T("带宽 {bandwidth}", { bandwidth: fmt.bandwidth(node.bandwidth_down) })} spark={spark} get={(p) => p.rx} beat={beat} color="var(--flow-down)" />
       </div>
       <MeterRow label={T("内存")} pct={f.mem} detail={m ? fmt.pair(m.mem_used, m.mem_total) : "—"} />
@@ -517,7 +512,7 @@ function Overview({ node, beat, onTab }) {
         <Fact label={T("连续在线")}>{fmt.continuousUptime(node)}</Fact>
         <Fact label={T("最后上报")}>{node.last_seen ? fmt.full(node.last_seen * 1000) : T("尚未接入")}</Fact>
         <Fact label={T("账单")}>{fmt.price(node)}</Fact>
-        <Fact label={T("到期")}>{fmt.expiry(node).text}</Fact>
+        <Fact label={T("到期")}>{fmt.expiryLine(node)}</Fact>
       </dl>
       <div className="quick-actions">
         <Button icon="pencil" onClick={() => onTab("settings")}>{T("编辑设置")}</Button>

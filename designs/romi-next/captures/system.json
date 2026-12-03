@@ -1,9 +1,12 @@
 {
   "schemaVersion": 1,
   "generator": "prototype-first-ui/collect_dom_content.js",
-  "capturedAt": "2026-12-03T02:14:15.954Z",
+  "capturedAt": "2026-12-03T12:15:41.365Z",
   "page": {
-    "url": "http://127.0.0.1:4316/romi-next/revision-v16/system.html",
+    "url": "http://127.0.0.1:4311/romi-next/system.html?theme=light",
+    "reviewState": {
+      "theme": "light"
+    },
     "title": "romi 设计规范",
     "language": "zh-CN",
     "viewport": {
@@ -263,13 +266,13 @@
       "redacted": false
     },
     {
-      "id": "dom-686dd8c8",
+      "id": "dom-35cf75d0",
       "text": "标签页图标",
       "kind": "attribute",
-      "channel": "title",
+      "channel": "aria-label",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(1) > div.sys-items > span.mark-tile",
       "visibility": "visible",
-      "attribute": "title",
+      "attribute": "aria-label",
       "reference": null,
       "jsonPath": null,
       "redacted": false
@@ -719,8 +722,8 @@
       "redacted": false
     },
     {
-      "id": "dom-0b877ac8",
-      "text": "#6c707b",
+      "id": "dom-8f78575b",
+      "text": "#646873",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(6) > div.sys-items > div.sw-grid > div.sw:nth-of-type(3) > span.sw-value.mono:nth-of-type(3)",
@@ -1019,8 +1022,8 @@
       "redacted": false
     },
     {
-      "id": "dom-daf06dc7",
-      "text": "--idle",
+      "id": "dom-079025f6",
+      "text": "--bad-solid",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(8) > div.sys-items > div.sw-grid > div.sw:nth-of-type(7) > span.sw-name.mono:nth-of-type(2)",
@@ -1031,8 +1034,8 @@
       "redacted": false
     },
     {
-      "id": "dom-abeb599d",
-      "text": "#a3a7b0",
+      "id": "dom-3f868b3f",
+      "text": "#c1262b",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(8) > div.sys-items > div.sw-grid > div.sw:nth-of-type(7) > span.sw-value.mono:nth-of-type(3)",
@@ -1043,8 +1046,8 @@
       "redacted": false
     },
     {
-      "id": "dom-545f42e5",
-      "text": "--idle-ink",
+      "id": "dom-c49da919",
+      "text": "--on-bad",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(8) > div.sys-items > div.sw-grid > div.sw:nth-of-type(8) > span.sw-name.mono:nth-of-type(2)",
@@ -1055,11 +1058,59 @@
       "redacted": false
     },
     {
-      "id": "dom-4b8f1234",
-      "text": "#686c76",
+      "id": "dom-2458a56c",
+      "text": "#ffffff",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(8) > div.sys-items > div.sw-grid > div.sw:nth-of-type(8) > span.sw-value.mono:nth-of-type(3)",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-fa97c871",
+      "text": "--idle",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(8) > div.sys-items > div.sw-grid > div.sw:nth-of-type(9) > span.sw-name.mono:nth-of-type(2)",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-f59f60bf",
+      "text": "#a3a7b0",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(8) > div.sys-items > div.sw-grid > div.sw:nth-of-type(9) > span.sw-value.mono:nth-of-type(3)",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-1eb67a6c",
+      "text": "--idle-ink",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(8) > div.sys-items > div.sw-grid > div.sw:nth-of-type(10) > span.sw-name.mono:nth-of-type(2)",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-f399d77d",
+      "text": "#686c76",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(8) > div.sys-items > div.sw-grid > div.sw:nth-of-type(10) > span.sw-value.mono:nth-of-type(3)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1127,8 +1178,8 @@
       "redacted": false
     },
     {
-      "id": "dom-5b082e3f",
-      "text": "--trend",
+      "id": "dom-cacf3517",
+      "text": "--flow-up-ink",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(9) > div.sys-items > div.sw-grid > div.sw:nth-of-type(3) > span.sw-name.mono:nth-of-type(2)",
@@ -1139,11 +1190,35 @@
       "redacted": false
     },
     {
-      "id": "dom-0afc3406",
-      "text": "#5a44ee",
+      "id": "dom-62066409",
+      "text": "#c2410c",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(9) > div.sys-items > div.sw-grid > div.sw:nth-of-type(3) > span.sw-value.mono:nth-of-type(3)",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-b82f0d26",
+      "text": "--trend",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(9) > div.sys-items > div.sw-grid > div.sw:nth-of-type(4) > span.sw-name.mono:nth-of-type(2)",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-1400aefd",
+      "text": "#5a44ee",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(9) > div.sys-items > div.sw-grid > div.sw:nth-of-type(4) > span.sw-value.mono:nth-of-type(3)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1223,8 +1298,8 @@
       "redacted": false
     },
     {
-      "id": "dom-3782400a",
-      "text": "#1baf7a",
+      "id": "dom-85c55055",
+      "text": "#199e70",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(10) > div.sys-items > div.sw-grid > div.sw:nth-of-type(3) > span.sw-value.mono:nth-of-type(3)",
@@ -1247,8 +1322,8 @@
       "redacted": false
     },
     {
-      "id": "dom-35fb3f66",
-      "text": "#eda100",
+      "id": "dom-7f3c0e0d",
+      "text": "#c27c0e",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(10) > div.sys-items > div.sw-grid > div.sw:nth-of-type(4) > span.sw-value.mono:nth-of-type(3)",
@@ -3215,6 +3290,30 @@
       "redacted": false
     },
     {
+      "id": "dom-abc36ab2",
+      "text": "开放公开状态页",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(25) > div.sys-items > label.check-row.is-disabled:nth-of-type(3) > span.check-text:nth-of-type(2) > span",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-51ff9419",
+      "text": "开放公开状态页",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(25) > div.sys-items > label.check-row.is-disabled:nth-of-type(4) > span.check-text:nth-of-type(2) > span",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
       "id": "dom-4d25fb16",
       "text": "表单",
       "kind": "text",
@@ -3431,6 +3530,222 @@
       "redacted": false
     },
     {
+      "id": "dom-4c7e1a28",
+      "text": "价格",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(7) > label.field-label > span",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-818f5e9b",
+      "text": "免费",
+      "kind": "attribute",
+      "channel": "placeholder",
+      "location": "input#field-8-control",
+      "visibility": "visible",
+      "attribute": "placeholder",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-0bc8aeef",
+      "text": "留空或 0 为免费",
+      "kind": "accessible-reference",
+      "channel": "aria-describedby",
+      "location": "input#field-8-control",
+      "visibility": "visible",
+      "attribute": "aria-describedby",
+      "reference": "field-8-message",
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-01670b9b",
+      "text": "货币",
+      "kind": "attribute",
+      "channel": "aria-label",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(7) > span.input-group > select.input-unit",
+      "visibility": "visible",
+      "attribute": "aria-label",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-e77b5d9f",
+      "text": "USD",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(7) > span.input-group > select.input-unit > option:nth-of-type(1)",
+      "visibility": "visually-hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-3163bcd0",
+      "text": "CNY",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(7) > span.input-group > select.input-unit > option:nth-of-type(2)",
+      "visibility": "visually-hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-eedff645",
+      "text": "EUR",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(7) > span.input-group > select.input-unit > option:nth-of-type(3)",
+      "visibility": "visually-hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-fb85c0ed",
+      "text": "GBP",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(7) > span.input-group > select.input-unit > option:nth-of-type(4)",
+      "visibility": "visually-hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-73c13e6e",
+      "text": "JPY",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(7) > span.input-group > select.input-unit > option:nth-of-type(5)",
+      "visibility": "visually-hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-c0019cef",
+      "text": "留空或 0 为免费",
+      "kind": "text",
+      "channel": "text",
+      "location": "p#field-8-message > span",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-b1008f3f",
+      "text": "到期时间",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(8) > label.field-label > span",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-a9abdf6a",
+      "text": "搜索节点",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(9) > label.field-label > span",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-21fe1ff0",
+      "text": "搜索节点",
+      "kind": "attribute",
+      "channel": "aria-label",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(9) > span.search-field > input",
+      "visibility": "visible",
+      "attribute": "aria-label",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-9f1808ec",
+      "text": "搜索名称、地区或系统",
+      "kind": "attribute",
+      "channel": "placeholder",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(9) > span.search-field > input",
+      "visibility": "visible",
+      "attribute": "placeholder",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-e0ffe98a",
+      "text": "清除搜索",
+      "kind": "attribute",
+      "channel": "aria-label",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(9) > span.search-field > button.search-clear",
+      "visibility": "visible",
+      "attribute": "aria-label",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-6734834d",
+      "text": "备注",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(10) > label.field-label > span:nth-of-type(1)",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-3ae67ba6",
+      "text": "可选",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(10) > label.field-label > span.field-optional:nth-of-type(2)",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-2738fc29",
+      "text": "商家、用途",
+      "kind": "text",
+      "channel": "text",
+      "location": "textarea#field-11-control",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
       "id": "dom-326ebb7b",
       "text": "状态",
       "kind": "text",
@@ -3611,11 +3926,11 @@
       "redacted": false
     },
     {
-      "id": "dom-cfdb498f",
+      "id": "dom-fd89b7aa",
       "text": "按状态筛选",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles",
       "visibility": "visible",
       "attribute": "aria-label",
       "reference": null,
@@ -3623,11 +3938,11 @@
       "redacted": false
     },
     {
-      "id": "dom-3c92853e",
+      "id": "dom-8b76c3f1",
       "text": "online",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles > button.status-tile:nth-of-type(1)",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles > button.status-tile:nth-of-type(1)",
       "visibility": "visible",
       "attribute": "data-status",
       "reference": null,
@@ -3635,11 +3950,11 @@
       "redacted": false
     },
     {
-      "id": "dom-2a6777ff",
+      "id": "dom-49d3fb9c",
       "text": "online",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles > button.status-tile:nth-of-type(1) > span.status-tile-label > span.status-dot:nth-of-type(1)",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles > button.status-tile:nth-of-type(1) > span.status-tile-label > span.status-dot:nth-of-type(1)",
       "visibility": "accessibility-hidden",
       "attribute": "data-status",
       "reference": null,
@@ -3647,11 +3962,11 @@
       "redacted": false
     },
     {
-      "id": "dom-5ae22018",
+      "id": "dom-afd940d5",
       "text": "在线",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles > button.status-tile:nth-of-type(1) > span.status-tile-label > span:nth-of-type(2)",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles > button.status-tile:nth-of-type(1) > span.status-tile-label > span:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -3659,11 +3974,11 @@
       "redacted": false
     },
     {
-      "id": "dom-9d5beda3",
+      "id": "dom-f5c93046",
       "text": "7",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles > button.status-tile:nth-of-type(1) > b.status-tile-count.num",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles > button.status-tile:nth-of-type(1) > b.status-tile-count.num",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -3671,11 +3986,11 @@
       "redacted": false
     },
     {
-      "id": "dom-1ec89fb3",
+      "id": "dom-3e48ec44",
       "text": "reconnecting",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles > button.status-tile:nth-of-type(2)",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles > button.status-tile:nth-of-type(2)",
       "visibility": "visible",
       "attribute": "data-status",
       "reference": null,
@@ -3683,11 +3998,11 @@
       "redacted": false
     },
     {
-      "id": "dom-716f460e",
+      "id": "dom-8df64fed",
       "text": "reconnecting",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles > button.status-tile:nth-of-type(2) > span.status-tile-label > span.status-dot:nth-of-type(1)",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles > button.status-tile:nth-of-type(2) > span.status-tile-label > span.status-dot:nth-of-type(1)",
       "visibility": "accessibility-hidden",
       "attribute": "data-status",
       "reference": null,
@@ -3695,11 +4010,11 @@
       "redacted": false
     },
     {
-      "id": "dom-cd5320ac",
+      "id": "dom-50d468ff",
       "text": "重连中",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles > button.status-tile:nth-of-type(2) > span.status-tile-label > span:nth-of-type(2)",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles > button.status-tile:nth-of-type(2) > span.status-tile-label > span:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -3707,11 +4022,11 @@
       "redacted": false
     },
     {
-      "id": "dom-1f0d9372",
+      "id": "dom-24026083",
       "text": "1",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles > button.status-tile:nth-of-type(2) > b.status-tile-count.num",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles > button.status-tile:nth-of-type(2) > b.status-tile-count.num",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -3719,11 +4034,11 @@
       "redacted": false
     },
     {
-      "id": "dom-69a749b6",
+      "id": "dom-5a48c33f",
       "text": "offline",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles > button.status-tile:nth-of-type(3)",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles > button.status-tile:nth-of-type(3)",
       "visibility": "visible",
       "attribute": "data-status",
       "reference": null,
@@ -3731,11 +4046,11 @@
       "redacted": false
     },
     {
-      "id": "dom-199cb94d",
+      "id": "dom-80ff7f8c",
       "text": "offline",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles > button.status-tile:nth-of-type(3) > span.status-tile-label > span.status-dot:nth-of-type(1)",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles > button.status-tile:nth-of-type(3) > span.status-tile-label > span.status-dot:nth-of-type(1)",
       "visibility": "accessibility-hidden",
       "attribute": "data-status",
       "reference": null,
@@ -3743,11 +4058,11 @@
       "redacted": false
     },
     {
-      "id": "dom-69d3e799",
+      "id": "dom-23f1869c",
       "text": "离线",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles > button.status-tile:nth-of-type(3) > span.status-tile-label > span:nth-of-type(2)",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles > button.status-tile:nth-of-type(3) > span.status-tile-label > span:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -3755,11 +4070,11 @@
       "redacted": false
     },
     {
-      "id": "dom-e8ca6523",
+      "id": "dom-092eedd2",
       "text": "1",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles > button.status-tile:nth-of-type(3) > b.status-tile-count.num",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles > button.status-tile:nth-of-type(3) > b.status-tile-count.num",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -3767,11 +4082,11 @@
       "redacted": false
     },
     {
-      "id": "dom-0680a790",
+      "id": "dom-29491369",
       "text": "never",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles > button.status-tile:nth-of-type(4)",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles > button.status-tile:nth-of-type(4)",
       "visibility": "visible",
       "attribute": "data-status",
       "reference": null,
@@ -3779,11 +4094,11 @@
       "redacted": false
     },
     {
-      "id": "dom-8de0442b",
+      "id": "dom-dc3649a2",
       "text": "never",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles > button.status-tile:nth-of-type(4) > span.status-tile-label > span.status-dot:nth-of-type(1)",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles > button.status-tile:nth-of-type(4) > span.status-tile-label > span.status-dot:nth-of-type(1)",
       "visibility": "accessibility-hidden",
       "attribute": "data-status",
       "reference": null,
@@ -3791,11 +4106,11 @@
       "redacted": false
     },
     {
-      "id": "dom-2062a00b",
+      "id": "dom-74625f60",
       "text": "未连接",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles > button.status-tile:nth-of-type(4) > span.status-tile-label > span:nth-of-type(2)",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles > button.status-tile:nth-of-type(4) > span.status-tile-label > span:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -3803,11 +4118,11 @@
       "redacted": false
     },
     {
-      "id": "dom-9a82aaf0",
+      "id": "dom-eeb4ab49",
       "text": "1",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles > button.status-tile:nth-of-type(4) > b.status-tile-count.num",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles > button.status-tile:nth-of-type(4) > b.status-tile-count.num",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -4115,8 +4430,8 @@
       "redacted": false
     },
     {
-      "id": "dom-122aae82",
-      "text": "day",
+      "id": "dom-791b77fe",
+      "text": "night",
       "kind": "data-attribute",
       "channel": "data-*",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(30) > div.sys-items > span.sky:nth-of-type(2)",
@@ -4127,8 +4442,8 @@
       "redacted": false
     },
     {
-      "id": "dom-cc192799",
-      "text": "当地白天",
+      "id": "dom-589a1b6b",
+      "text": "当地夜间",
       "kind": "data-attribute",
       "channel": "data-*",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(30) > div.sys-items > span.sky:nth-of-type(2)",
@@ -4139,8 +4454,8 @@
       "redacted": false
     },
     {
-      "id": "dom-9e5c47cf",
-      "text": "当地白天",
+      "id": "dom-ae9808c1",
+      "text": "当地夜间",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(30) > div.sys-items > span.sky:nth-of-type(2) > span",
@@ -4535,11 +4850,35 @@
       "redacted": false
     },
     {
-      "id": "dom-3df81429",
-      "text": "690 GiB / 2.00 TiB",
+      "id": "dom-beb62b65",
+      "text": "0.674 / 2 TiB",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(32) > div.sys-items > div.sys-quota > div.quota > div.quota-row:nth-of-type(1) > span.quota-value.num:nth-of-type(2)",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-cc3cfe35",
+      "text": "34",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(32) > div.sys-items > div.sys-quota > div.quota > div.quota-row:nth-of-type(1) > span.quota-value.num:nth-of-type(2) > span.quota-pct",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-b3bfee65",
+      "text": "%",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(32) > div.sys-items > div.sys-quota > div.quota > div.quota-row:nth-of-type(1) > span.quota-value.num:nth-of-type(2) > span.quota-pct",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -4559,8 +4898,32 @@
       "redacted": false
     },
     {
-      "id": "dom-2db53f45",
-      "text": "预计",
+      "id": "dom-32f0fc44",
+      "text": "提醒线 80%",
+      "kind": "data-attribute",
+      "channel": "data-*",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(32) > div.sys-items > div.sys-quota > div.quota > span.quota-track > span.quota-threshold:nth-of-type(3)",
+      "visibility": "accessibility-hidden",
+      "attribute": "data-tip",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-1fbe8f84",
+      "text": "提醒线 80%",
+      "kind": "pseudo-content",
+      "channel": "::after",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(32) > div.sys-items > div.sys-quota > div.quota > span.quota-track > span.quota-threshold:nth-of-type(3)",
+      "visibility": "accessibility-hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-a7ac6de1",
+      "text": "按本期日均推算",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(32) > div.sys-items > div.sys-quota > div.quota > div.quota-foot:nth-of-type(2) > span:nth-of-type(1)",
@@ -4571,8 +4934,8 @@
       "redacted": false
     },
     {
-      "id": "dom-f87fd6a9",
-      "text": "814 GiB",
+      "id": "dom-dd052457",
+      "text": "801 GiB",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-row:nth-of-type(32) > div.sys-items > div.sys-quota > div.quota > div.quota-foot:nth-of-type(2) > span:nth-of-type(1) > b",
@@ -5387,8 +5750,8 @@
       "redacted": false
     },
     {
-      "id": "dom-726bed52",
-      "text": "网络速率，04:18 至 10:14",
+      "id": "dom-bf591480",
+      "text": "网络速率，14:19 至 20:15",
       "kind": "attribute",
       "channel": "aria-label",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-chart:nth-of-type(39) > figure.chart > div.chart-plot:nth-of-type(1)",
@@ -5411,8 +5774,8 @@
       "redacted": false
     },
     {
-      "id": "dom-d615e16a",
-      "text": "4 MiB/s",
+      "id": "dom-e9bf967e",
+      "text": "8 MiB/s",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-chart:nth-of-type(39) > figure.chart > div.chart-plot:nth-of-type(1) > svg.chart-svg > g:nth-of-type(2) > text.chart-tick",
@@ -5423,8 +5786,8 @@
       "redacted": false
     },
     {
-      "id": "dom-653b6ab7",
-      "text": "8 MiB/s",
+      "id": "dom-fd38846e",
+      "text": "16 MiB/s",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-chart:nth-of-type(39) > figure.chart > div.chart-plot:nth-of-type(1) > svg.chart-svg > g:nth-of-type(3) > text.chart-tick",
@@ -5435,8 +5798,8 @@
       "redacted": false
     },
     {
-      "id": "dom-ae4ba104",
-      "text": "06:00",
+      "id": "dom-8eb9d803",
+      "text": "16:00",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-chart:nth-of-type(39) > figure.chart > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(1)",
@@ -5447,8 +5810,8 @@
       "redacted": false
     },
     {
-      "id": "dom-a03fd36d",
-      "text": "08:00",
+      "id": "dom-0d8b3dba",
+      "text": "18:00",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-chart:nth-of-type(39) > figure.chart > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(2)",
@@ -5459,8 +5822,8 @@
       "redacted": false
     },
     {
-      "id": "dom-e0a9c197",
-      "text": "10:00",
+      "id": "dom-d9e31e0a",
+      "text": "20:00",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-chart:nth-of-type(39) > figure.chart > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(3)",
@@ -5483,8 +5846,8 @@
       "redacted": false
     },
     {
-      "id": "dom-f7fc7369",
-      "text": "1.5 MiB/s",
+      "id": "dom-41bf4135",
+      "text": "9.9 MiB/s",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-chart:nth-of-type(39) > figure.chart > div.chart-legend:nth-of-type(2) > span.legend-item:nth-of-type(1) > strong",
@@ -5507,8 +5870,8 @@
       "redacted": false
     },
     {
-      "id": "dom-46fc2c2a",
-      "text": "978.0 KiB/s",
+      "id": "dom-23777810",
+      "text": "6.2 MiB/s",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(1) > div.sys-chart:nth-of-type(39) > figure.chart > div.chart-legend:nth-of-type(2) > span.legend-item:nth-of-type(2) > strong",
@@ -5627,13 +5990,13 @@
       "redacted": false
     },
     {
-      "id": "dom-81ff86af",
+      "id": "dom-31a974d7",
       "text": "标签页图标",
       "kind": "attribute",
-      "channel": "title",
+      "channel": "aria-label",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(1) > div.sys-items > span.mark-tile",
       "visibility": "visible",
-      "attribute": "title",
+      "attribute": "aria-label",
       "reference": null,
       "jsonPath": null,
       "redacted": false
@@ -6383,8 +6746,8 @@
       "redacted": false
     },
     {
-      "id": "dom-0b13bd9a",
-      "text": "--idle",
+      "id": "dom-4405bf35",
+      "text": "--bad-solid",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(8) > div.sys-items > div.sw-grid > div.sw:nth-of-type(7) > span.sw-name.mono:nth-of-type(2)",
@@ -6395,8 +6758,8 @@
       "redacted": false
     },
     {
-      "id": "dom-ae1bd445",
-      "text": "#586071",
+      "id": "dom-619e0b20",
+      "text": "#ff6369",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(8) > div.sys-items > div.sw-grid > div.sw:nth-of-type(7) > span.sw-value.mono:nth-of-type(3)",
@@ -6407,8 +6770,8 @@
       "redacted": false
     },
     {
-      "id": "dom-2ff1d8fc",
-      "text": "--idle-ink",
+      "id": "dom-7efa64a8",
+      "text": "--on-bad",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(8) > div.sys-items > div.sw-grid > div.sw:nth-of-type(8) > span.sw-name.mono:nth-of-type(2)",
@@ -6419,11 +6782,59 @@
       "redacted": false
     },
     {
-      "id": "dom-53c2eed8",
-      "text": "#9199a8",
+      "id": "dom-68334409",
+      "text": "#1a0608",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(8) > div.sys-items > div.sw-grid > div.sw:nth-of-type(8) > span.sw-value.mono:nth-of-type(3)",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-cf748e1c",
+      "text": "--idle",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(8) > div.sys-items > div.sw-grid > div.sw:nth-of-type(9) > span.sw-name.mono:nth-of-type(2)",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-c7f4428b",
+      "text": "#586071",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(8) > div.sys-items > div.sw-grid > div.sw:nth-of-type(9) > span.sw-value.mono:nth-of-type(3)",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-b0f86f9b",
+      "text": "--idle-ink",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(8) > div.sys-items > div.sw-grid > div.sw:nth-of-type(10) > span.sw-name.mono:nth-of-type(2)",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-fc8ae48f",
+      "text": "#9199a8",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(8) > div.sys-items > div.sw-grid > div.sw:nth-of-type(10) > span.sw-value.mono:nth-of-type(3)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -6491,8 +6902,8 @@
       "redacted": false
     },
     {
-      "id": "dom-b1e9d264",
-      "text": "--trend",
+      "id": "dom-22f14368",
+      "text": "--flow-up-ink",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(9) > div.sys-items > div.sw-grid > div.sw:nth-of-type(3) > span.sw-name.mono:nth-of-type(2)",
@@ -6503,11 +6914,35 @@
       "redacted": false
     },
     {
-      "id": "dom-1488c067",
-      "text": "#8e7dff",
+      "id": "dom-098a5616",
+      "text": "#d95926",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(9) > div.sys-items > div.sw-grid > div.sw:nth-of-type(3) > span.sw-value.mono:nth-of-type(3)",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-62d6ebf9",
+      "text": "--trend",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(9) > div.sys-items > div.sw-grid > div.sw:nth-of-type(4) > span.sw-name.mono:nth-of-type(2)",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-8ba0ada8",
+      "text": "#8e7dff",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(9) > div.sys-items > div.sw-grid > div.sw:nth-of-type(4) > span.sw-value.mono:nth-of-type(3)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -8579,6 +9014,30 @@
       "redacted": false
     },
     {
+      "id": "dom-43dc07e7",
+      "text": "开放公开状态页",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(25) > div.sys-items > label.check-row.is-disabled:nth-of-type(3) > span.check-text:nth-of-type(2) > span",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-29e212c4",
+      "text": "开放公开状态页",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(25) > div.sys-items > label.check-row.is-disabled:nth-of-type(4) > span.check-text:nth-of-type(2) > span",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
       "id": "dom-29ce2963",
       "text": "表单",
       "kind": "text",
@@ -8615,23 +9074,23 @@
       "redacted": false
     },
     {
-      "id": "dom-ac9cda9b",
+      "id": "dom-d3477674",
       "text": "0–999999 整数，数字越大越靠前",
       "kind": "accessible-reference",
       "channel": "aria-describedby",
-      "location": "input#field-12-control",
+      "location": "input#field-17-control",
       "visibility": "visible",
       "attribute": "aria-describedby",
-      "reference": "field-12-message",
+      "reference": "field-17-message",
       "jsonPath": null,
       "redacted": false
     },
     {
-      "id": "dom-153b9e3d",
+      "id": "dom-d69c9f44",
       "text": "0–999999 整数，数字越大越靠前",
       "kind": "text",
       "channel": "text",
-      "location": "p#field-12-message > span",
+      "location": "p#field-17-message > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -8651,23 +9110,23 @@
       "redacted": false
     },
     {
-      "id": "dom-cf143b1d",
+      "id": "dom-b0d8b91a",
       "text": "请输入 3–60 的整数",
       "kind": "accessible-reference",
       "channel": "aria-describedby",
-      "location": "input#field-13-control",
+      "location": "input#field-18-control",
       "visibility": "visible",
       "attribute": "aria-describedby",
-      "reference": "field-13-message",
+      "reference": "field-18-message",
       "jsonPath": null,
       "redacted": false
     },
     {
-      "id": "dom-f9a5e93d",
+      "id": "dom-f5c88e84",
       "text": "请输入 3–60 的整数",
       "kind": "text",
       "channel": "text",
-      "location": "p#field-13-message > span",
+      "location": "p#field-18-message > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -8687,11 +9146,11 @@
       "redacted": false
     },
     {
-      "id": "dom-f0ab4359",
+      "id": "dom-366d4664",
       "text": "月付",
       "kind": "text",
       "channel": "text",
-      "location": "select#field-14-control > option:nth-of-type(1)",
+      "location": "select#field-19-control > option:nth-of-type(1)",
       "visibility": "visually-hidden",
       "attribute": null,
       "reference": null,
@@ -8699,11 +9158,11 @@
       "redacted": false
     },
     {
-      "id": "dom-f0c94e1c",
+      "id": "dom-d0268751",
       "text": "年付",
       "kind": "text",
       "channel": "text",
-      "location": "select#field-14-control > option:nth-of-type(2)",
+      "location": "select#field-19-control > option:nth-of-type(2)",
       "visibility": "visually-hidden",
       "attribute": null,
       "reference": null,
@@ -8723,14 +9182,14 @@
       "redacted": false
     },
     {
-      "id": "dom-7b76d9a3",
+      "id": "dom-abea7e6f",
       "text": "修改账号或密码都需要先验证当前密码。",
       "kind": "accessible-reference",
       "channel": "aria-describedby",
-      "location": "input#field-15-control",
+      "location": "input#field-20-control",
       "visibility": "visible",
       "attribute": "aria-describedby",
-      "reference": "field-15-message",
+      "reference": "field-20-message",
       "jsonPath": null,
       "redacted": false
     },
@@ -8747,11 +9206,11 @@
       "redacted": false
     },
     {
-      "id": "dom-43c3f46f",
+      "id": "dom-0652387f",
       "text": "修改账号或密码都需要先验证当前密码。",
       "kind": "text",
       "channel": "text",
-      "location": "p#field-15-message > span",
+      "location": "p#field-20-message > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -8771,23 +9230,239 @@
       "redacted": false
     },
     {
-      "id": "dom-e390bb38",
+      "id": "dom-9716d14e",
       "text": "0 表示不限",
       "kind": "accessible-reference",
       "channel": "aria-describedby",
-      "location": "input#field-16-control",
+      "location": "input#field-21-control",
       "visibility": "visible",
       "attribute": "aria-describedby",
-      "reference": "field-16-message",
+      "reference": "field-21-message",
       "jsonPath": null,
       "redacted": false
     },
     {
-      "id": "dom-960cb956",
+      "id": "dom-25314254",
       "text": "0 表示不限",
       "kind": "text",
       "channel": "text",
-      "location": "p#field-16-message > span",
+      "location": "p#field-21-message > span",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-bc713853",
+      "text": "价格",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(7) > label.field-label > span",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-722d7e07",
+      "text": "免费",
+      "kind": "attribute",
+      "channel": "placeholder",
+      "location": "input#field-22-control",
+      "visibility": "visible",
+      "attribute": "placeholder",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-e2052069",
+      "text": "留空或 0 为免费",
+      "kind": "accessible-reference",
+      "channel": "aria-describedby",
+      "location": "input#field-22-control",
+      "visibility": "visible",
+      "attribute": "aria-describedby",
+      "reference": "field-22-message",
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-7fb38aa4",
+      "text": "货币",
+      "kind": "attribute",
+      "channel": "aria-label",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(7) > span.input-group > select.input-unit",
+      "visibility": "visible",
+      "attribute": "aria-label",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-dcb5ef3e",
+      "text": "USD",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(7) > span.input-group > select.input-unit > option:nth-of-type(1)",
+      "visibility": "visually-hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-9fcfaf09",
+      "text": "CNY",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(7) > span.input-group > select.input-unit > option:nth-of-type(2)",
+      "visibility": "visually-hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-948e1648",
+      "text": "EUR",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(7) > span.input-group > select.input-unit > option:nth-of-type(3)",
+      "visibility": "visually-hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-848b16a0",
+      "text": "GBP",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(7) > span.input-group > select.input-unit > option:nth-of-type(4)",
+      "visibility": "visually-hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-e94cc2bb",
+      "text": "JPY",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(7) > span.input-group > select.input-unit > option:nth-of-type(5)",
+      "visibility": "visually-hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-089331ed",
+      "text": "留空或 0 为免费",
+      "kind": "text",
+      "channel": "text",
+      "location": "p#field-22-message > span",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-548458f8",
+      "text": "到期时间",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(8) > label.field-label > span",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-da8b8a2d",
+      "text": "搜索节点",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(9) > label.field-label > span",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-503a6199",
+      "text": "搜索节点",
+      "kind": "attribute",
+      "channel": "aria-label",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(9) > span.search-field > input",
+      "visibility": "visible",
+      "attribute": "aria-label",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-9b185f31",
+      "text": "搜索名称、地区或系统",
+      "kind": "attribute",
+      "channel": "placeholder",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(9) > span.search-field > input",
+      "visibility": "visible",
+      "attribute": "placeholder",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-1e77ec4b",
+      "text": "清除搜索",
+      "kind": "attribute",
+      "channel": "aria-label",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(9) > span.search-field > button.search-clear",
+      "visibility": "visible",
+      "attribute": "aria-label",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-5b315c26",
+      "text": "备注",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(10) > label.field-label > span:nth-of-type(1)",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-99a7c33f",
+      "text": "可选",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.form-grid.sys-form:nth-of-type(26) > div.field:nth-of-type(10) > label.field-label > span.field-optional:nth-of-type(2)",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-040d0d36",
+      "text": "商家、用途",
+      "kind": "text",
+      "channel": "text",
+      "location": "textarea#field-25-control",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -8975,11 +9650,11 @@
       "redacted": false
     },
     {
-      "id": "dom-559ed7be",
+      "id": "dom-4f608543",
       "text": "按状态筛选",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles",
       "visibility": "visible",
       "attribute": "aria-label",
       "reference": null,
@@ -8987,11 +9662,11 @@
       "redacted": false
     },
     {
-      "id": "dom-b3f053ad",
+      "id": "dom-1974d45a",
       "text": "online",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles > button.status-tile:nth-of-type(1)",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles > button.status-tile:nth-of-type(1)",
       "visibility": "visible",
       "attribute": "data-status",
       "reference": null,
@@ -8999,11 +9674,11 @@
       "redacted": false
     },
     {
-      "id": "dom-25908388",
+      "id": "dom-5110748b",
       "text": "online",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles > button.status-tile:nth-of-type(1) > span.status-tile-label > span.status-dot:nth-of-type(1)",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles > button.status-tile:nth-of-type(1) > span.status-tile-label > span.status-dot:nth-of-type(1)",
       "visibility": "accessibility-hidden",
       "attribute": "data-status",
       "reference": null,
@@ -9011,11 +9686,11 @@
       "redacted": false
     },
     {
-      "id": "dom-2c26f615",
+      "id": "dom-9f646a58",
       "text": "在线",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles > button.status-tile:nth-of-type(1) > span.status-tile-label > span:nth-of-type(2)",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles > button.status-tile:nth-of-type(1) > span.status-tile-label > span:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -9023,11 +9698,11 @@
       "redacted": false
     },
     {
-      "id": "dom-e3388a06",
+      "id": "dom-f7912e63",
       "text": "7",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles > button.status-tile:nth-of-type(1) > b.status-tile-count.num",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles > button.status-tile:nth-of-type(1) > b.status-tile-count.num",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -9035,11 +9710,11 @@
       "redacted": false
     },
     {
-      "id": "dom-ba72e6c8",
+      "id": "dom-577f4c77",
       "text": "reconnecting",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles > button.status-tile:nth-of-type(2)",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles > button.status-tile:nth-of-type(2)",
       "visibility": "visible",
       "attribute": "data-status",
       "reference": null,
@@ -9047,11 +9722,11 @@
       "redacted": false
     },
     {
-      "id": "dom-6a3ed7d1",
+      "id": "dom-25e1a0e2",
       "text": "reconnecting",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles > button.status-tile:nth-of-type(2) > span.status-tile-label > span.status-dot:nth-of-type(1)",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles > button.status-tile:nth-of-type(2) > span.status-tile-label > span.status-dot:nth-of-type(1)",
       "visibility": "accessibility-hidden",
       "attribute": "data-status",
       "reference": null,
@@ -9059,11 +9734,11 @@
       "redacted": false
     },
     {
-      "id": "dom-ccefd5bf",
+      "id": "dom-049a396c",
       "text": "重连中",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles > button.status-tile:nth-of-type(2) > span.status-tile-label > span:nth-of-type(2)",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles > button.status-tile:nth-of-type(2) > span.status-tile-label > span:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -9071,11 +9746,11 @@
       "redacted": false
     },
     {
-      "id": "dom-87112843",
+      "id": "dom-556ed832",
       "text": "1",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles > button.status-tile:nth-of-type(2) > b.status-tile-count.num",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles > button.status-tile:nth-of-type(2) > b.status-tile-count.num",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -9083,11 +9758,11 @@
       "redacted": false
     },
     {
-      "id": "dom-c9dfea2b",
+      "id": "dom-b75cc982",
       "text": "offline",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles > button.status-tile:nth-of-type(3)",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles > button.status-tile:nth-of-type(3)",
       "visibility": "visible",
       "attribute": "data-status",
       "reference": null,
@@ -9095,11 +9770,11 @@
       "redacted": false
     },
     {
-      "id": "dom-d1f59f18",
+      "id": "dom-2142ae99",
       "text": "offline",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles > button.status-tile:nth-of-type(3) > span.status-tile-label > span.status-dot:nth-of-type(1)",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles > button.status-tile:nth-of-type(3) > span.status-tile-label > span.status-dot:nth-of-type(1)",
       "visibility": "accessibility-hidden",
       "attribute": "data-status",
       "reference": null,
@@ -9107,11 +9782,11 @@
       "redacted": false
     },
     {
-      "id": "dom-13ea42dc",
+      "id": "dom-772a6bd9",
       "text": "离线",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles > button.status-tile:nth-of-type(3) > span.status-tile-label > span:nth-of-type(2)",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles > button.status-tile:nth-of-type(3) > span.status-tile-label > span:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -9119,11 +9794,11 @@
       "redacted": false
     },
     {
-      "id": "dom-918e0392",
+      "id": "dom-c124a1e3",
       "text": "1",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles > button.status-tile:nth-of-type(3) > b.status-tile-count.num",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles > button.status-tile:nth-of-type(3) > b.status-tile-count.num",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -9131,11 +9806,11 @@
       "redacted": false
     },
     {
-      "id": "dom-0b6530dd",
+      "id": "dom-a72b9b04",
       "text": "never",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles > button.status-tile:nth-of-type(4)",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles > button.status-tile:nth-of-type(4)",
       "visibility": "visible",
       "attribute": "data-status",
       "reference": null,
@@ -9143,11 +9818,11 @@
       "redacted": false
     },
     {
-      "id": "dom-33fe8f26",
+      "id": "dom-f411d99f",
       "text": "never",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles > button.status-tile:nth-of-type(4) > span.status-tile-label > span.status-dot:nth-of-type(1)",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles > button.status-tile:nth-of-type(4) > span.status-tile-label > span.status-dot:nth-of-type(1)",
       "visibility": "accessibility-hidden",
       "attribute": "data-status",
       "reference": null,
@@ -9155,11 +9830,11 @@
       "redacted": false
     },
     {
-      "id": "dom-76409fa0",
+      "id": "dom-a881b24b",
       "text": "未连接",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles > button.status-tile:nth-of-type(4) > span.status-tile-label > span:nth-of-type(2)",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles > button.status-tile:nth-of-type(4) > span.status-tile-label > span:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -9167,11 +9842,11 @@
       "redacted": false
     },
     {
-      "id": "dom-97534e09",
+      "id": "dom-c05395b0",
       "text": "1",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles > div.status-tiles > button.status-tile:nth-of-type(4) > b.status-tile-count.num",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(28) > div.sys-items > div.sys-tiles.status-tiles-wrap > div.status-tiles > button.status-tile:nth-of-type(4) > b.status-tile-count.num",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -9479,8 +10154,8 @@
       "redacted": false
     },
     {
-      "id": "dom-b5707f29",
-      "text": "day",
+      "id": "dom-d7150e1d",
+      "text": "night",
       "kind": "data-attribute",
       "channel": "data-*",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(30) > div.sys-items > span.sky:nth-of-type(2)",
@@ -9491,8 +10166,8 @@
       "redacted": false
     },
     {
-      "id": "dom-f1eed18c",
-      "text": "当地白天",
+      "id": "dom-a335fc4a",
+      "text": "当地夜间",
       "kind": "data-attribute",
       "channel": "data-*",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(30) > div.sys-items > span.sky:nth-of-type(2)",
@@ -9503,8 +10178,8 @@
       "redacted": false
     },
     {
-      "id": "dom-a0085ac0",
-      "text": "当地白天",
+      "id": "dom-88fd6326",
+      "text": "当地夜间",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(30) > div.sys-items > span.sky:nth-of-type(2) > span",
@@ -9899,11 +10574,35 @@
       "redacted": false
     },
     {
-      "id": "dom-0b4e12ce",
-      "text": "690 GiB / 2.00 TiB",
+      "id": "dom-e7f776c8",
+      "text": "0.674 / 2 TiB",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(32) > div.sys-items > div.sys-quota > div.quota > div.quota-row:nth-of-type(1) > span.quota-value.num:nth-of-type(2)",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-5e27e798",
+      "text": "34",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(32) > div.sys-items > div.sys-quota > div.quota > div.quota-row:nth-of-type(1) > span.quota-value.num:nth-of-type(2) > span.quota-pct",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-224d7ce6",
+      "text": "%",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(32) > div.sys-items > div.sys-quota > div.quota > div.quota-row:nth-of-type(1) > span.quota-value.num:nth-of-type(2) > span.quota-pct",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -9923,8 +10622,32 @@
       "redacted": false
     },
     {
-      "id": "dom-2a431408",
-      "text": "预计",
+      "id": "dom-0108dc29",
+      "text": "提醒线 80%",
+      "kind": "data-attribute",
+      "channel": "data-*",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(32) > div.sys-items > div.sys-quota > div.quota > span.quota-track > span.quota-threshold:nth-of-type(3)",
+      "visibility": "accessibility-hidden",
+      "attribute": "data-tip",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-b302bc69",
+      "text": "提醒线 80%",
+      "kind": "pseudo-content",
+      "channel": "::after",
+      "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(32) > div.sys-items > div.sys-quota > div.quota > span.quota-track > span.quota-threshold:nth-of-type(3)",
+      "visibility": "accessibility-hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-fd887812",
+      "text": "按本期日均推算",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(32) > div.sys-items > div.sys-quota > div.quota > div.quota-foot:nth-of-type(2) > span:nth-of-type(1)",
@@ -9935,8 +10658,8 @@
       "redacted": false
     },
     {
-      "id": "dom-e8d27516",
-      "text": "814 GiB",
+      "id": "dom-32e20400",
+      "text": "801 GiB",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-row:nth-of-type(32) > div.sys-items > div.sys-quota > div.quota > div.quota-foot:nth-of-type(2) > span:nth-of-type(1) > b",
@@ -10751,8 +11474,8 @@
       "redacted": false
     },
     {
-      "id": "dom-f0bb362d",
-      "text": "网络速率，04:18 至 10:14",
+      "id": "dom-ee213adb",
+      "text": "网络速率，14:19 至 20:15",
       "kind": "attribute",
       "channel": "aria-label",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-chart:nth-of-type(39) > figure.chart > div.chart-plot:nth-of-type(1)",
@@ -10775,8 +11498,8 @@
       "redacted": false
     },
     {
-      "id": "dom-f8b88501",
-      "text": "4 MiB/s",
+      "id": "dom-1992d2c5",
+      "text": "8 MiB/s",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-chart:nth-of-type(39) > figure.chart > div.chart-plot:nth-of-type(1) > svg.chart-svg > g:nth-of-type(2) > text.chart-tick",
@@ -10787,8 +11510,8 @@
       "redacted": false
     },
     {
-      "id": "dom-c7412784",
-      "text": "8 MiB/s",
+      "id": "dom-881e26df",
+      "text": "16 MiB/s",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-chart:nth-of-type(39) > figure.chart > div.chart-plot:nth-of-type(1) > svg.chart-svg > g:nth-of-type(3) > text.chart-tick",
@@ -10799,8 +11522,8 @@
       "redacted": false
     },
     {
-      "id": "dom-c0622df3",
-      "text": "06:00",
+      "id": "dom-dff3f6f4",
+      "text": "16:00",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-chart:nth-of-type(39) > figure.chart > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(1)",
@@ -10811,8 +11534,8 @@
       "redacted": false
     },
     {
-      "id": "dom-b008d02a",
-      "text": "08:00",
+      "id": "dom-c2bc9c5d",
+      "text": "18:00",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-chart:nth-of-type(39) > figure.chart > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(2)",
@@ -10823,8 +11546,8 @@
       "redacted": false
     },
     {
-      "id": "dom-edf1c6c8",
-      "text": "10:00",
+      "id": "dom-16897aa1",
+      "text": "20:00",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-chart:nth-of-type(39) > figure.chart > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(3)",
@@ -10847,8 +11570,8 @@
       "redacted": false
     },
     {
-      "id": "dom-0fb718ca",
-      "text": "1.5 MiB/s",
+      "id": "dom-43fbb416",
+      "text": "9.9 MiB/s",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-chart:nth-of-type(39) > figure.chart > div.chart-legend:nth-of-type(2) > span.legend-item:nth-of-type(1) > strong",
@@ -10871,8 +11594,8 @@
       "redacted": false
     },
     {
-      "id": "dom-8b514f89",
-      "text": "978.0 KiB/s",
+      "id": "dom-0e8eea07",
+      "text": "6.2 MiB/s",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.sys-cols:nth-of-type(1) > section.sys-col:nth-of-type(2) > div.sys-chart:nth-of-type(39) > figure.chart > div.chart-legend:nth-of-type(2) > span.legend-item:nth-of-type(2) > strong",

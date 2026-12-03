@@ -18,8 +18,8 @@ function systemLine(node) {
 function outage(node) {
   const status = fmt.connection(node)
   const gap = Math.max(0, Date.now() / 1000 - node.last_seen)
-  if (status === "offline") return { tone: "bad", text: T("已离线 {time}", { time: gap < 60 ? T("{m} 分", { m: 1 }) : fmt.uptime(gap) }) }
-  if (status === "reconnecting") return { tone: "warn", text: T("中断 {n} 分钟 · 在线时段暂保留", { n: Math.max(1, Math.round(gap / 60)) }) }
+  if (status === "offline") return { tone: "bad", text: T("已离线 {time}", { time: gap < 60 ? T("{m} 分钟", { m: 1 }) : fmt.uptime(gap) }) }
+  if (status === "reconnecting") return { tone: "warn", text: T("已断开 {n} 分钟", { n: Math.max(1, Math.round(gap / 60)) }) }
   return null
 }
 
@@ -44,6 +44,8 @@ function MeterRow({ label, pct, detail, trend }) {
 }
 
 // Rate now, its share of the configured link where one is set, and the total.
+// The bar keeps its place without a link speed, so the totals of cards in a
+// row stay level; `total` is null for a node that has never reported.
 function RateCell({ dir, value, bandwidth, total }) {
   const mbps = value != null ? (value * 8) / 1e6 : null
   const share = value != null && bandwidth ? Math.min(100, (mbps / bandwidth) * 100) : null
@@ -51,8 +53,8 @@ function RateCell({ dir, value, bandwidth, total }) {
   return (
     <div className="rate" data-dir={dir}>
       <DirValue dir={dir} value={parts ? Number(parts.value) : null} unit={parts && parts.unit} digits={parts && parts.value.includes(".") ? 1 : 0} />
-      {bandwidth > 0 && <span className="rate-bar" aria-hidden="true"><i style={{ width: `${share ?? 0}%` }}></i></span>}
-      <span className="rate-sub num">{T("累计 {size}", { size: fmt.bytes(total) })}</span>
+      <span className="rate-bar" data-empty={bandwidth > 0 ? undefined : ""} aria-hidden="true"><i style={{ width: `${share ?? 0}%` }}></i></span>
+      <span className="rate-sub num">{T("累计 {size}", { size: total == null ? "—" : fmt.bytes(total) })}</span>
     </div>
   )
 }
@@ -87,14 +89,14 @@ function NodeCard({ node, beat, onOpen, index = 0, href }) {
           label="CPU"
           pct={f.cpu}
           detail={f.m ? T("负载 {load}", { load: f.m.load[0].toFixed(2) }) : node.cpu_cores ? `${node.cpu_cores} vCPU` : pending}
-          trend={<Sparkline points={spark} get={(p) => p.cpu} max={100} beat={beat} height={28} color="var(--trend)" />}
+          trend={<Sparkline points={spark} get={(p) => p.cpu} max={100} fixed beat={beat} height={28} color="var(--trend)" />}
         />
         <MeterRow label={T("内存")} pct={f.mem} detail={f.m ? fmt.pair(f.m.mem_used, f.m.mem_total) : node.mem_total ? fmt.bytes(node.mem_total) : pending} />
         <MeterRow label={T("磁盘")} pct={f.disk} detail={f.m ? fmt.pair(f.m.disk_used, f.m.disk_total) : node.disk_total ? fmt.bytes(node.disk_total) : pending} />
       </div>
       <div className="nc-net">
-        <RateCell dir="down" value={f.m ? f.m.net_rx : null} bandwidth={node.bandwidth_down} total={node.total_rx} />
-        <RateCell dir="up" value={f.m ? f.m.net_tx : null} bandwidth={node.bandwidth_up} total={node.total_tx} />
+        <RateCell dir="down" value={f.m ? f.m.net_rx : null} bandwidth={node.bandwidth_down} total={f.status === "never" ? null : node.total_rx} />
+        <RateCell dir="up" value={f.m ? f.m.net_tx : null} bandwidth={node.bandwidth_up} total={f.status === "never" ? null : node.total_tx} />
       </div>
       <QuotaBar node={node} />
       <footer className="nc-foot">
@@ -107,9 +109,9 @@ function NodeCard({ node, beat, onOpen, index = 0, href }) {
   )
 }
 
-function NodeRows({ nodes, beat, onOpen }) {
+function NodeRows({ nodes, beat, onOpen, stale }) {
   return (
-    <div className="node-list-wrap">
+    <div className={cx("node-list-wrap", stale && "is-stale")}>
       <table className="node-list">
         <thead>
           <tr>
@@ -125,8 +127,9 @@ function NodeRows({ nodes, beat, onOpen }) {
         <tbody>
           {nodes.map((node) => {
             const f = nodeFacts(node)
-            const used = fmt.monthUsage(node)
-            const quota = node.traffic_limit > 0 ? (used / node.traffic_limit) * 100 : null
+            const never = f.status === "never"
+            const used = never ? null : fmt.monthUsage(node)
+            const quota = node.traffic_limit > 0 && !never ? (used / node.traffic_limit) * 100 : null
             return (
               <tr key={node.id} data-status={f.status} data-tone={f.tone}>
                 <th scope="row" className="nl-node">
@@ -142,7 +145,7 @@ function NodeRows({ nodes, beat, onOpen }) {
                 <td className="nl-cpu">
                   <span className="nl-label">CPU</span>
                   <span className="nl-cpu-cell">
-                    <Sparkline points={window.romiSim.spark(node.id).slice(-40)} get={(p) => p.cpu} max={100} beat={beat} height={24} color="var(--trend)" />
+                    <Sparkline points={window.romiSim.spark(node.id).slice(-40)} get={(p) => p.cpu} max={100} fixed beat={beat} height={24} color="var(--trend)" />
                     <b className={cx("num", f.cpu != null && `tone-${fmt.tone(f.cpu)}`)}>{f.cpu == null ? "—" : `${f.cpu.toFixed(0)}%`}</b>
                   </span>
                 </td>
@@ -164,8 +167,8 @@ function NodeRows({ nodes, beat, onOpen }) {
                 <td className="nl-quota">
                   <span className="nl-label">{T("本期流量")}</span>
                   <span className="nl-meter-cell">
-                    <b className="num">{node.traffic_limit > 0 ? fmt.pair(used, node.traffic_limit) : T("{size} · 不限", { size: fmt.bytes(used) })}</b>
-                    <Meter value={quota} thin tone={quota == null ? "unknown" : quota >= 100 ? "critical" : quota >= 80 ? "warning" : "neutral"} />
+                    <b className="num">{node.traffic_limit > 0 ? fmt.quotaPair(used, node.traffic_limit, node.traffic_unit) : T("{size} · 不限", { size: never ? "—" : fmt.bytes(used) })}</b>
+                    <Meter value={quota} thin tone={quota == null ? "unknown" : quota >= 100 ? "critical" : quota >= 80 ? "warning" : "normal"} />
                   </span>
                 </td>
                 <td className="nl-uptime">
@@ -205,18 +208,26 @@ function FleetFlow({ nodes, beat }) {
   )
 }
 
-function LiveBadge({ connected }) {
+// How fresh the page is: the time of the last push while they keep coming, how
+// long one is overdue after ten seconds without, and where the data stopped
+// once the connection is gone.
+const PUSH_OVERDUE = 10
+function LiveBadge({ connected, updated }) {
   const now = useNow(1000)
+  const late = Math.floor((now - updated) / 1000)
+  const lagging = connected && late > PUSH_OVERDUE
   return (
-    <span className="live" data-live={connected}>
+    <span className="live" data-live={!connected ? "false" : lagging ? "lag" : "true"}>
       <span className="live-dot"></span>
-      {connected ? (
+      {!connected ? (
+        <span className="num">{T("已断开 · {time}", { time: fmt.clock(updated) })}</span>
+      ) : lagging ? (
+        <span className="num">{T("数据延迟 {n} 秒", { n: late })}</span>
+      ) : (
         <>
           <span>{T("实时")}</span>
-          <span className="live-clock num">{fmt.clock(now)}</span>
+          <span className="live-clock num">· {fmt.clock(updated)}</span>
         </>
-      ) : (
-        <span>{T("连接中断，正在重连")}</span>
       )}
     </span>
   )
@@ -225,7 +236,7 @@ function LiveBadge({ connected }) {
 const STATUS_ORDER = ["online", "reconnecting", "offline", "never"]
 
 // The band above the fleet: how many are up, what is moving, and where.
-function FleetHero({ nodes, beat, theme, onOpen, filter, setFilter, connected }) {
+function FleetHero({ nodes, beat, theme, onOpen, filter, setFilter, connected, updated }) {
   const counts = { online: 0, reconnecting: 0, offline: 0, never: 0 }
   nodes.forEach((n) => counts[fmt.connection(n)]++)
   const live = nodes.filter((n) => n.online && n.metrics)
@@ -243,36 +254,38 @@ function FleetHero({ nodes, beat, theme, onOpen, filter, setFilter, connected })
       <div className="hero-summary">
         <div className="hero-top">
           <h1 id="fleet-title" className="hero-title">{T("节点状态")}</h1>
-          <LiveBadge connected={connected} />
+          <LiveBadge connected={connected} updated={updated} />
         </div>
         <p className="hero-count num">
           <span className="hero-count-big"><AnimatedNumber value={counts.online} /></span>
           <span className="hero-count-rest">{T("/ {total} 台在线", { total: nodes.length })}</span>
         </p>
-        <div className="status-tiles" role="group" aria-label={T("按状态筛选")}>
-          {STATUS_ORDER.map((key) => (
-            <button
-              key={key}
-              type="button"
-              className="status-tile"
-              data-status={key}
-              aria-pressed={filter === key}
-              disabled={!counts[key] && filter !== key}
-              onClick={() => setFilter(filter === key ? null : key)}
-            >
-              <span className="status-tile-label">
-                <StatusDot status={key} />
-                <span>{fmt.CONNECTION[key]}</span>
-              </span>
-              <b className="status-tile-count num">{counts[key]}</b>
-            </button>
-          ))}
+        <div className="status-tiles-wrap">
+          <div className="status-tiles" role="group" aria-label={T("按状态筛选")}>
+            {STATUS_ORDER.map((key) => (
+              <button
+                key={key}
+                type="button"
+                className="status-tile"
+                data-status={key}
+                aria-pressed={filter === key}
+                disabled={!counts[key] && filter !== key}
+                onClick={() => setFilter(filter === key ? null : key)}
+              >
+                <span className="status-tile-label">
+                  <StatusDot status={key} />
+                  <span>{fmt.CONNECTION[key]}</span>
+                </span>
+                <b className="status-tile-count num">{counts[key]}</b>
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="hero-stats">
+        <div className={cx("hero-stats", !connected && "is-stale")}>
           <FleetFlow nodes={nodes} beat={beat} />
           <dl className="hero-stat-list">
             <div className="hero-stat">
-              <dt>{T("实时速率")}</dt>
+              <dt>{connected ? T("实时速率") : T("最后速率")}</dt>
               <dd>
                 <DirValue dir="down" value={rx.value} unit={rx.unit} digits={rx.digits} />
                 <DirValue dir="up" value={tx.value} unit={tx.unit} digits={tx.digits} />
@@ -293,7 +306,7 @@ function FleetHero({ nodes, beat, theme, onOpen, filter, setFilter, connected })
   )
 }
 
-function FleetView({ nodes, beat, theme, onOpen, view, setView, state, onRetry, connected, emptyAction }) {
+function FleetView({ nodes, beat, theme, onOpen, view, setView, state, onRetry, connected, updated = window.romiSim.updated(), emptyAction }) {
   const [filter, setFilter] = useState(null)
   const [query, setQuery] = useState("")
   const q = query.trim().toLowerCase()
@@ -303,13 +316,13 @@ function FleetView({ nodes, beat, theme, onOpen, view, setView, state, onRetry, 
   return (
     <>
       {state === "loading" ? <div className="skeleton hero-skeleton" role="status" aria-label={T("正在加载")}></div> : nodes.length > 0 && (
-        <FleetHero nodes={nodes} beat={beat} theme={theme} onOpen={onOpen} filter={filter} setFilter={setFilter} connected={connected} />
+        <FleetHero nodes={nodes} beat={beat} theme={theme} onOpen={onOpen} filter={filter} setFilter={setFilter} connected={connected} updated={updated} />
       )}
       <section className="fleet" aria-labelledby="fleet-list-title">
         <div className="fleet-bar">
           <div className="fleet-heading">
             <h2 id="fleet-list-title">{filter ? T("{status}节点", { status: fmt.CONNECTION[filter] }) : T("全部节点")}</h2>
-            <span className="count-badge num">{shown.length}</span>
+            <span className="count-badge num">{state === "loading" ? "—" : shown.length}</span>
             {(filter || q) && (
               <button type="button" className="link-button" onClick={() => { setFilter(null); setQuery("") }}>
                 {T("清除筛选")}
@@ -317,10 +330,7 @@ function FleetView({ nodes, beat, theme, onOpen, view, setView, state, onRetry, 
             )}
           </div>
           <div className="fleet-tools">
-            <label className="search-field">
-              <Icon name="search" />
-              <input type="search" aria-label={T("搜索节点")} placeholder={T("搜索名称、地区或系统")} value={query} onChange={(e) => setQuery(e.target.value)} />
-            </label>
+            <SearchField label={T("搜索节点")} placeholder={T("搜索名称、地区或系统")} value={query} onChange={setQuery} />
             <Segmented
               label={T("显示方式")}
               value={view}
@@ -332,7 +342,7 @@ function FleetView({ nodes, beat, theme, onOpen, view, setView, state, onRetry, 
             />
           </div>
         </div>
-        {!connected && <Notice tone="warn" icon="wifi-off">{T("实时连接已断开，正在重连。以下数据停留在最后一次更新。")}</Notice>}
+        {!connected && <Notice tone="warn" icon="wifi-off">{T("实时连接已断开，数据停在 {time}，正在重连。", { time: fmt.clock(updated) })}</Notice>}
         {state === "loading" ? (
           <CardSkeleton />
         ) : !nodes.length ? (
@@ -340,7 +350,7 @@ function FleetView({ nodes, beat, theme, onOpen, view, setView, state, onRetry, 
         ) : !shown.length ? (
           <Empty icon="search" compact title={T("没有匹配的节点")} action={T("清除筛选")} onAction={() => { setFilter(null); setQuery("") }} />
         ) : view === "list" ? (
-          <NodeRows nodes={shown} beat={beat} onOpen={onOpen} />
+          <NodeRows nodes={shown} beat={beat} onOpen={onOpen} stale={!connected} />
         ) : (
           <div className={cx("card-grid", !connected && "is-stale")}>
             {shown.map((n, i) => <NodeCard key={n.id} node={n} beat={beat} onOpen={onOpen} index={i} />)}

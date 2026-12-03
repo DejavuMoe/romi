@@ -5,8 +5,8 @@ const TOKENS = [
   ["线条", ["--line", "--line-2", "--line-3"]],
   ["文字", ["--text", "--text-2", "--text-3"]],
   ["操作", ["--accent", "--accent-hover", "--accent-soft", "--accent-ink", "--focus"]],
-  ["状态", ["--ok", "--ok-ink", "--warn", "--warn-ink", "--bad", "--bad-ink", "--idle", "--idle-ink"]],
-  ["方向", ["--flow-down", "--flow-up", "--trend"]],
+  ["状态", ["--ok", "--ok-ink", "--warn", "--warn-ink", "--bad", "--bad-ink", "--bad-solid", "--on-bad", "--idle", "--idle-ink"]],
+  ["方向", ["--flow-down", "--flow-up", "--flow-up-ink", "--trend"]],
   ["数据", ["--series-1", "--series-2", "--series-3", "--series-4", "--series-5"]],
   ["地球", ["--globe-hi", "--globe-lo", "--globe-rim", "--globe-grid", "--globe-back"]],
 ]
@@ -68,6 +68,8 @@ function SystemColumn({ theme }) {
   const [tab, setTab] = useState("a")
   const [sw, setSw] = useState(true)
   const [ck, setCk] = useState(true)
+  const [find, setFind] = useState("edge")
+  const [cur, setCur] = useState("USD")
   const [hover, setHover] = useState(null)
   const [filter, setFilter] = useState(null)
   const byId = (id) => nodes.find((n) => n.id === id)
@@ -83,7 +85,7 @@ function SystemColumn({ theme }) {
       <h3 className="sys-h">{T("品牌")}</h3>
       <Row label={T("标记")}>
         {[16, 22, 32, 48].map((s) => <Mark key={s} size={s} />)}
-        <span className="mark-tile" title={T("标签页图标")}><Mark size={26} /></span>
+        <span className="mark-tile" role="img" aria-label={T("标签页图标")}><Mark size={26} /></span>
       </Row>
       <Row label={T("状态")}>
         {["ok", "warn", "bad"].map((t) => <span key={t} className="brand"><Brand tone={t} beat={t === "ok" ? tick : undefined} /></span>)}
@@ -177,6 +179,8 @@ function SystemColumn({ theme }) {
       <Row label={T("开关与勾选")}>
         <Switch checked={sw} onChange={setSw} label={T("离线通知")} detail={T("掉线超过宽限期推送一条，恢复在线时再推一条")} />
         <Check checked={ck} onChange={setCk}>{T("上传与下载相同")}</Check>
+        <Check checked={false} disabled>{T("开放公开状态页")}</Check>
+        <Check checked disabled>{T("开放公开状态页")}</Check>
       </Row>
 
       <h3 className="sys-h">{T("表单")}</h3>
@@ -187,6 +191,14 @@ function SystemColumn({ theme }) {
         <Field label={T("付款周期")}><Select defaultValue="monthly"><option value="monthly">{T("月付")}</option><option value="yearly">{T("年付")}</option></Select></Field>
         <Field label={T("当前密码")} hint={T("修改账号或密码都需要先验证当前密码。")}><PasswordInput defaultValue="romi-prototype" /></Field>
         <Field label={T("每月流量额度")} hint={T("0 表示不限")}><Input disabled defaultValue="1000" /></Field>
+        <Field label={T("价格")} hint={T("留空或 0 为免费")}>
+          <UnitInput placeholder={T("免费")} defaultValue="5.00" unit={cur} units={["USD", "CNY", "EUR", "GBP", "JPY"]} unitLabel={T("货币")} onUnit={setCur} />
+        </Field>
+        <Field label={T("到期时间")}><Input type="date" defaultValue="2027-03-01" /></Field>
+        <Field label={T("搜索节点")}>
+          <SearchField label={T("搜索节点")} placeholder={T("搜索名称、地区或系统")} value={find} onChange={setFind} />
+        </Field>
+        <Field label={T("备注")} optional><Textarea rows={2} defaultValue={T("商家、用途")} /></Field>
       </div>
 
       <h3 className="sys-h">{T("状态")}</h3>
@@ -194,7 +206,7 @@ function SystemColumn({ theme }) {
         {[1, 6, 5, 10].map((id) => byId(id) && <StatusBadge key={id} node={byId(id)} beat={tick} />)}
       </Row>
       <Row label={T("按状态筛选")}>
-        <div className="sys-tiles">
+        <div className="sys-tiles status-tiles-wrap">
           <div className="status-tiles" role="group" aria-label={T("按状态筛选")}>
             {STATUS_ORDER.map((key) => (
               <button key={key} type="button" className="status-tile" data-status={key} aria-pressed={filter === key} disabled={!counts[key] && filter !== key} onClick={() => setFilter(filter === key ? null : key)}>

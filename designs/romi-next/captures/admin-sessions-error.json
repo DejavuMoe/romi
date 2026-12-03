@@ -1,9 +1,13 @@
 {
   "schemaVersion": 1,
   "generator": "prototype-first-ui/collect_dom_content.js",
-  "capturedAt": "2026-12-03T02:12:33.447Z",
+  "capturedAt": "2026-12-03T12:14:08.353Z",
   "page": {
-    "url": "http://127.0.0.1:4316/romi-next/revision-v16/index.html",
+    "url": "http://127.0.0.1:4311/romi-next/index.html?state=sessions-error&theme=light",
+    "reviewState": {
+      "state": "sessions-error",
+      "theme": "light"
+    },
     "title": "安全 · romi",
     "language": "zh-CN",
     "viewport": {

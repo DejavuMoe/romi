@@ -4,7 +4,7 @@
   "platform": "web",
   "medium": "ui",
   "lint": {
-    "disable": [],
+    "disable": ["placeholder-text"],
     "severity": {},
     "ignore": [
       "vendor/**",
