@@ -52,6 +52,7 @@ assert.ok(registrationCommand("https://romi.test", "key").includes("/install.sh"
 // then carries the ticket. The password never reaches a URL or a chunk.
 {
   const sent: { url: string; headers: Record<string, string>; body: unknown }[] = []
+  const authorizedAfter: number[] = []
   const real = globalThis.fetch
   globalThis.fetch = (async (url: string, init: RequestInit) => {
     sent.push({ url, headers: { ...(init.headers as Record<string, string>) }, body: init.body })
@@ -59,10 +60,14 @@ assert.ok(registrationCommand("https://romi.test", "key").includes("/install.sh"
     return new Response(JSON.stringify(reply), { status: 200 })
   }) as typeof fetch
   try {
-    await restoreBackup(new File([new Uint8Array(5 * 1024 * 1024)], "romi.tar.gz"), "pässwörd 正确")
+    await restoreBackup(new File([new Uint8Array(5 * 1024 * 1024)], "romi.tar.gz"), "pässwörd 正确", undefined, undefined, undefined, () => {
+      authorizedAfter.push(sent.length)
+    })
   } finally {
     globalThis.fetch = real
   }
+  // The password is confirmed once, before the first chunk goes out.
+  assert.deepEqual(authorizedAfter, [1])
   assert.equal(sent.length, 3)
   assert.equal(sent[0].url, "/api/db/restore/authorize")
   assert.deepEqual(JSON.parse(String(sent[0].body)), { current_password: "pässwörd 正确" })
@@ -72,4 +77,26 @@ assert.ok(registrationCommand("https://romi.test", "key").includes("/install.sh"
     assert.equal(chunk.headers["content-type"], "application/octet-stream")
   }
   assert.ok(sent.every(request => !request.url.includes("p%C3%A4ss") && !request.url.includes("pässwörd")))
+}
+
+// A refused password stops before the upload: no chunk goes out, and the caller
+// is not told the password was accepted.
+{
+  const urls: string[] = []
+  let authorized = false
+  const real = globalThis.fetch
+  globalThis.fetch = (async (url: string) => {
+    urls.push(url)
+    return new Response("current password is incorrect", { status: 403 })
+  }) as typeof fetch
+  try {
+    await assert.rejects(
+      restoreBackup(new File([new Uint8Array(16)], "romi.tar.gz"), "wrong", undefined, undefined, undefined, () => { authorized = true }),
+      (error: unknown) => (error as { status?: number }).status === 403,
+    )
+  } finally {
+    globalThis.fetch = real
+  }
+  assert.deepEqual(urls, ["/api/db/restore/authorize"])
+  assert.equal(authorized, false)
 }

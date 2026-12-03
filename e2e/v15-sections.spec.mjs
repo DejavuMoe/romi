@@ -1,4 +1,4 @@
-import { test, expect, signIn, navigateAdmin } from './fixtures.mjs'
+import { test, expect, signIn, navigateAdmin, PASSWORD } from './fixtures.mjs'
 
 // Mark selected nodes online in the browser-only snapshots. Authentication,
 // node creation and every write still go to the disposable real Hub.
@@ -622,6 +622,9 @@ test('the v15 data section gates restore on the backup checkbox and rejects non-
   const confirm = dialog.getByRole('button', { name: '确认恢复', exact: true })
   await expect(confirm).toBeDisabled()
   await dialog.getByRole('checkbox', { name: '我已保留当前数据的备份', exact: true }).check()
+  // The current password is required as well; the checkbox alone is not enough.
+  await expect(confirm).toBeDisabled()
+  await dialog.getByLabel('当前密码', { exact: true }).fill('anything')
   await expect(confirm).toBeEnabled()
   await dialog.getByRole('button', { name: '取消', exact: true }).click()
   await expect(dialog).toHaveCount(0)
@@ -644,6 +647,7 @@ test('cancelling a restore leaves the database unchanged', async ({ page, hub })
     name: 'romi-backup.tar.gz', mimeType: 'application/gzip', buffer: Buffer.alloc(5 * 1024 * 1024, 1),
   })
   const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('当前密码', { exact: true }).fill(PASSWORD)
   await dialog.getByRole('checkbox', { name: '我已保留当前数据的备份', exact: true }).check()
   await dialog.getByRole('button', { name: '确认恢复', exact: true }).click()
   await expect.poll(() => chunks.length).toBe(1)
@@ -669,6 +673,7 @@ test('the restore verification phase disables cancel', async ({ page }) => {
     name: 'romi-backup.tar.gz', mimeType: 'application/gzip', buffer: Buffer.alloc(5 * 1024 * 1024, 1),
   })
   const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('当前密码', { exact: true }).fill(PASSWORD)
   await dialog.getByRole('checkbox', { name: '我已保留当前数据的备份', exact: true }).check()
   await dialog.getByRole('button', { name: '确认恢复', exact: true }).click()
   await expect(dialog.getByRole('button', { name: '正在校验并切换', exact: true })).toBeVisible()
@@ -739,6 +744,8 @@ test('the migrated data section has English interface copy', async ({ page }) =>
   await page.locator('input[type="file"]').setInputFiles({ name: 'romi-backup.tar.gz', mimeType: 'application/gzip', buffer: Buffer.alloc(32, 1) })
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByText('Replace current data with the backup?', { exact: true })).toBeVisible()
+  await expect(dialog.getByLabel('Current password', { exact: true })).toBeFocused()
+  await expect(dialog.getByText('The restore also replaces the username and password with the ones in the backup, so your current password is required first.', { exact: true })).toBeVisible()
   await expectNoChinese(dialog)
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
 
