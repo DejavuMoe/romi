@@ -12,10 +12,10 @@
 | node-detail | `/node/{id}`、`/admin/node/{id}` | 资源（CPU、RAM/ZRAM/Swap、磁盘、进程、TCP/UDP）、监测（逐任务延迟、范围与丢包，可削峰）与流量（上传/下载）三个页签，各自时间窗；图表/表格、同步十字线与拖选缩放；实时指标与系统信息；登录后显示地址与备注；返回/深链 | `web/src/components/NodeDetail.tsx` |
 | login | `/admin/` 未登录态 | 账号密码（唯一登录方式）、错误提示、密码显示开关、语言与主题 | `admin/src/components/Login.tsx`、`auth.rs` |
 | nodes | `/admin/nodes` | 关注节点、名称/IP/标识搜索、状态筛选、资源/网络管理列表、双栈 IP 复制、Agent 版本、优先级；四页签检查器、新建/编辑/删除、带宽/协议、安装、轮换、流量修正与账单；三步添加等待首次上报 | `sections/nodes.tsx`、`sections/node-forms.tsx` |
-| registration | 后台弹窗 | 开启/关闭注册窗口、复制短期命令、倒计时、窗口开启后新增节点列表 | `useRegisterWindow`、`RegisterDialog` |
+| registration | 后台弹窗 | 开启/关闭注册窗口、复制短期命令、倒计时、窗口开启后新增节点列表；说明新节点默认公开、名称为随机的 `node-xxxxxx`、可在节点设置中修改 | `useRegisterWindow`、`RegisterDialog` |
 | probes | `/admin/ping` | 新增/编辑/删除 host:port、间隔、节点指派；节点可筛选，可全选、仅选在线或清空 | `sections/probes.tsx`；`api::save_ping_task` |
 | notifications | `/admin/notify` | Telegram/Webhook、凭据不回显、模板在光标处插入占位符与预览、Webhook 请求体 JSON 校验、按渠道测试且各渠道操作独立忙态、未保存禁用测试、提醒规则、节点离线开关 | `sections/notify.tsx`；`notify.rs` |
-| data | `/admin/data` | 数据统计、下载备份、上传恢复（须先勾选已保留当前备份，校验阶段不可取消）、取消、维护确认与周期配置；刷新失败时保留已显示的数据并提供重试 | `sections/data.tsx`；`api::db_*` |
+| data | `/admin/data` | 数据统计、下载备份、上传恢复（须填写当前密码并勾选已保留当前备份；密码错误就地提示并保留输入，尝试过多在复选框下提示；校验阶段不可取消）、取消、维护确认与周期配置；刷新失败时保留已显示的数据并提供重试 | `sections/data.tsx`；`api::db_*` |
 | security | `/admin/security` | 修改账号/密码（需当前密码；改名也须同时设置至少 12 位的新密码）、会话删除（先确认）；会话列表读取失败在卡片内提示并可重试 | `sections/security.tsx`；`auth.rs` |
 | settings | `/admin/settings` | 站点名、分钟保留期、公开页及默认视图、连续在线阈值、本地 GeoLite Country 更新；字段就地校验，有未保存修改时显示保存条，可保存或放弃 | `sections/settings.tsx`；`api::save_settings`、`geo.rs` |
 
@@ -38,7 +38,7 @@
 | 节点创建/安装 | 创建、一次性令牌、安装命令 | 保存/复制错误 | 非 HTTPS 域名或分发缺失时禁止 provisioning | 弹窗取消；令牌轮换确认 |
 | 探测 | 加载、任务、无任务 | 失败不可伪装成空表；重试 | 管理员权限；节点可选 | 保存忙态、删除确认 |
 | 通知/设置/安全 | 加载与已配置值 | 加载重试、保存/测试错误 | 秘密脱敏；有未保存修改时禁用测试；修改账号/密码须填写当前密码，错误就地提示 | 保存/发送中 |
-| 数据 | 统计、无明细 | 备份/恢复/维护失败；刷新失败保留已显示数据并重试 | 管理员权限；归档和分片有大小限制；未勾选已保留备份时不能恢复 | 分片进度、AbortController 取消（校验阶段禁用）、恢复确认 |
+| 数据 | 统计、无明细 | 备份/恢复/维护失败；刷新失败保留已显示数据并重试 | 管理员权限；归档和分片有大小限制；未填当前密码或未勾选已保留备份时不能恢复；先验证当前密码，通过后才上传 | 验证密码与分片进度、AbortController 取消（校验阶段禁用）、恢复确认 |
 
 ## 接口映射
 
