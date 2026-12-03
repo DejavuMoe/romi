@@ -98,6 +98,8 @@ Hub unit 监听 `127.0.0.1:<--port>`（默认 28080），并要求：
 - `--bootstrap-password-file /var/lib/romi/bootstrap-password`；
 - `--distribution-dir /var/lib/romi/distribution/<version>`；
 - `ReadWritePaths=/var/lib/romi`；
+- `LimitNOFILE=65536`（OpenRC 脚本为 `rc_ulimit="-n 65536"`）：每个在线 Agent 在 Hub 占用一个套接字，
+  默认的 1024 个文件描述符在约 900 个 Agent 时耗尽；Agent 只持有一条连接和至多 64 个探测连接，沿用系统默认值；
 - `ProtectSystem=strict`、`ProtectHome=yes`、`PrivateTmp=yes`、`NoNewPrivileges=yes`；
 - 空的 `CapabilityBoundingSet=` / `AmbientCapabilities=`；
 - `RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK`：`AF_NETLINK` 是
@@ -176,6 +178,8 @@ server {
 - 必须保留 `Host`（`proxy_set_header Host $host`），否则 Hub 看到的是代理上游地址，添加节点、批量注册与 Agent 注册都会被拒绝（403）；
 - 传递 `X-Forwarded-Proto` 时第一项必须是 `https`；未传时按 `--site` 的 scheme 判断；
 - 必须传递 `X-Forwarded-For`，且代理必须把自己观察到的客户端地址追加到末尾或直接覆写整个头（Nginx 用 `$proxy_add_x_forwarded_for` 或 `$remote_addr`，Caddy `reverse_proxy` 默认即可）：Hub 只在对端是回环地址时采信它，取最后一条字段行的最后一项，用于每来源（IPv6 按 /64）的匿名实时连接配额和登录、注册限流；原样转发客户端自带的头会让调用方自选限流身份；缺少时所有访客共用 127.0.0.1 的配额；
+- 每个在线 Agent 在 Nginx 占用两个连接（客户端与上游）；`worker_processes` 与 `worker_connections` 的乘积需大于节点数的两倍加上浏览器连接，
+  节点较多时同时提高 `worker_rlimit_nofile`（Debian 默认配置的 `worker_connections 768` 是每个 worker 的上限）；
 - WebSocket 必须支持升级，并设置足够长的空闲超时（`proxy_read_timeout 300s` 是保守起点）；
 - 上传备份需要允许至少 8 MiB 的单次请求体；
 - 覆盖 `/api/`、`/install.sh`、`/agent/`、WebSocket 和普通页面，无需额外 location 白名单；

@@ -13,6 +13,13 @@ EnvironmentFile=-@ROMI_HUB_ENV@
 ExecStart=@ROMI_HUB_BIN@ --listen 127.0.0.1:@ROMI_PORT@ --db @ROMI_STATE_DIR@/romi.duckdb --db-temp @ROMI_STATE_DIR@/tmp --bootstrap-password-file @ROMI_STATE_DIR@/bootstrap-password --distribution-dir @ROMI_DISTRIBUTION_DIR@ --site ${ROMI_SITE}
 Restart=on-failure
 RestartSec=2s
+# Every connected Agent holds one socket in the Hub for as long as it is
+# online, on top of browser WebSockets, DuckDB files and outbound requests.
+# systemd's default soft limit of 1024 descriptors (kept low for select()
+# users; the Hub uses epoll) ran out at roughly 900 Agents. 65536 leaves room
+# for tens of thousands of Agents and stays under systemd's default hard
+# limit (524288) and the kernel's nr_open (1048576).
+LimitNOFILE=65536
 
 # The Hub runs unprivileged and has no capability to regain. DuckDB,
 # reqwest/rustls and the embedded HTTP server need no Linux capability.

@@ -7,6 +7,9 @@ command_args="--listen 127.0.0.1:@ROMI_PORT@ --db @ROMI_STATE_DIR@/romi.duckdb -
 pidfile="/run/romi-hub.pid"
 respawn_delay=2
 respawn_max=0
+# One socket per connected Agent; the default 1024 descriptors ran out near
+# 900 Agents. Same value and reasoning as LimitNOFILE in romi-hub.service.in.
+rc_ulimit="-n 65536"
 retry="TERM/15/KILL/5"
 output_log="/var/log/romi-hub.log"
 error_log="/var/log/romi-hub.log"
