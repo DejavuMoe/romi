@@ -4,8 +4,8 @@
 
 ## 准备
 
-- 一台运行 Hub 的 x86_64 或 ARM64 Linux 主机，glibc 2.36 或更高（如 Debian 12+、Ubuntu 24.04+），建议从 1 GiB 内存起步。
-  Hub 不能运行在 Alpine 等 musl 系统上；被监测的 Alpine 主机只装 Agent。
+- 一台运行 Hub 的 x86_64 或 ARM64 Linux 主机，使用 systemd，glibc 2.36 或更高（如 Debian 12+、Ubuntu 24.04+），建议从 1 GiB 内存起步。
+  Hub 不能运行在 Alpine 等 musl 或 OpenRC 系统上；被监测的 Alpine 主机只装 Agent。
 - 一个解析到该主机的域名，以及公共 CA 签发的证书（例如 Let's Encrypt）。Agent 只信任公共 CA；面板也只在 HTTPS 域名下允许添加节点。
 - 一个反向代理，下文以 Nginx 为例。Hub 只监听回环地址，不要把它的端口直接暴露到公网。
 - `curl`、`sha256sum`；验证来源时还需要 [GitHub CLI](https://cli.github.com/)。
@@ -32,8 +32,7 @@ tar -xzf romi-hub-vX.Y.Z-x86_64-unknown-linux-gnu.tar.gz -C romi-hub
 sudo sh romi-hub/deploy/hub/install.sh --site https://hub.example.com
 ```
 
-`--site` 是用户访问面板的地址：`https://` 加域名，不能是 IP、localhost，也不能带路径。安装器创建 `romi` 服务账号、安装服务，并等 `/healthz` 返回健康后才结束。
-安装器自动识别 systemd 或 OpenRC，也可用 `--init` 显式指定。
+`--site` 是用户访问面板的地址：`https://` 加域名，不能是 IP、localhost，也不能带路径。安装器创建 `romi` 服务账号、安装 systemd 服务，并等 `/healthz` 返回健康后才结束。
 
 ## 3. 配置 HTTPS 反向代理
 

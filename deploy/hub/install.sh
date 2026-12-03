@@ -22,8 +22,7 @@ Options:
   --port PORT          loopback listener port (default 28080)
   --root-prefix DIR    test mode: install under DIR, no users or systemd
   --no-start           stage and switch files without starting the service
-  --init SYSTEM          auto, systemd or openrc (default auto)
-  --require-systemd    fail unless systemctl is available
+  --require-systemd    fail unless systemctl is available, even with --root-prefix
   -h, --help           show this help
 USAGE
 }
@@ -64,8 +63,6 @@ PORT=$DEFAULT_PORT
 ROOT_PREFIX=
 START=1
 REQUIRE_SYSTEMD=0
-INIT_SYSTEM=auto
-SERVICE_NAME=romi-hub
 
 validate_site() {
     _raw=$1
@@ -115,7 +112,6 @@ json_string_field() {
 write_unit() {
     _dst=$1
     _template=$SCRIPT_DIR/romi-hub.service.in
-    if [ "$INIT_SYSTEM" = openrc ]; then _template=$SCRIPT_DIR/romi-hub.openrc.in; fi
     [ -r "$_template" ] || die "missing service template: $_template"
     sed -e "s|@ROMI_HUB_BIN@|$OPT_CURRENT/romi-hub|g" \
         -e "s|@ROMI_HUB_ENV@|$HUB_ENV|g" \
@@ -136,7 +132,7 @@ while [ "$#" -gt 0 ]; do
         --no-start)
             START=0; shift ;;
         --init)
-            need_value "$@"; INIT_SYSTEM=$2; shift 2 ;;
+            die "--init is not supported: the Hub runs only as a systemd service" ;;
         --require-systemd)
             REQUIRE_SYSTEMD=1; shift ;;
         -h|--help)
@@ -163,52 +159,12 @@ else
     START=0
     ROOT_PREFIX=${ROOT_PREFIX%/}
 fi
-if [ "$REQUIRE_SYSTEMD" = 1 ]; then INIT_SYSTEM=systemd; fi
-case "$INIT_SYSTEM" in
-    auto)
-        if command -v systemctl >/dev/null 2>&1; then INIT_SYSTEM=systemd
-        elif command -v rc-service >/dev/null 2>&1; then INIT_SYSTEM=openrc
-        elif [ -n "$ROOT_PREFIX" ]; then INIT_SYSTEM=systemd
-        else die "systemd or OpenRC is required"; fi ;;
-    systemd|openrc) ;;
-    *) die "--init must be auto, systemd or openrc" ;;
-esac
+# The Hub runs only as a systemd service. OpenRC hosts such as Alpine run
+# the Agent alone; they cannot run the glibc Hub either.
 if [ -z "$ROOT_PREFIX" ] || [ "$REQUIRE_SYSTEMD" = 1 ]; then
-    if [ "$INIT_SYSTEM" = systemd ]; then
-        command -v systemctl >/dev/null 2>&1 || die "systemd is required (systemctl not found)"
-    else
-        command -v rc-service >/dev/null 2>&1 || die "OpenRC is required (rc-service not found)"
-        command -v supervise-daemon >/dev/null 2>&1 || die "OpenRC supervise-daemon is required"
-    fi
+    command -v systemctl >/dev/null 2>&1 \
+        || die "systemd is required (systemctl not found); the Hub supports no other init system. Run the Hub on a systemd host with glibc 2.36 or newer"
 fi
-
-service_active() {
-    if [ "$INIT_SYSTEM" = systemd ]; then systemctl is-active --quiet "$SERVICE_NAME.service"
-    else rc-service "$SERVICE_NAME" status >/dev/null 2>&1; fi
-}
-service_stop() {
-    if [ "$INIT_SYSTEM" = systemd ]; then systemctl stop "$SERVICE_NAME.service"
-    else rc-service "$SERVICE_NAME" stop; fi
-}
-service_start() {
-    if [ "$INIT_SYSTEM" = systemd ]; then
-        systemctl daemon-reload
-        systemctl enable "$SERVICE_NAME.service"
-        systemctl restart "$SERVICE_NAME.service"
-    else
-        rc-update add "$SERVICE_NAME" default
-        rc-service "$SERVICE_NAME" restart
-    fi
-}
-service_diagnostics() {
-    if [ "$INIT_SYSTEM" = systemd ]; then
-        systemctl status --no-pager "$SERVICE_NAME.service" >&2 || true
-        journalctl -u "$SERVICE_NAME.service" -n 30 --no-pager >&2 || true
-    else
-        rc-service "$SERVICE_NAME" status >&2 || true
-        tail -n 30 "/var/log/$SERVICE_NAME.log" >&2 || true
-    fi
-}
 
 validate_site "$SITE"
 
@@ -269,11 +225,6 @@ DIST_DIR="$DIST_ROOT/$version"
 ETC_DIR="$ROOT_PREFIX/etc/romi"
 HUB_ENV="$ETC_DIR/hub.env"
 UNIT_PATH="$ROOT_PREFIX/etc/systemd/system/romi-hub.service"
-UNIT_MODE=0644
-if [ "$INIT_SYSTEM" = openrc ]; then
-    UNIT_PATH="$ROOT_PREFIX/etc/init.d/romi-hub"
-    UNIT_MODE=0755
-fi
 
 REAL_SYSTEM=0
 if [ -z "$ROOT_PREFIX" ]; then
@@ -423,7 +374,7 @@ mv -f "$env_stage" "$HUB_ENV"
 
 unit_tmp="$WORK/romi-hub.service"
 write_unit "$unit_tmp"
-if [ "$REAL_SYSTEM" = 1 ] && [ "$INIT_SYSTEM" = systemd ] && command -v systemd-analyze >/dev/null 2>&1; then
+if [ "$REAL_SYSTEM" = 1 ] && command -v systemd-analyze >/dev/null 2>&1; then
     # Verify the exact generated hardening and argument list against the staged
     # binary. The installed unit points at current/, which may not exist yet on
     # a first install; current/ is switched only after verification.
@@ -434,15 +385,15 @@ fi
 install -d -m 0755 "$(dirname "$UNIT_PATH")"
 unit_stage="$UNIT_PATH.$$"
 [ ! -e "$unit_stage" ] || die "temporary unit path already exists: $unit_stage"
-install -m "$UNIT_MODE" "$unit_tmp" "$unit_stage"
+install -m 0644 "$unit_tmp" "$unit_stage"
 if [ "$REAL_SYSTEM" = 1 ]; then
     chown -h "root:root" "$unit_stage"
 fi
 mv -f "$unit_stage" "$UNIT_PATH"
 
 if [ "$REAL_SYSTEM" = 1 ]; then
-    if service_active; then
-        service_stop
+    if systemctl is-active --quiet romi-hub.service; then
+        systemctl stop romi-hub.service
     fi
 fi
 
@@ -463,7 +414,9 @@ if [ "$REAL_SYSTEM" = 0 ] || [ "$START" = 0 ]; then
     exit 0
 fi
 
-service_start
+systemctl daemon-reload
+systemctl enable romi-hub.service
+systemctl restart romi-hub.service
 
 attempt=0
 while [ "$attempt" -lt 30 ]; do
@@ -478,5 +431,6 @@ while [ "$attempt" -lt 30 ]; do
     attempt=$((attempt + 1))
     sleep 1
 done
-service_diagnostics
+systemctl status --no-pager romi-hub.service >&2 || true
+journalctl -u romi-hub.service -n 30 --no-pager >&2 || true
 die "romi-hub did not become healthy; the new release is still selected. Previous binaries are in $OPT_RELEASES, but do not roll back after a database schema change without a compatible backup."

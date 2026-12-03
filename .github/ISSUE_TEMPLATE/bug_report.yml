@@ -77,7 +77,7 @@ body:
       label: 日志
       description: |
         systemd：`journalctl -u romi-hub` 或 `journalctl -u romi-agent`；
-        OpenRC：`/var/log/romi-hub.log` 或 `/var/log/romi-agent.log`。只贴相关的几十行。
+        OpenRC 上的 Agent：`/var/log/romi-agent.log`。只贴相关的几十行。
       render: text
   - type: checkboxes
     id: checks

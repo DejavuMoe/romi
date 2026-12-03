@@ -55,7 +55,7 @@ class FixtureRelease:
             'component': component, 'version': version, 'target': GNU_TARGET,
         }))
         source = ROOT / 'deploy' / component
-        for file in ('install.sh', f'romi-{component}.service.in', f'romi-{component}.openrc.in'):
+        for file in ('install.sh', f'romi-{component}.service.in'):
             shutil.copy2(source / file, self.root / 'deploy' / component / file)
 
     @property
@@ -185,15 +185,18 @@ class InstallerTests(unittest.TestCase):
                 script.write_text(f"#!/bin/sh\nprintf '%s\\n' '{answer}'\n")
             script.chmod(0o755)
 
-    def test_openrc_installs_unprivileged_services_and_keeps_tokens_out_of_argv(self):
+    def test_hub_installer_supports_systemd_only(self):
         release = FixtureRelease(self.base, 'hub')
-        run_checked('sh', str(release.install), '--root-prefix', str(self.prefix),
-                    '--site', 'https://hub.example.com', '--init', 'openrc')
-        hub_unit = self.prefix / 'etc/init.d/romi-hub'
-        self.assertEqual(hub_unit.stat().st_mode & 0o777, 0o755)
-        self.assertIn('command_user="romi:romi"', hub_unit.read_text())
-        self.assertNotIn('--themes', hub_unit.read_text())
-        subprocess.run(['sh', '-n', str(hub_unit)], check=True)
+        self.assertFalse((ROOT / 'deploy/hub/romi-hub.openrc.in').exists())
+        for value in ('openrc', 'systemd', 'auto'):
+            result = run('sh', str(release.install), '--root-prefix', str(self.prefix),
+                         '--site', 'https://hub.example.com', '--init', value)
+            self.assertNotEqual(result.returncode, 0, value)
+            self.assertIn('--init is not supported', result.stderr)
+            self.assertIn('systemd', result.stderr)
+        self.assertFalse((self.prefix / 'opt').exists())
+
+    def test_agent_openrc_service_is_unprivileged_and_keeps_tokens_out_of_argv(self):
         binary = f'#!/bin/sh\necho "romi-agent {VERSION}"\n'.encode()
         agent_root = self.base / 'agent-host'
         with LocalHub(VERSION, binary) as hub:
@@ -733,7 +736,10 @@ class InstallerTests(unittest.TestCase):
             text=True, capture_output=True, env=environment,
         )
         self.assertNotEqual(hub.returncode, 0)
-        self.assertIn('systemd', hub.stderr.lower())
+        # An OpenRC host such as Alpine gets the reason, not a fallback.
+        self.assertIn('systemd is required', hub.stderr)
+        self.assertIn('no other init system', hub.stderr)
+        self.assertFalse((self.prefix / 'hub').exists())
 
     def test_token_never_appears_in_service_command_line(self):
         binary = b'#!/bin/sh\n[ "${1:-}" = "--version" ] && echo "romi-agent 0.1.0"\n'
