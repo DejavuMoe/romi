@@ -46,7 +46,7 @@ export default function App() {
   const [me, setMe] = useState<Me | null>(null)
   const [meError, setMeError] = useState("")
   const siteName = me?.site_name?.trim() && me.site_name !== "Monitor" ? me.site_name.trim() : "romi"
-  const { nodes, error, closed, tick, connected, retry } = useNodes()
+  const { nodes, error, closed, tick, updated, connected, retry } = useNodes()
   const [open, go] = useNodeRoute()
   const [view, setView] = useState<"cards" | "list" | null>(null)
   const currentView = view ?? (me?.public_default_view === "list" ? "list" : "cards")
@@ -75,7 +75,7 @@ export default function App() {
 
   const sorted = [...(nodes ?? [])].sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0) || a.sort - b.sort || a.id - b.id)
   const selected = sorted.find((n) => n.id === open)
-  const tone = fleetTone(sorted)
+  const tone = fleetTone(nodes && sorted, connected)
   useFavicon(tone)
   const openNode = (n: Node) => go(n.id)
   useHotkey((e, typing) => !typing && (e.key === "/" || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k")), () => setPalette(true))
@@ -133,6 +133,7 @@ export default function App() {
         state={state}
         error={!me ? meError : error}
         connected={connected}
+        updated={updated}
         onRetry={reload}
       />
     )
@@ -144,7 +145,7 @@ export default function App() {
       <header className="topbar">
         <div className="topbar-inner">
           <a className="brand" href="/" onClick={(e) => { e.preventDefault(); go(null) }}>
-            <Brand name={siteName} tone={tone} beat={connected ? tick : undefined} />
+            <Brand name={siteName} tone={tone} beat={tone === "idle" ? undefined : tick} />
           </a>
           <div className="topbar-actions">
             <button type="button" className="search-trigger" onClick={() => setPalette(true)}>
@@ -164,7 +165,7 @@ export default function App() {
       <main id="main" className="page" tabIndex={-1}>
         {content}
       </main>
-      <Footer nodes={sorted} connected={connected} theme={theme} tone={tone} />
+      <Footer nodes={nodes && sorted} connected={connected} updated={updated} theme={theme} tone={tone} />
       {palette && <Palette items={nodeItems(sorted, openNode)} onClose={() => setPalette(false)} />}
       <Toasts />
     </>

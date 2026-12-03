@@ -4,11 +4,29 @@ import { Globe } from "../../../web/src/components/Globe"
 import { LangButton, ThemeButton } from "../../../web/src/components/Shell"
 import { Brand } from "../../../web/src/components/ui/brand"
 import { Button, Field, Input, PasswordInput } from "../../../web/src/components/ui/controls"
+import { Notice } from "../../../web/src/components/ui/feedback"
 import { Icon } from "../../../web/src/components/ui/icon"
 import { type Theme } from "../../../web/src/lib/hooks"
 import { api } from "@/lib/api"
 
-export function Login({ onDone, siteName, theme, onTheme, publicOpen }: {
+// Why the last session ended, left in sessionStorage for the sign-in card and
+// taken out as it is read, so it shows once and not after another reload.
+const NOTICE_KEY = "romi.notice"
+const NOTICES = { restored: "已恢复，请重新登录", expired: "登录已失效，请重新登录" } as const
+export type LoginNotice = keyof typeof NOTICES | ""
+
+export function takeNotice(): LoginNotice {
+  try {
+    const kind = sessionStorage.getItem(NOTICE_KEY)
+    sessionStorage.removeItem(NOTICE_KEY)
+    return kind === "restored" || kind === "expired" ? kind : ""
+  } catch {
+    return ""
+  }
+}
+
+export function Login({ onDone, siteName, theme, onTheme, publicOpen, notice = "" }: {
+  notice?: LoginNotice
   onDone: () => void
   siteName: string
   theme: Theme
@@ -39,6 +57,7 @@ export function Login({ onDone, siteName, theme, onTheme, publicOpen }: {
     <form className="login-card" noValidate onSubmit={submit}>
       <div className="login-brand"><Brand name={siteName} size={28} /></div>
       <h1>{T("登录")}</h1>
+      {notice && <Notice tone="info">{T(NOTICES[notice])}</Notice>}
       <Field label={T("账号")} error={submitted && !username.trim() ? T("请填写账号") : undefined}>
         <Input autoFocus value={username} autoComplete="username" onChange={e => { setUsername(e.target.value); setError("") }} />
       </Field>

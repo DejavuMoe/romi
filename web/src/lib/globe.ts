@@ -7,7 +7,6 @@ import { isLand, place, RAD, subsolar, countryName, type Point } from "../../../
 import { connection, type Connection } from "../../../shared/nodes.ts"
 import type { Node } from "./api"
 import { percent } from "./format"
-import { reduceMotion } from "./hooks"
 
 const TAU = Math.PI * 2
 type Vec = [number, number, number]
@@ -261,7 +260,9 @@ type Ripple = { v: Vec; dir: "rx" | "tx"; level: number; born: number }
  */
 export function createGlobe(canvas: HTMLCanvasElement, host: HTMLElement, opts: GlobeOptions) {
   const ctx = canvas.getContext("2d")!
-  const motion = !reduceMotion()
+  // Follows the system setting while the page is open, not only at creation.
+  const motionQuery = matchMedia("(prefers-reduced-motion: reduce)")
+  let motion = !motionQuery.matches
   const variant = opts.variant
   const S = {
     w: 0, h: 0, dpr: 1, R: 0, cx: 0, cy: 0, dotR: 1,
@@ -816,6 +817,15 @@ export function createGlobe(canvas: HTMLCanvasElement, host: HTMLElement, opts: 
     if (S.visible) { S.dirty = true; wake() }
   }
   document.addEventListener("visibilitychange", onVisibility)
+  // The turn stops or resumes on the next frame rather than easing.
+  const onMotion = () => {
+    motion = !motionQuery.matches
+    S.spinNow = motion && !(S.pressed || S.hover || S.active) ? S.spin : 0
+    S.vlon = S.vlat = 0
+    if (!motion) S.ripples.length = 0
+    setGroups(S.groups)
+  }
+  motionQuery.addEventListener("change", onMotion)
   restyle()
   resize()
   wake()
@@ -846,6 +856,7 @@ export function createGlobe(canvas: HTMLCanvasElement, host: HTMLElement, opts: 
       ro.disconnect()
       io.disconnect()
       document.removeEventListener("visibilitychange", onVisibility)
+      motionQuery.removeEventListener("change", onMotion)
       host.removeEventListener("pointerdown", onDown)
       host.removeEventListener("pointermove", onMove)
       host.removeEventListener("pointerup", onUp)

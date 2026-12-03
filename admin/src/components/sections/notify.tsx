@@ -1,17 +1,22 @@
 import { useRef, useState, type ReactNode } from "react"
 
 import { T } from "../../../../shared/i18n.ts"
-import { connectionLabel } from "../../../../shared/nodes.ts"
 import { numericError, validWebhookUrl } from "../../../../shared/validate.ts"
 import { api, type Node } from "@/lib/api"
 import { Mark } from "../../../../web/src/components/ui/brand"
 import { Button, Field, Input, PasswordInput, Switch } from "../../../../web/src/components/ui/controls"
 import { Notice, toast } from "../../../../web/src/components/ui/feedback"
 import { Icon } from "../../../../web/src/components/ui/icon"
+import { StatusBadge } from "../../../../web/src/components/ui/status"
+import { dateTime } from "../../../../web/src/lib/format"
+import { cx } from "../../../../web/src/lib/hooks"
 
-import { PageLoad, SectionCard, useSettings, type Settings } from "./common"
+import { PageLoad, SaveRow, SectionCard, useSettings, type Settings } from "./common"
 
 const PLACEHOLDERS = ["title", "message", "node", "event", "site", "time"] as const
+
+// The sample alert: last seen at 20:13 local time, sent three minutes later.
+const SAMPLE_SEEN = new Date(2026, 8, 15, 20, 13).getTime()
 
 function sampleNote() {
   const node = T("香港 · 甲商家")
@@ -19,8 +24,8 @@ function sampleNote() {
     event: "offline",
     node,
     title: T("🔴 {node} 离线", { node }),
-    message: T("最后上报 {time}", { time: "09-15 20:13 +08:00" }),
-    time: "09-15 20:16 +08:00",
+    message: T("最后上报 {time}", { time: dateTime(SAMPLE_SEEN) }),
+    time: dateTime(SAMPLE_SEEN + 180000),
   }
 }
 
@@ -90,7 +95,7 @@ function TemplateEditor({ value, onChange, json, site, label, hint }: {
         {!value.trim() ? (
           <p className="muted small">{T("留空保存即恢复默认模板")}</p>
         ) : json ? (
-          <pre className={["json-preview", invalid && "is-invalid"].filter(Boolean).join(" ")}>
+          <pre className={cx("json-preview", invalid && "is-invalid")}>
             {invalid ? fillTemplate(value, site, true) : preview}
           </pre>
         ) : (
@@ -108,15 +113,17 @@ function TemplateEditor({ value, onChange, json, site, label, hint }: {
   )
 }
 
-function ChannelCard({ name, icon, configured, dirty, saving, testing, testReason, onSave, onTest, children }: {
+function ChannelCard({ name, icon, configured, dirty, invalid, saving, testing, testReason, onSave, onDiscard, onTest, children }: {
   name: string
   icon: "send" | "webhook"
   configured: boolean
   dirty: boolean
+  invalid: boolean
   saving: boolean
   testing: boolean
   testReason: string
   onSave: () => void
+  onDiscard: () => void
   onTest: () => void
   children: ReactNode
 }) {
@@ -134,15 +141,11 @@ function ChannelCard({ name, icon, configured, dirty, saving, testing, testReaso
     >
       <form className="inspector-form" onSubmit={event => { event.preventDefault(); onSave() }} noValidate>
         {children}
-        <div className="inspector-actions">
-          <span className="dirty-note">{dirty ? T("有未保存的修改") : testReason}</span>
+        <SaveRow dirty={dirty} busy={saving} invalid={invalid} note={testReason} onDiscard={onDiscard}>
           <Button icon="send" disabled={!configured || dirty || testing || saving} busy={testing} onClick={onTest}>
             {testing ? T("发送中…") : T("测试")}
           </Button>
-          <Button kind="primary" type="submit" busy={saving} disabled={!dirty}>
-            {T("保存")}
-          </Button>
-        </div>
+        </SaveRow>
       </form>
     </SectionCard>
   )
@@ -193,7 +196,7 @@ function OfflineNodes({ nodes, refresh }: { nodes: Node[]; refresh: () => void }
             checked={!!node.notify}
             onChange={next => void apply([node], next, node.name)}
             label={node.name}
-            detail={connectionLabel(node)}
+            detail={<StatusBadge node={node} compact />}
             disabled={busy}
           />
         ))}
@@ -202,9 +205,10 @@ function OfflineNodes({ nodes, refresh }: { nodes: Node[]; refresh: () => void }
   )
 }
 
-function NotifyContent({ settings, set, save, dirty, error, nodes, refresh }: {
+function NotifyContent({ settings, set, discard, save, dirty, error, nodes, refresh }: {
   settings: Settings
   set: (key: string, value: string) => void
+  discard: (keys: string[]) => void
   save: (patch: Record<string, string>, options?: { success?: string }) => Promise<Error | null>
   dirty: (keys: string[]) => boolean
   error: string
@@ -237,9 +241,10 @@ function NotifyContent({ settings, set, save, dirty, error, nodes, refresh }: {
     traffic: numericError(text("notify_traffic"), { min: 0, max: 100, required: true }),
     expiry: numericError(text("notify_expiry"), { min: 0, max: 365, required: true }),
   }
-  const tgDirty = dirty(["notify_telegram_token", "notify_telegram_chat", "notify_telegram_text"])
-  const whDirty = dirty(["notify_webhook_url", "notify_webhook_headers", "notify_webhook_body"])
-  const rulesDirty = dirty(["notify_grace", "notify_traffic", "notify_expiry", "notify_login"])
+  const tgKeys = ["notify_telegram_token", "notify_telegram_chat", "notify_telegram_text"]
+  const whKeys = ["notify_webhook_url", "notify_webhook_headers", "notify_webhook_body"]
+  const ruleKeys = ["notify_grace", "notify_traffic", "notify_expiry", "notify_login"]
+  const rulesInvalid = Object.values(ruleErrors).some(Boolean)
 
   async function saveChannel(key: string, patch: Record<string, string>, success: string) {
     markBusy(key, true)
@@ -286,7 +291,9 @@ function NotifyContent({ settings, set, save, dirty, error, nodes, refresh }: {
         name="Telegram"
         icon="send"
         configured={tgConfigured}
-        dirty={tgDirty}
+        dirty={dirty(tgKeys)}
+        invalid={!!(tokenError || chatError)}
+        onDiscard={() => discard(tgKeys)}
         saving={isBusy("tg")}
         testing={isBusy("test-telegram")}
         testReason={tgConfigured ? T("使用已保存的配置测试") : T("先保存渠道配置")}
@@ -318,7 +325,9 @@ function NotifyContent({ settings, set, save, dirty, error, nodes, refresh }: {
         name="Webhook"
         icon="webhook"
         configured={whConfigured}
-        dirty={whDirty}
+        dirty={dirty(whKeys)}
+        invalid={!!urlError}
+        onDiscard={() => discard(whKeys)}
         saving={isBusy("wh")}
         testing={isBusy("test-webhook")}
         testReason={whConfigured ? T("使用已保存的配置测试") : T("先保存渠道配置")}
@@ -356,7 +365,7 @@ function NotifyContent({ settings, set, save, dirty, error, nodes, refresh }: {
           noValidate
           onSubmit={event => {
             event.preventDefault()
-            if (Object.values(ruleErrors).some(Boolean)) return
+            if (rulesInvalid) return
             void saveChannel("rules", {
               notify_grace: text("notify_grace"),
               notify_traffic: text("notify_traffic"),
@@ -375,10 +384,7 @@ function NotifyContent({ settings, set, save, dirty, error, nodes, refresh }: {
             <Input inputMode="numeric" value={text("notify_expiry")} onChange={event => set("notify_expiry", event.target.value)} />
           </Field>
           <Switch checked={settings.notify_login !== "off"} onChange={next => set("notify_login", next ? "on" : "off")} label={T("登录后台时提醒")} />
-          <div className="inspector-actions">
-            <span className="dirty-note">{rulesDirty ? T("有未保存的修改") : ""}</span>
-            <Button kind="primary" type="submit" busy={isBusy("rules")} disabled={!rulesDirty}>{T("保存事件设置")}</Button>
-          </div>
+          <SaveRow dirty={dirty(ruleKeys)} busy={isBusy("rules")} invalid={rulesInvalid} onDiscard={() => discard(ruleKeys)} />
         </form>
       </SectionCard>
 
@@ -388,11 +394,11 @@ function NotifyContent({ settings, set, save, dirty, error, nodes, refresh }: {
 }
 
 export function Notify({ nodes, refresh }: { nodes: Node[]; refresh: () => void }) {
-  const { s, set, save, dirty, error, retry } = useSettings()
+  const { s, set, discard, save, dirty, error, retry } = useSettings()
   const state = !s ? (error ? "error" : "loading") : "ready"
   return (
-    <PageLoad state={state} label={T("通知设置")} onRetry={retry} detail={T(error)}>
-      {s && <NotifyContent settings={s} set={set} save={save} dirty={dirty} error={error} nodes={nodes} refresh={refresh} />}
+    <PageLoad state={state} section="notify" onRetry={retry} detail={T(error)}>
+      {s && <NotifyContent settings={s} set={set} discard={discard} save={save} dirty={dirty} error={error} nodes={nodes} refresh={refresh} />}
     </PageLoad>
   )
 }

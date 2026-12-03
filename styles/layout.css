@@ -68,7 +68,7 @@
 .public-node-card:hover { --pane:var(--secondary); border-color:var(--input); }
 .public-node-card:focus-visible { outline-offset:2px; }
 .public-node-card>* { padding-inline:16px; }
-.card-identity,.card-billing,.card-period,.card-foot { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.card-identity,.card-billing,.card-period { display:flex; justify-content:space-between; align-items:center; gap:8px; }
 .card-identity { min-height:44px; border-bottom:1px solid var(--border); }
 .card-identity h3 { min-width:0; font-size:15px; font-weight:600; overflow-wrap:anywhere; }
 .node-status { flex-shrink:0; font-size:12px; }
@@ -80,9 +80,8 @@
 .public-node-card>.card-network { width:auto; margin:8px 16px 12px; padding:0; }
 .card-network th { text-align:left; font-weight:400; color:var(--muted-foreground); }
 .card-network td,.card-network th:not(:first-child) { text-align:right; padding:2px 0 2px 12px; font-variant-numeric:tabular-nums; white-space:nowrap; }
-.card-period,.card-foot { border-top:1px solid var(--border); padding-block:8px; }
+.card-period { border-top:1px solid var(--border); padding-block:8px; }
 .card-period { font-size:12px; flex-wrap:wrap; font-variant-numeric:tabular-nums; }
-.card-foot { margin-top:auto; font-size:12px; color:var(--muted-foreground); flex-wrap:wrap; }
 /* Tiled strips: cells share a 1px separator, which is the container showing
    through the gap. A tile puts its label at the top and its figure at the
    bottom, so one stretched by a taller neighbour is filled, not half empty. */
@@ -110,13 +109,6 @@
 .detail-facts>div:last-child:nth-child(3n+1) {grid-column:1/-1;}
 .detail-facts>div:last-child:nth-child(3n+2) {grid-column:span 2;}
 .detail-facts dd {margin-top:2px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;}
-/* The database figures: the same tiled strip, four across and two on a phone. */
-.stat-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--border);border:1px solid var(--border);}
-.stat-grid>div {padding:8px 12px;background:var(--card);min-width:0;}
-.stat-grid>div:last-child:nth-child(4n+1) {grid-column:1/-1;}
-.stat-grid>div:last-child:nth-child(4n+2) {grid-column:span 3;}
-.stat-grid>div:last-child:nth-child(4n+3) {grid-column:span 2;}
-@media(max-width:639px){.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.stat-grid>div:last-child:nth-child(n){grid-column:auto;}.stat-grid>div:last-child:nth-child(2n+1){grid-column:1/-1;}}
 .node-detail {min-height:150svh;}
 .resource-panels {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-height:100svh;align-content:start;}
 .resource-panel {border:1px solid var(--border);min-width:0;}
@@ -281,13 +273,6 @@ a { text-underline-offset:4px; text-decoration-thickness:1px; }
 .history-tab { min-width:64px; min-height:40px; padding-inline:12px; font-size:13px; }
 .history-tab[aria-selected="true"] { font-weight:600; }
 @media (max-width: 767px), (pointer: coarse) { .history-tab { flex:1; min-height:44px; } }
-/* A section that could not load: one bordered, centred box with its retry. */
-.load-state { display:flex; flex-direction:column; align-items:center; gap:8px; padding:32px 16px; border:1px solid var(--border); text-align:center; }
-.load-state-mark { color:var(--destructive); font-family:var(--font-mono); }
-.load-state-title { font-size:15px; }
-.load-state p:not(.load-state-title) { max-width:36em; color:var(--muted-foreground); overflow-wrap:anywhere; }
-.load-state [data-slot="button"] { margin-top:8px; }
-.load-state-mark.is-empty { color:var(--muted-foreground); }
 
 /* ---- earlier components ------------------------------------------------------
    Rules the panels built on the earlier primitives still need until they move

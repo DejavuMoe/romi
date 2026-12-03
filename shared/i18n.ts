@@ -29,7 +29,8 @@ if (browser) document.documentElement.lang = locale
 
 // The Hub's messages with values in them, as patterns: each placeholder of a
 // template captures the text in its place.
-const templates = Object.keys(hub)
+// The one message this side writes with a value in it (http.ts) reads the same way.
+const templates = [...Object.keys(hub), "服务暂时不可用（{status}）"]
   .filter((source) => source.includes("{"))
   .map((source) => {
     const pattern = source.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\\\{(\w+)\\\}/g, "(?<$1>[\\s\\S]+?)")

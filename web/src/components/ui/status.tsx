@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 
 import { countryName, sky as skyAt, type Sky } from "../../../../shared/geo.ts"
 import { T } from "../../../../shared/i18n.ts"
 import { CONNECTION, connection, type Connection } from "../../../../shared/nodes.ts"
 import type { Node, Spark } from "../../lib/api"
-import { rateParts, tone as toneOf } from "../../lib/format"
+import { clock, rateParts, tone as toneOf } from "../../lib/format"
 import { cx, reduceMotion, useNow } from "../../lib/hooks"
 import { Icon, type IconName } from "./icon"
 import { Sparkline } from "../charts"
@@ -110,6 +110,60 @@ export function Meter({ value, tone, thin, marker, label }: { value: number | nu
 }
 
 /**
+ * A level in a table cell: the figure over its thin bar, or beside a trace
+ * given in the bar's place. `inline` sets label, bar and figure on one line.
+ * A percentage takes its level's colour; a figure given as `text` does not.
+ */
+export function MeterCell({ label, value, text, tone, trend, inline }: {
+  label?: ReactNode
+  value: number | null | undefined
+  text?: ReactNode
+  tone?: string
+  trend?: ReactNode
+  inline?: boolean
+}) {
+  const level = toneOf(value)
+  const figure = <b className="num">{text ?? (value == null ? "—" : `${Math.round(value)}%`)}</b>
+  const bar = trend || <Meter value={value} thin tone={tone || level} />
+  return (
+    <span className={cx("meter-cell", trend && "meter-cell-trend", inline && "meter-cell-inline")} data-tone={text == null ? level : undefined}>
+      {inline && <span className="meter-cell-label">{label}</span>}
+      {inline || trend ? <>{bar}{figure}</> : <>{figure}{bar}</>}
+    </span>
+  )
+}
+
+// Seconds without a push before the page says the data is late.
+const PUSH_OVERDUE = 10
+
+/**
+ * How fresh the page is: the time of the last push while they keep coming, how
+ * long one is overdue after ten seconds without, and where the data stopped
+ * once the connection is gone. `clock={false}` leaves the time out where the
+ * line is short.
+ */
+export function LiveBadge({ connected, updated, clock: timed = true }: { connected: boolean; updated: number; clock?: boolean }) {
+  const now = useNow(1000)
+  const late = Math.floor((now - updated) / 1000)
+  const lagging = connected && updated > 0 && late > PUSH_OVERDUE
+  return (
+    <span className="live" data-live={!connected ? "false" : lagging ? "lag" : "true"}>
+      <span className="live-dot"></span>
+      {!connected ? (
+        <span className="num">{timed ? T("已断开 · {time}", { time: clock(updated) }) : T("已断开")}</span>
+      ) : lagging ? (
+        <span className="num">{T("数据延迟 {n} 秒", { n: late })}</span>
+      ) : (
+        <>
+          <span>{T("实时")}</span>
+          {timed && <span className="live-clock num">· {clock(updated)}</span>}
+        </>
+      )}
+    </span>
+  )
+}
+
+/**
  * Moves from the previous value to the new one; the digits are tabular so the
  * width holds still while they change.
  */
@@ -155,19 +209,28 @@ export function Quantity({ value, unit, className, animate = true, parts }: { va
     </span>
   )
 }
-export function VitalTile({ icon, label, value, unit, sub, tone: level, trend, get, max, beat, color }: {
+
+/**
+ * One live figure. Every tile ends in the same 30px slot: the last three
+ * minutes, or a meter where the figure is a level. A percentage trace keeps the
+ * 0–100% axis, so tiles and nodes compare; a sub-line given as parts breaks
+ * only between them.
+ */
+export function VitalTile({ icon, label, value, unit, sub, tone: level, trend, get, max, beat, color, meter }: {
   icon: IconName
   label: string
   value: number | ReactNode | null
   unit?: string
-  sub: ReactNode
+  sub: ReactNode | (string | false | null | undefined)[]
   tone?: string
   trend?: Spark[]
   get?: (p: Spark) => number | null
   max?: number
   beat?: number
   color?: string
+  meter?: number | null
 }) {
+  const parts = Array.isArray(sub) ? (sub as unknown[]).filter((part): part is string => typeof part === "string" && part !== "") : null
   return (
     <div className="vital" data-tone={level}>
       <div className="vital-head">
@@ -177,16 +240,21 @@ export function VitalTile({ icon, label, value, unit, sub, tone: level, trend, g
         {value == null ? "—" : typeof value === "number" ? <AnimatedNumber value={value} format={(v) => (unit === "%" ? v.toFixed(0) : String(Math.round(v)))} /> : value}
         {value != null && unit && <span className="unit">{unit}</span>}
       </div>
-      <div className="vital-sub">{sub}</div>
-      {trend && get && <Sparkline points={trend} get={get} max={max} beat={beat} height={30} color={color} />}
+      <div className="vital-sub">
+        {parts ? parts.map((part, i) => <Fragment key={i}><span className="vital-seg">{part}{i < parts.length - 1 ? " ·" : ""}</span>{" "}</Fragment>) : (sub as ReactNode)}
+      </div>
+      <div className="vital-foot">
+        {trend && get ? <Sparkline points={trend} get={get} max={max} fixed={max === 100} beat={beat} height={30} color={color} /> : <Meter value={meter} />}
+      </div>
     </div>
   )
 }
 
-export function Fact({ label, children, mono }: { label: string; children?: ReactNode; mono?: boolean }) {
+/** Label over value; `wide` spans the row of its list. */
+export function Fact({ label, children, mono, wide }: { label: string; children?: ReactNode; mono?: boolean; wide?: boolean }) {
   if (children === null || children === undefined || children === "") return null
   return (
-    <div className="fact">
+    <div className={cx("fact", wide && "fact-wide")}>
       <dt>{label}</dt>
       <dd className={mono ? "mono" : undefined}>{children}</dd>
     </div>

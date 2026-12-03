@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "re
 import { countryName, subsolar } from "../../../shared/geo.ts"
 import { T } from "../../../shared/i18n.ts"
 import { CONNECTION, connection, connectionLabel } from "../../../shared/nodes.ts"
-import type { Node } from "../lib/api"
+import { spark, type Node } from "../lib/api"
 import { createGlobe, fleetCentre, placeGroups, STATUS_RANK, type GlobeEngine, type Group, type Variant } from "../lib/globe"
 import { cx } from "../lib/hooks"
 import { FlowValue, Region, StatusDot } from "./ui/status"
@@ -56,8 +56,11 @@ export function Globe({ variant = "hero", nodes = [], beat, theme, connected = t
           return
         }
         const w = el.offsetWidth, h = el.offsetHeight
-        const x = point.x + (point.x > point.w * 0.55 ? -w - 18 : 18)
-        const y = Math.max(8, Math.min(point.h - h - 8, point.y - h / 2))
+        // Beside the node while the frame has room for the card on either
+        // side; on a narrow frame, docked to the edge across from the node.
+        const docked = point.w < 2 * w + 36
+        const x = docked ? (point.w - w) / 2 : Math.max(8, Math.min(point.w - w - 8, point.x + (point.x > point.w * 0.55 ? -w - 18 : 18)))
+        const y = docked ? (point.y < point.h / 2 ? point.h - h - 8 : 8) : Math.max(8, Math.min(point.h - h - 8, point.y - h / 2))
         el.style.visibility = "visible"
         el.style.translate = `${Math.round(x)}px ${Math.round(y)}px`
       },
@@ -143,6 +146,13 @@ function GlobeCard({ group, onOpen, pinned, onClose, cardRef, onEnter, onLeave }
   )
 }
 
+// A node's mean rate, both directions, over the last minute of pushes.
+const REGION_SORT_MS = 30000
+function minuteRate(id: number) {
+  const recent = spark(id).slice(-30)
+  return recent.length ? recent.reduce((t, p) => t + (p.rx || 0) + (p.tx || 0), 0) / recent.length : 0
+}
+
 /**
  * The fleet band's globe with its hover card, flow key and the list of places.
  * The list is what a keyboard or a screen reader uses; the globe is the picture.
@@ -159,7 +169,27 @@ export function FleetGlobe({ nodes, beat, theme, connected, onOpen }: { nodes: N
   const byCode = new Map(groups.map((g) => [g.code, g]))
   const code = [pinned?.code, focus, hover].find((c) => c && byCode.has(c)) || null
   const group = code ? byCode.get(code) : undefined
-  const ordered = [...groups].sort((a, b) => b.rx + b.tx - (a.rx + a.tx) || STATUS_RANK[b.status] - STATUS_RANK[a.status])
+  // Worst status first, then the busiest over the last minute. The order is
+  // taken afresh at most every 30 seconds, and never while the list is under
+  // the pointer, holds the focus or has a card pinned, so a row does not move
+  // away from the hand reaching for it. The figures still follow every push.
+  const list = useRef<HTMLUListElement>(null)
+  const listHover = useRef(false)
+  const [order, setOrder] = useState<{ codes: string[]; at: number }>({ codes: [], at: 0 })
+  const known = order.codes.filter((c) => byCode.has(c))
+  // A place that has just appeared goes to the end until the next ordering.
+  const ordered = [...known, ...groups.map((g) => g.code).filter((c) => !known.includes(c))].map((c) => byCode.get(c)!)
+  useEffect(() => {
+    const frozen = !!pinned || listHover.current || !!list.current?.contains(document.activeElement)
+    setOrder((prev) => {
+      if (prev.at && (frozen || Date.now() - prev.at < REGION_SORT_MS)) return prev
+      const now = placeGroups(nodes)
+      const mean = new Map(now.map((g) => [g.code, g.nodes.reduce((t, n) => t + minuteRate(n.id), 0)]))
+      const codes = [...now].sort((x, y) => STATUS_RANK[y.status] - STATUS_RANK[x.status] || mean.get(y.code)! - mean.get(x.code)!).map((g) => g.code)
+      return { codes, at: Date.now() }
+    })
+    // Each push brings a new list, and so a chance to reorder.
+  }, [nodes, pinned])
 
   useEffect(() => {
     if (!pinned) return
@@ -215,7 +245,13 @@ export function FleetGlobe({ nodes, beat, theme, connected, onOpen }: { nodes: N
           <span data-dir="up"><i></i>{T("上传")}</span>
         </div>
       </div>
-      <ul className="region-list" aria-label={T("节点分布")}>
+      <ul
+        ref={list}
+        className="region-list"
+        aria-label={T("节点分布")}
+        onPointerEnter={(e) => { if (e.pointerType === "mouse") listHover.current = true }}
+        onPointerLeave={() => { listHover.current = false }}
+      >
         {ordered.map((g) => (
           <li key={g.code}>
             <button
@@ -223,8 +259,9 @@ export function FleetGlobe({ nodes, beat, theme, connected, onOpen }: { nodes: N
               className="region-row"
               data-code={g.code}
               data-status={g.status}
-              aria-current={code === g.code ? "true" : undefined}
-              aria-label={g.nodes.length > 1 ? T("{name}，{n} 个节点", { name: countryName(g.code), n: g.nodes.length }) : T("{name}，{status}", { name: g.nodes[0].name, status: connectionLabel(g.nodes[0]) })}
+              data-active={code === g.code ? "true" : undefined}
+              aria-haspopup={g.nodes.length > 1 ? "dialog" : undefined}
+              aria-expanded={g.nodes.length > 1 ? pinned?.code === g.code : undefined}
               onPointerEnter={(e) => e.pointerType === "mouse" && setFocus(g.code)}
               onPointerLeave={(e) => e.pointerType === "mouse" && setFocus(null)}
               onFocus={() => setFocus(g.code)}
@@ -235,8 +272,15 @@ export function FleetGlobe({ nodes, beat, theme, connected, onOpen }: { nodes: N
               }}
             >
               <StatusDot status={g.status} />
+              {/* The name a screen reader gets is the row as it reads: the place,
+                  then the node and its status or the count, then the rates.
+                  A row that is not online already shows its status. */}
               <span className="region-row-name">{countryName(g.code)}</span>
-              {g.nodes.length > 1 && <span className="region-row-count num">{g.nodes.length}</span>}
+              {g.nodes.length > 1 ? (
+                <span className="region-row-count num">{g.nodes.length}<span className="sr-only"> {T("个节点", { n: g.nodes.length })}</span></span>
+              ) : (
+                <span className="sr-only">{g.online ? T("{name}，{status}", { name: g.nodes[0].name, status: connectionLabel(g.nodes[0]) }) : g.nodes[0].name}</span>
+              )}
               <span className="region-row-rates">
                 {g.online ? (
                   <>

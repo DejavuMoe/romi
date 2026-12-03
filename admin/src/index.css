@@ -17,19 +17,3 @@
 @import "../../styles/admin.css";
 
 @custom-variant dark (&:is(.dark *));
-
-/* Reordering animates the rows themselves; the rest of the page swaps. */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-}
-
-::view-transition-group(*) {
-  animation-duration: 150ms;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*) {
-    animation: none;
-  }
-}

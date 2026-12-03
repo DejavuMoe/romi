@@ -7,11 +7,11 @@ import { Button, Check, Field, PasswordInput, Select } from "../../../../web/src
 import { Notice, toast } from "../../../../web/src/components/ui/feedback"
 import { Icon } from "../../../../web/src/components/ui/icon"
 import { Confirm, Dialog } from "../../../../web/src/components/ui/overlay"
-import { Meter } from "../../../../web/src/components/ui/status"
-import { full } from "../../../../web/src/lib/format"
+import { Fact, Meter } from "../../../../web/src/components/ui/status"
+import { bytesParts, date } from "../../../../web/src/lib/format"
 import { cx } from "../../../../web/src/lib/hooks"
 
-import { PageLoad, SectionCard, useSettings } from "./common"
+import { groupedNumber, PageLoad, SaveRow, SectionCard, useSettings } from "./common"
 
 type DbInfo = {
   path: string
@@ -40,12 +40,6 @@ type DbInfo = {
 }
 
 type RestorePhase = "confirm" | "authorize" | "upload" | "verify"
-
-function bytesParts(value: number) {
-  const text = bytes(value)
-  const split = text.lastIndexOf(" ")
-  return split < 0 ? { value: text, unit: "" } : { value: text.slice(0, split), unit: text.slice(split + 1) }
-}
 
 function RestoreDialog({ file, onClose, onDone }: { file: File; onClose: () => void; onDone: () => void }) {
   const [phase, setPhase] = useState<RestorePhase>("confirm")
@@ -95,7 +89,7 @@ function RestoreDialog({ file, onClose, onDone }: { file: File; onClose: () => v
         refocus.current = true
       } else if (!authorized && status === 429) {
         // The password may well be right; the Hub is refusing to check it now.
-        setRefused(T("尝试次数过多，请稍后再试"))
+        setRefused(T("尝试次数过多，请 15 分钟后再试"))
         refocus.current = true
       } else {
         toast(T((e as Error).message), "bad")
@@ -211,8 +205,8 @@ export function Data() {
         reusable: number
       }>("/db/maintenance", { method: "POST" })
       toast(compacted
-        ? T("已清理 {n} 行，重写文件后实际回收 {size}", { n: pruned.toLocaleString(), size: bytes(freed) })
-        : T("已清理 {n} 行，可复用 {size} 未达重写阈值，本次未重写文件", { n: pruned.toLocaleString(), size: bytes(reusable) }))
+        ? T("已清理 {n} 行，重写文件后实际回收 {size}", { n: groupedNumber(pruned), size: bytes(freed) })
+        : T("已清理 {n} 行，可复用 {size} 未达重写阈值，本次未重写文件", { n: groupedNumber(pruned), size: bytes(reusable) }))
       setReload(value => value + 1)
     } catch (e) {
       toast(T((e as Error).message), "bad")
@@ -222,7 +216,9 @@ export function Data() {
     }
   }
 
-  async function saveSchedule() {
+  async function saveSchedule(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (maintenanceValue === savedMaintenance) return
     setBusy("schedule")
     const failure = await maintenance.save({ maintenance_days: maintenanceValue }, { success: T("已保存") })
     setBusy("")
@@ -230,7 +226,7 @@ export function Data() {
   }
 
   if (!info || !settings) {
-    return <PageLoad state={pageError ? "error" : "loading"} label={T("数据统计")} onRetry={retry} detail={T(pageError)}>{null}</PageLoad>
+    return <PageLoad state={pageError ? "error" : "loading"} section="data" onRetry={retry} detail={T(pageError)}>{null}</PageLoad>
   }
 
   const db = info
@@ -250,11 +246,12 @@ export function Data() {
           id="db"
           title={T("数据库")}
           icon="database"
+          className="db-card"
           aside={<span className="muted small">{db.engine} · schema {db.schema ?? "—"}</span>}
         >
           <div className="db-hero">
             <div>
-              <p className="db-size num">{stored.value}<span className="unit">{stored.unit}</span></p>
+              <p className="vital-value num">{stored.value}<span className="unit">{stored.unit}</span></p>
               <p className="muted small mono">{db.path}</p>
             </div>
             <div className="db-bar" aria-hidden="true">
@@ -268,11 +265,11 @@ export function Data() {
               <span><i className="db-wal"></i>{T("预写日志 {size}", { size: bytes(db.wal) })}</span>
             </div>
           </div>
-          <dl className="stat-grid">
-            <div><dt>{T("历史明细")}</dt><dd className="num">{(db.rows.metric ?? 0).toLocaleString()}</dd></div>
-            <div><dt>{T("延迟记录")}</dt><dd className="num">{(db.rows.ping_record ?? 0).toLocaleString()}</dd></div>
-            <div><dt>{T("最早记录")}</dt><dd className="num">{db.oldest ? full(db.oldest * 1000).slice(0, 10) : "—"}</dd></div>
-            <div><dt>{T("分钟历史保留")}</dt><dd className="num">{T("{n} 天", { n: db.retention })}</dd></div>
+          <dl className="facts facts-4 facts-strong num">
+            <Fact label={T("历史明细")}>{groupedNumber(db.rows.metric ?? 0)}</Fact>
+            <Fact label={T("延迟记录")}>{groupedNumber(db.rows.ping_record ?? 0)}</Fact>
+            <Fact label={T("最早记录")}>{db.oldest ? date(db.oldest * 1000) : "—"}</Fact>
+            <Fact label={T("分钟历史保留")}>{T("{n} 天", { n: db.retention })}</Fact>
           </dl>
         </SectionCard>
 
@@ -310,25 +307,40 @@ export function Data() {
             <div className="queue-gauge">
               <span className="muted small">{T("当前排队")}</span>
               <b className="num">{q.queued_ops_current} / {q.queue_capacity}</b>
-              <Meter value={(q.queued_ops_current / q.queue_capacity) * 100} thin tone="neutral" />
+              <Meter value={(q.queued_ops_current / q.queue_capacity) * 100} thin />
             </div>
-            <dl className="stat-grid stat-grid-sm">
-              <div><dt>{T("已接收")}</dt><dd className="num">{q.accepted_ops_total.toLocaleString()}</dd></div>
-              <div><dt>{T("已提交")}</dt><dd className="num">{q.committed_ops_total.toLocaleString()}</dd></div>
-              <div><dt>{T("已拒绝")}</dt><dd className="num">{q.refused_ops_total}</dd></div>
-              <div><dt>{T("失败")}</dt><dd className="num">{q.failed_ops_total}</dd></div>
-              <div><dt>{T("平均批量")}</dt><dd className="num">{q.average_batch_size}</dd></div>
-              <div><dt>{T("平均等待")}</dt><dd className="num">{(q.queue_wait_us_avg / 1000).toFixed(2)} ms</dd></div>
-              <div><dt>{T("平均事务")}</dt><dd className="num">{(q.transaction_us_avg / 1000).toFixed(2)} ms</dd></div>
-              <div><dt>{T("最大批量")}</dt><dd className="num">{q.max_batch_size}</dd></div>
+            <dl className="facts facts-4 num">
+              <Fact label={T("已接收")}>{groupedNumber(q.accepted_ops_total)}</Fact>
+              <Fact label={T("已提交")}>{groupedNumber(q.committed_ops_total)}</Fact>
+              <Fact label={T("已拒绝")}>{groupedNumber(q.refused_ops_total)}</Fact>
+              <Fact label={T("失败")}>{groupedNumber(q.failed_ops_total)}</Fact>
+              <Fact label={T("平均批量")}>{q.average_batch_size}</Fact>
+              <Fact label={T("平均等待")}>{(q.queue_wait_us_avg / 1000).toFixed(2)} ms</Fact>
+              <Fact label={T("平均事务")}>{(q.transaction_us_avg / 1000).toFixed(2)} ms</Fact>
+              <Fact label={T("最大批量")}>{q.max_batch_size}</Fact>
             </dl>
           </div>
         </SectionCard>
 
         <SectionCard id="maintenance" title={T("维护")} icon="wrench">
-          <p className="muted">{T("清理过期历史明细，累计流量保持不变。请预留至少与数据库等量的空闲磁盘。")}</p>
-          <div className="maint-row">
-            <Field label={T("自动维护周期")}>
+          <div className="maint-block">
+            <p className="muted">{T("清理过期历史明细，累计流量保持不变。请预留至少与数据库等量的空闲磁盘。")}</p>
+            <div className="maint-row">
+              <div>
+                <p className="danger-title">{T("立即维护")}</p>
+                <p className="muted small">{T("维护期间写入可能短暂等待。")}</p>
+              </div>
+              <Button icon="wrench" busy={busy === "maintenance"} onClick={() => setConfirm(true)}>{T("运行维护")}</Button>
+            </div>
+          </div>
+          <div className="divider"></div>
+          <form className="inspector-form" noValidate onSubmit={event => void saveSchedule(event)}>
+            <Field
+              label={T("自动维护周期")}
+              hint={savedMaintenance === "0"
+                ? T("自动维护已关闭")
+                : T("已启用 · 每 {maintenance_days} 天，每小时检查一次是否到期", { maintenance_days: savedMaintenance })}
+            >
               <Select value={maintenanceValue} onChange={event => setMaint(event.target.value)}>
                 <option value="0">{T("关闭#off")}</option>
                 {["7", "30", "90", "180"].map(days => (
@@ -336,23 +348,8 @@ export function Data() {
                 ))}
               </Select>
             </Field>
-            <Button disabled={busy === "schedule" || maintenanceValue === savedMaintenance} busy={busy === "schedule"} onClick={() => void saveSchedule()}>
-              {T("保存周期")}
-            </Button>
-          </div>
-          <p className="muted small">
-            {String(settings.maintenance_days ?? "0") === "0"
-              ? T("自动维护已关闭")
-              : T("已启用 · 每 {maintenance_days} 天，每小时检查一次是否到期", { maintenance_days: String(settings.maintenance_days) })}
-          </p>
-          <div className="divider"></div>
-          <div className="maint-row">
-            <div>
-              <p className="danger-title">{T("立即维护")}</p>
-              <p className="muted small">{T("维护期间写入可能短暂等待。")}</p>
-            </div>
-            <Button icon="wrench" busy={busy === "maintenance"} onClick={() => setConfirm(true)}>{T("运行维护")}</Button>
-          </div>
+            <SaveRow dirty={maintenanceValue !== savedMaintenance} busy={busy === "schedule"} onDiscard={() => setMaint("")} />
+          </form>
         </SectionCard>
       </div>
       {confirm && (
@@ -368,6 +365,13 @@ export function Data() {
           onClose={() => setFile(null)}
           onDone={() => {
             setFile(null)
+            // The restore replaced the accounts and ended every session; if the
+            // reload lands on the sign-in card, this is what explains it.
+            try {
+              sessionStorage.setItem("romi.notice", "restored")
+            } catch {
+              // Storage is unavailable: the page still starts over.
+            }
             setTimeout(() => location.reload(), 800)
           }}
         />

@@ -1,3 +1,4 @@
+import { countryName } from "./geo.ts"
 import { T } from "./i18n.ts"
 
 export type Metrics = {
@@ -91,6 +92,26 @@ export function connection(node: Pick<Node, "online" | "last_seen" | "online_gra
 }
 
 export const CONNECTION: Record<Connection, string> = { online: "在线", reconnecting: "重连中", offline: "离线", never: "未连接" }
+
+/** The states in the order every filter and summary lists them. */
+export const STATUS_ORDER: Connection[] = ["online", "reconnecting", "offline", "never"]
+
+/** How many nodes are in each state, for every status filter. */
+export function statusCounts(nodes: Pick<Node, "online" | "last_seen" | "online_grace_minutes">[]): Record<Connection, number> {
+  const counts: Record<Connection, number> = { online: 0, reconnecting: 0, offline: 0, never: 0 }
+  nodes.forEach((n) => counts[connection(n)]++)
+  return counts
+}
+
+/**
+ * Whether a node passes the status filter and the search. Name, region and
+ * system are searched everywhere; `more` adds what only the panel may match.
+ * `q` is already trimmed and lower-cased.
+ */
+export function nodeMatches(node: Node, filter: Connection | null | "", q: string, more: unknown[] = []): boolean {
+  if (filter && connection(node) !== filter) return false
+  return !q || [node.name, node.country, countryName(node.country), node.os, ...more].some((v) => String(v || "").toLowerCase().includes(q))
+}
 
 export function connectionLabel(node: Pick<Node, "online" | "last_seen" | "online_grace_minutes">, now = Date.now() / 1000): string {
   return T(CONNECTION[connection(node, now)])

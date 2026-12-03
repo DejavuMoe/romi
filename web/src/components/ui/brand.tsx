@@ -4,7 +4,7 @@ import { connection } from "../../../../shared/nodes.ts"
 import type { Node } from "../../lib/api"
 import { percent } from "../../lib/format"
 
-export type Tone = "ok" | "warn" | "bad"
+export type Tone = "ok" | "warn" | "bad" | "idle"
 
 /**
  * The mark: a lowercase r whose shoulder is an orbit, with the probe riding
@@ -31,8 +31,12 @@ export function Brand({ name = "romi", tone, beat, size, version }: { name?: str
   )
 }
 
-/** The fleet's overall tone, for the brand mark and the tab icon. */
-export function fleetTone(nodes: Node[]): Tone {
+/**
+ * The fleet's overall tone, for the brand mark and the tab icon. With no list
+ * yet, or none arriving, the fleet's health is not known.
+ */
+export function fleetTone(nodes: Node[] | null, connected = true): Tone {
+  if (!nodes || !connected) return "idle"
   const statuses = nodes.map((n) => connection(n))
   if (statuses.includes("offline")) return "bad"
   const hot = nodes.some((n) => n.online && n.metrics && (n.metrics.cpu >= 85 || percent(n.metrics.mem_used, n.metrics.mem_total) >= 85 || percent(n.metrics.disk_used, n.metrics.disk_total) >= 85))
@@ -41,11 +45,12 @@ export function fleetTone(nodes: Node[]): Tone {
 
 /**
  * Draws the tab icon: the mark in white on a violet tile, the probe in the
- * fleet's tone once something needs attention.
+ * fleet's tone once something needs attention: on a white disc so it holds at
+ * 16px, and an open ring while the tone is not known.
  */
 export function useFavicon(tone: Tone) {
   useEffect(() => {
-    const probe = { ok: "#ffffff", warn: "#f5b83d", bad: "#ff5a60" }
+    const probe: Partial<Record<Tone, string>> = { warn: "#f5b83d", bad: "#ff6369" }
     const c = document.createElement("canvas")
     c.width = c.height = 64
     const g = c.getContext("2d")
@@ -64,10 +69,26 @@ export function useFavicon(tone: Tone) {
     g.lineTo(5.5, 12)
     g.arc(12.5, 12, 7, Math.PI, Math.PI * 1.5)
     g.stroke()
-    g.fillStyle = probe[tone] || probe.ok
-    g.beginPath()
-    g.arc(18.3, 5, 2.8, 0, Math.PI * 2)
-    g.fill()
+    g.fillStyle = "#ffffff"
+    const state = probe[tone]
+    if (tone === "idle") {
+      g.lineWidth = 1.4
+      g.beginPath()
+      g.arc(18.3, 5, 2.8, 0, Math.PI * 2)
+      g.stroke()
+    } else if (state) {
+      g.beginPath()
+      g.arc(18.3, 5, 3.6, 0, Math.PI * 2)
+      g.fill()
+      g.fillStyle = state
+      g.beginPath()
+      g.arc(18.3, 5, 2.6, 0, Math.PI * 2)
+      g.fill()
+    } else {
+      g.beginPath()
+      g.arc(18.3, 5, 2.8, 0, Math.PI * 2)
+      g.fill()
+    }
     let link = document.querySelector<HTMLLinkElement>("link[rel=icon]")
     if (!link) {
       link = document.createElement("link")

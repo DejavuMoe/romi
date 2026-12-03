@@ -71,7 +71,7 @@
   --line-3: #c3beb1;
   --text: #16171b;
   --text-2: #4d515b;
-  --text-3: #6c707b;
+  --text-3: #646873;
   --accent: #5a44ee;
   --accent-hover: #4b35df;
   --accent-soft: #eeebff;
@@ -87,6 +87,8 @@
   --bad: #e5484d;
   --bad-ink: #c1262b;
   --bad-soft: #fde8e7;
+  --bad-solid: #c1262b;
+  --on-bad: #ffffff;
   --idle: #a3a7b0;
   --idle-ink: #686c76;
   --focus: #5a44ee;
@@ -98,8 +100,8 @@
 
   --series-1: #2a78d6;
   --series-2: #eb6834;
-  --series-3: #1baf7a;
-  --series-4: #eda100;
+  --series-3: #199e70;
+  --series-4: #c27c0e;
   --series-5: #e87ba4;
 
   --map-day: 150, 144, 128;
@@ -124,6 +126,7 @@
   /* Meaning, not hue: every download and upload, every resource trend. */
   --flow-down: var(--series-1);
   --flow-up: var(--series-2);
+  --flow-up-ink: #c2410c;
   --flow-glow: 0;
   --trend: var(--accent);
 
@@ -163,6 +166,8 @@
   --bad: #ff6369;
   --bad-ink: #ff8388;
   --bad-soft: #321417;
+  --bad-solid: #ff6369;
+  --on-bad: #1a0608;
   --idle: #586071;
   --idle-ink: #9199a8;
   --focus: #a193ff;
@@ -198,6 +203,7 @@
 
   --flow-down: var(--series-1);
   --flow-up: var(--series-2);
+  --flow-up-ink: var(--flow-up);
   --flow-glow: 1;
   --trend: var(--accent);
 
@@ -289,7 +295,12 @@ html {
   -webkit-text-size-adjust: 100%;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
   scrollbar-gutter: stable;
+  /* Inherited: every scroller, the page included, draws its bar from the tokens. */
+  scrollbar-color: var(--line-3) transparent;
+  accent-color: var(--accent);
+  caret-color: var(--accent);
 }
 /* While a dialog holds the page, the scrollbar gutter becomes padding of the
    same width: the scrim covers the whole window and nothing behind it moves.
@@ -337,9 +348,54 @@ textarea {
 button {
   cursor: pointer;
 }
+/* No double-tap zoom delay on anything that is pressed. */
+a,
+button,
+label,
+summary,
+input,
+select,
+textarea,
+[role="tab"],
+[role="radio"],
+[role="switch"] {
+  touch-action: manipulation;
+}
 ::selection {
   background: var(--accent-soft);
   color: var(--text);
+}
+/* The engine's own additions to a field: its autofill tint, its password and
+   clear buttons and its number steppers. The fields draw their own. */
+input:autofill,
+input:autofill:hover,
+input:autofill:focus,
+textarea:autofill,
+select:autofill {
+  -webkit-text-fill-color: var(--text);
+  caret-color: var(--accent);
+  box-shadow: inset 0 0 0 100px var(--surface);
+}
+input:autofill:focus {
+  box-shadow: inset 0 0 0 100px var(--surface), var(--ring-focus);
+}
+input::-ms-reveal,
+input::-ms-clear,
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration {
+  display: none;
+  appearance: none;
+}
+input[type="number"] {
+  appearance: textfield;
+}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+textarea::-webkit-resizer {
+  background: linear-gradient(135deg, transparent 50%, var(--line-3) 50%, var(--line-3) 60%, transparent 60%, transparent 72%, var(--line-3) 72%, var(--line-3) 82%, transparent 82%);
 }
 :focus {
   outline: none;
@@ -348,19 +404,6 @@ button {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
   border-radius: var(--r-sm);
-}
-input[type="number"] {
-  appearance: textfield;
-}
-input::-webkit-inner-spin-button,
-input::-webkit-outer-spin-button {
-  appearance: none;
-  margin: 0;
-}
-input:-webkit-autofill {
-  -webkit-box-shadow: 0 0 0 1000px var(--surface) inset;
-  -webkit-text-fill-color: var(--text);
-  caret-color: var(--text);
 }
 .mono {
   font-family: var(--font-mono);
@@ -379,7 +422,7 @@ input:-webkit-autofill {
 .unit {
   margin-left: 0.15em;
   color: var(--text-3);
-  font-size: 0.75em;
+  font-size: max(var(--fs-xs), 0.75em);
   font-weight: 500;
   letter-spacing: 0;
 }

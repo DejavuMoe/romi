@@ -18,14 +18,14 @@ export function safeNodes(nodes: Node[]): Node[] {
 }
 
 /** One live sample of a node, as the hub pushed it. */
-export type Spark = { t: number; cpu: number | null; mem: number | null; rx: number | null; tx: number | null }
+export type Spark = { t: number; cpu: number | null; mem: number | null; rx: number | null; tx: number | null; tcp: number | null; procs: number | null }
 
 // The last three minutes of pushes per node, newest last, for the traces on the
 // cards and the fleet band. Kept outside React: every render reads the same
 // buffers, and a remount does not lose them.
 const SPARK = 90
 const sparks = new Map<number, Spark[]>()
-const EMPTY: Spark[] = Array.from({ length: SPARK }, () => ({ t: 0, cpu: null, mem: null, rx: null, tx: null }))
+const EMPTY: Spark[] = Array.from({ length: SPARK }, () => ({ t: 0, cpu: null, mem: null, rx: null, tx: null, tcp: null, procs: null }))
 
 export function record(list: Node[]) {
   const t = Date.now() / 1000
@@ -33,7 +33,7 @@ export function record(list: Node[]) {
     const m = n.online ? n.metrics : null
     const buffer = sparks.get(n.id) ?? EMPTY.slice()
     const mem = m && m.mem_total > 0 ? (m.mem_used / m.mem_total) * 100 : null
-    buffer.push({ t, cpu: m?.cpu ?? null, mem, rx: m?.net_rx ?? null, tx: m?.net_tx ?? null })
+    buffer.push({ t, cpu: m?.cpu ?? null, mem, rx: m?.net_rx ?? null, tx: m?.net_tx ?? null, tcp: m?.tcp ?? null, procs: m?.procs ?? null })
     sparks.set(n.id, buffer.slice(-SPARK))
   }
 }
@@ -55,6 +55,8 @@ export function useNodes() {
   const [closed, setClosed] = useState(false)
   // One more on every list received, for the marks that pulse with the stream.
   const [tick, setTick] = useState(0)
+  // When the last list arrived; it stands still while nothing comes in.
+  const [updated, setUpdated] = useState(0)
   // False from the moment the stream drops until it delivers again. The poll
   // keeps the list fresh meanwhile, but at a fifth of the rate, so the page
   // must not keep calling itself live.
@@ -73,6 +75,7 @@ export function useNodes() {
       record(safe)
       setNodes(safe)
       setTick((n) => n + 1)
+      setUpdated(Date.now())
       setError(null)
       setClosed(false)
     }
@@ -129,5 +132,5 @@ export function useNodes() {
 
   // Live while the stream delivers. A dropped stream or a failed request ends
   // it; the fallback poll only keeps the last list from going stale.
-  return { nodes, error, closed, tick, connected: streaming && !error, retry: () => again.current() }
+  return { nodes, error, closed, tick, updated, connected: streaming && !error, retry: () => again.current() }
 }
