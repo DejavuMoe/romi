@@ -78,9 +78,9 @@ export function provisioningSite(site: string): string {
 const CHUNK = 4 * 1024 * 1024
 
 /**
- * Uploads a file one chunk at a time. There is no upload id: the hub tracks an
- * upload by the length of what it has already written, so a chunk states only
- * where it begins. The last one carries the result.
+ * Uploads a file one chunk at a time. The hub tracks an upload by the length of
+ * what it has already written, so a chunk states only where it begins; `headers`
+ * go with every chunk. The last one carries the result.
  */
 export async function upload<T>(
   path: string,
@@ -88,6 +88,7 @@ export async function upload<T>(
   onProgress?: (sent: number) => void,
   signal?: AbortSignal,
   onFinalChunk?: () => void,
+  headers?: Record<string, string>,
 ): Promise<T> {
   if (file.size === 0) throw new ApiError(400, "文件是空的")
   let last: Response | null = null
@@ -104,7 +105,7 @@ export async function upload<T>(
     if (final) onFinalChunk?.()
     const res = await fetch(`/api${path}?offset=${offset}&total=${file.size}`, {
       method: "POST",
-      headers: { "content-type": "application/octet-stream" },
+      headers: { ...headers, "content-type": "application/octet-stream" },
       body: file.slice(offset, offset + CHUNK),
       signal: final ? undefined : signal,
     })
@@ -122,6 +123,27 @@ export async function upload<T>(
     onProgress?.(Math.min(offset + CHUNK, file.size))
   }
   return last!.json()
+}
+
+/**
+ * Replaces the hub's database with `file`. A restore replaces the account and
+ * password too, so the current password is confirmed first, in a JSON body
+ * rather than the URL; the ticket that returns goes with every chunk. A 403 from
+ * the first request means the password was wrong.
+ */
+export async function restoreBackup<T>(
+  file: File,
+  currentPassword: string,
+  onProgress?: (sent: number) => void,
+  signal?: AbortSignal,
+  onFinalChunk?: () => void,
+): Promise<T> {
+  const { ticket } = await api<{ ticket: string }>("/db/restore/authorize", {
+    method: "POST",
+    body: JSON.stringify({ current_password: currentPassword }),
+    signal,
+  })
+  return upload<T>("/db/restore", file, onProgress, signal, onFinalChunk, { "x-restore-ticket": ticket })
 }
 
 /**

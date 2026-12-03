@@ -1,6 +1,6 @@
 /// <reference types="node" />
 import assert from "node:assert/strict"
-import { addresses, changes, GIB, provisioningSite, trafficCorrection } from "./api.ts"
+import { addresses, changes, GIB, provisioningSite, restoreBackup, trafficCorrection } from "./api.ts"
 
 assert.deepEqual(changes({ public: true, price: 5 }, { price: 20 }), { price: 20 })
 assert.deepEqual(changes({ total_rx: "100", month_tx: "2" }, { total_rx: "100", month_tx: "3" }), { month_tx: "3" })
@@ -47,3 +47,29 @@ assert.ok(!agentCommand("https://romi.test", 3).includes("ROMI_TOKEN"))
 assert.ok(registrationCommand("https://romi.test", "key").includes("--register-key 'key'"))
 assert.ok(registrationCommand("https://romi.test", "key").includes("mktemp"))
 assert.ok(registrationCommand("https://romi.test", "key").includes("/install.sh"))
+
+// A restore confirms the current password once, in a JSON body, and every chunk
+// then carries the ticket. The password never reaches a URL or a chunk.
+{
+  const sent: { url: string; headers: Record<string, string>; body: unknown }[] = []
+  const real = globalThis.fetch
+  globalThis.fetch = (async (url: string, init: RequestInit) => {
+    sent.push({ url, headers: { ...(init.headers as Record<string, string>) }, body: init.body })
+    const reply = url.endsWith("/authorize") ? { ticket: "t1" } : { ok: true }
+    return new Response(JSON.stringify(reply), { status: 200 })
+  }) as typeof fetch
+  try {
+    await restoreBackup(new File([new Uint8Array(5 * 1024 * 1024)], "romi.tar.gz"), "pässwörd 正确")
+  } finally {
+    globalThis.fetch = real
+  }
+  assert.equal(sent.length, 3)
+  assert.equal(sent[0].url, "/api/db/restore/authorize")
+  assert.deepEqual(JSON.parse(String(sent[0].body)), { current_password: "pässwörd 正确" })
+  for (const chunk of sent.slice(1)) {
+    assert.ok(chunk.url.startsWith("/api/db/restore?offset="))
+    assert.equal(chunk.headers["x-restore-ticket"], "t1")
+    assert.equal(chunk.headers["content-type"], "application/octet-stream")
+  }
+  assert.ok(sent.every(request => !request.url.includes("p%C3%A4ss") && !request.url.includes("pässwörd")))
+}
