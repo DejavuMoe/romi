@@ -2569,10 +2569,20 @@ fn row_to_node(r: &duckdb::Row<'_>) -> Node {
 /// because nothing here needs to fetch or load an extension at runtime: Parquet
 /// is compiled in by the `parquet` feature of the crate. Left on, a query that
 /// mentioned an extension would reach the network on its own.
+///
+/// `async_threads` is new in DuckDB 2.0: a second pool for asynchronous I/O,
+/// sized four times the host's cores (capped at 256) and not by `threads`. The
+/// Hub keeps DuckDB's ratio but applies it to `threads`, so the pool is the
+/// default on hosts with up to eight cores and, above that, follows
+/// `--db-threads` (32 at the default cap) rather than the core count. The pool
+/// serves remote object storage; on the Hub's local files it was measured
+/// neither faster nor slower, and zero (no pool) is a less exercised mode that
+/// is not needed here.
 fn open_connection(path: &str, options: &Options, read_only: bool) -> Result<Connection> {
     let mut config = Config::default()
         .with("memory_limit", &options.memory_limit)?
         .with("threads", options.threads.to_string())?
+        .with("async_threads", (options.threads * 4).to_string())?
         .with("temp_directory", &options.temp_directory)?
         .with("max_temp_directory_size", &options.max_temp_size)?
         .with("autoinstall_known_extensions", "false")?
