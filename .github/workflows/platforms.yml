@@ -68,7 +68,7 @@ jobs:
           docker run --rm --init --cpus=2 --memory=8g -v "$PWD:/workspace" -w /workspace \
             -e CARGO_HOME=/workspace/target/platform/cargo-home \
             -e "CARGO_TARGET_DIR=/workspace/target/platform/$TARGET/cargo" \
-            -e CARGO_BUILD_JOBS=2 -e RUSTUP_TOOLCHAIN=1.98.0 \
+            -e CARGO_BUILD_JOBS=2 -e RUSTUP_TOOLCHAIN=1.98.1 \
             "romi-builder:$TARGET" cargo test --locked --release --manifest-path server/Cargo.toml \
             db::tests::hourly_ -- --test-threads=1
       - name: Identify completed compilation independently of runtime acceptance
