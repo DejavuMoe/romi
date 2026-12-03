@@ -54,7 +54,9 @@ test('the v15 probes section selects, creates, edits and deletes a monitor', asy
   await routeOnline(page, hub, [online])
   await signIn(page)
   await navigateAdmin(page, '监测')
-  await expect(page.getByText('0 个监测任务', { exact: true })).toBeVisible()
+  const count = page.locator('.panel-title .count-badge')
+  await expect(page.getByRole('heading', { name: /^监测任务/, level: 2 })).toBeVisible()
+  await expect(count).toHaveText('0')
 
   await page.getByRole('button', { name: '添加监测', exact: true }).first().click()
   const dialog = page.getByRole('dialog')
@@ -74,6 +76,7 @@ test('the v15 probes section selects, creates, edits and deletes a monitor', asy
   await dialog.getByRole('button', { name: '保存', exact: true }).click()
   await expect(dialog).toBeHidden()
   await expect(page.getByRole('heading', { name: 'V15 monitor', exact: true })).toBeVisible()
+  await expect(count).toHaveText('1')
 
   await page.getByRole('button', { name: '编辑 V15 monitor', exact: true }).click()
   const edit = page.getByRole('dialog')
@@ -86,6 +89,7 @@ test('the v15 probes section selects, creates, edits and deletes a monitor', asy
   await expect(page.getByRole('dialog').getByText('删除监测「V15 monitor edited」？', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: '删除监测', exact: true }).click()
   await expect(page.getByText('还没有监测任务', { exact: true })).toBeVisible()
+  await expect(count).toHaveText('0')
 })
 
 test('editing a monitor ignores nodes deleted after its list was loaded', async ({ page, hub }) => {
@@ -134,7 +138,7 @@ test('the migrated probes section has English interface copy', async ({ page, hu
   // The page-level failure state is English too.
   await page.route('**/api/ping-tasks', route => route.fulfill({ status: 500, contentType: 'text/plain', body: 'test list failure' }))
   await page.reload()
-  const loadError = page.getByRole('alert').filter({ hasText: "Couldn't load Monitors" })
+  const loadError = page.getByRole('alert').filter({ hasText: "Can't load monitors right now" })
   await expect(loadError).toBeVisible()
   await expectNoChinese(loadError)
   await expectNoChinese(page.locator('main'))
@@ -195,6 +199,10 @@ test('the v15 security section requires the current password and confirms sessio
   const current = page.getByLabel('当前密码', { exact: true })
   const next = page.getByLabel('新密码', { exact: true })
   const submit = page.getByRole('button', { name: '保存', exact: true })
+  const discard = page.getByRole('button', { name: '放弃', exact: true })
+  // Nothing typed, nothing to save or to discard.
+  await expect(submit).toBeDisabled()
+  await expect(discard).toBeDisabled()
   let puts = 0
   page.on('request', request => {
     if (request.method() === 'PUT' && request.url().endsWith('/api/settings')) puts += 1
@@ -212,9 +220,19 @@ test('the v15 security section requires the current password and confirms sessio
   await expect(current).toBeFocused()
   expect(puts).toBe(1)
 
+  // Discarding empties the form and takes the refusal with it.
+  await discard.click()
+  await expect(current).toHaveValue('')
+  await expect(next).toHaveValue('')
+  await expect(page.getByRole('alert').filter({ hasText: '当前密码不正确' })).toHaveCount(0)
+  await expect(submit).toBeDisabled()
+  expect(puts).toBe(1)
+
   const rows = page.locator('.session-list li')
   const before = await rows.count()
   expect(before).toBeGreaterThan(1)
+  // Named for what it deletes; the row itself only needs the verb.
+  await expect(page.getByRole('button', { name: '删除会话', exact: true }).first()).toHaveText('删除')
   await page.getByRole('button', { name: '删除会话', exact: true }).first().click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByText('删除会话？', { exact: true })).toBeVisible()
@@ -275,37 +293,68 @@ test('the migrated security section has English interface copy', async ({ page, 
   // The page-level failure state is English too.
   await page.route('**/api/settings', route => route.fulfill({ status: 500, contentType: 'text/plain', body: 'test settings failure' }))
   await page.reload()
-  const loadError = page.getByRole('alert').filter({ hasText: "Couldn't load Security settings" })
+  const loadError = page.getByRole('alert').filter({ hasText: "Can't load security right now" })
   await expect(loadError).toBeVisible()
   await expectNoChinese(loadError)
   await expectNoChinese(page.locator('main'))
 })
+
+// Each settings card ends in its own row: what is pending, then discard and save.
+function saveRow(page, title) {
+  const card = page.getByRole('region', { name: title, exact: true })
+  return {
+    card,
+    save: card.getByRole('button', { name: '保存', exact: true }),
+    discard: card.getByRole('button', { name: '放弃', exact: true }),
+    pending: card.getByText('有未保存的修改', { exact: true }),
+  }
+}
 
 test('the v15 settings section discards, saves and restores the site form', async ({ page, hub }) => {
   await signIn(page)
   await navigateAdmin(page, '设置')
   await expect(page.getByRole('heading', { name: '站点', exact: true })).toBeVisible()
   await expectFullContentWidth(page, '.settings-layout')
+  // No bar floats over the page; a card's own row is where it is saved.
+  await expect(page.locator('.save-bar')).toHaveCount(0)
 
   const site = page.getByLabel('站点名称', { exact: true })
   await expect(site).toHaveValue('Monitor')
   const original = await site.inputValue()
-  const bar = page.locator('.save-bar')
-  await expect(bar).toHaveAttribute('aria-hidden', 'true')
+  const siteRow = saveRow(page, '站点')
+  const historyRow = saveRow(page, '历史与在线')
+  for (const row of [siteRow, historyRow]) {
+    await expect(row.save).toBeDisabled()
+    await expect(row.discard).toBeDisabled()
+    await expect(row.pending).toHaveCount(0)
+  }
 
   await site.fill('V15 settings site')
-  await expect(bar).toHaveAttribute('aria-hidden', 'false')
-  await bar.getByRole('button', { name: '放弃', exact: true }).click()
+  await expect(siteRow.pending).toBeVisible()
+  await expect(siteRow.save).toBeEnabled()
+  // The other card has nothing pending and stays as it was.
+  await expect(historyRow.save).toBeDisabled()
+  await siteRow.discard.click()
   await expect(site).toHaveValue(original)
-  await expect(bar).toHaveAttribute('aria-hidden', 'true')
+  await expect(siteRow.pending).toHaveCount(0)
+  await expect(siteRow.save).toBeDisabled()
+  await expect(siteRow.discard).toBeDisabled()
 
   await site.fill('V15 persisted site')
   await page.getByRole('radio', { name: '列表', exact: true }).click()
+  await siteRow.save.click()
+  await expect(page.getByText('站点设置已保存', { exact: true })).toBeVisible()
+  await expect(siteRow.pending).toHaveCount(0)
+  await expect(siteRow.save).toBeDisabled()
+
+  // Retention and the uptime threshold are the next card's, saved by it.
   await page.getByLabel('分钟历史保留天数', { exact: true }).fill('90')
   await page.getByLabel('连续在线重置阈值（分钟）', { exact: true }).fill('15')
-  await bar.getByRole('button', { name: '保存站点设置', exact: true }).click()
-  await expect(page.getByText('站点设置已保存', { exact: true })).toBeVisible()
-  await expect(bar).toHaveAttribute('aria-hidden', 'true')
+  await expect(historyRow.pending).toBeVisible()
+  await historyRow.save.click()
+  await expect(page.getByText('已保存', { exact: true })).toBeVisible()
+  await expect(historyRow.pending).toHaveCount(0)
+  await expect(historyRow.save).toBeDisabled()
 
   const saved = await hub.request('/api/settings')
   expect(saved.site_name).toBe('V15 persisted site')
@@ -320,26 +369,86 @@ test('the v15 settings section discards, saves and restores the site form', asyn
   await expect(page.getByLabel('连续在线重置阈值（分钟）', { exact: true })).toHaveValue('15')
 })
 
+test('saving one settings card keeps what is typed in the other', async ({ page, hub }) => {
+  await signIn(page)
+  await navigateAdmin(page, '设置')
+  const site = page.getByLabel('站点名称', { exact: true })
+  const retention = page.getByLabel('分钟历史保留天数', { exact: true })
+  const grace = page.getByLabel('连续在线重置阈值（分钟）', { exact: true })
+  const siteRow = saveRow(page, '站点')
+  const historyRow = saveRow(page, '历史与在线')
+  const before = await hub.request('/api/settings')
+  const puts = []
+  page.on('request', request => {
+    if (request.method() === 'PUT' && new URL(request.url()).pathname === '/api/settings') puts.push(request.postDataJSON())
+  })
+
+  // Unsaved input in both cards, then only the site card is saved.
+  await retention.fill('45')
+  await grace.fill('9')
+  await site.fill('Per-card site')
+  await siteRow.save.click()
+  await expect(page.getByText('站点设置已保存', { exact: true })).toBeVisible()
+  await expect(siteRow.save).toBeDisabled()
+
+  // The request carried the site card's keys and nothing of the other card.
+  expect(puts).toEqual([{ site_name: 'Per-card site', public_page: before.public_page === 'on' ? 'on' : 'off', public_default_view: 'cards' }])
+  let stored = await hub.request('/api/settings')
+  expect(stored.site_name).toBe('Per-card site')
+  expect(stored.retention_days).toBe(before.retention_days)
+  expect(stored.online_grace_minutes).toBe(before.online_grace_minutes)
+
+  // What was typed there is still typed, still pending and still saveable.
+  await expect(retention).toHaveValue('45')
+  await expect(grace).toHaveValue('9')
+  await expect(historyRow.pending).toBeVisible()
+  await expect(historyRow.save).toBeEnabled()
+
+  // The reverse: a pending site name survives the history card's save.
+  await site.fill('Still typing')
+  await historyRow.save.click()
+  await expect(page.getByText('已保存', { exact: true })).toBeVisible()
+  await expect(historyRow.save).toBeDisabled()
+  expect(puts[1]).toEqual({ retention_days: '45', online_grace_minutes: '9' })
+  await expect(site).toHaveValue('Still typing')
+  await expect(siteRow.pending).toBeVisible()
+  stored = await hub.request('/api/settings')
+  expect(stored.retention_days).toBe('45')
+  expect(stored.online_grace_minutes).toBe('9')
+  expect(stored.site_name).toBe('Per-card site')
+
+  // Discarding returns to what this card last saved, not to the page as loaded.
+  await siteRow.discard.click()
+  await expect(site).toHaveValue('Per-card site')
+  await expect(retention).toHaveValue('45')
+})
+
 test('the v15 settings section validates fields and moves the view choice by keyboard', async ({ page }) => {
   await signIn(page)
   await navigateAdmin(page, '设置')
   const site = page.getByLabel('站点名称', { exact: true })
   const retention = page.getByLabel('分钟历史保留天数', { exact: true })
-  const save = page.getByRole('button', { name: '保存站点设置', exact: true })
+  const { save } = saveRow(page, '站点')
+  const historyRow = saveRow(page, '历史与在线')
 
   await retention.fill('60')
+  await expect(historyRow.save).toBeEnabled()
   await site.fill('')
   await expect(page.getByRole('alert').filter({ hasText: '请填写站点名称' })).toBeVisible()
   await expect(save).toBeDisabled()
+  // The refusal is the site card's; the history card can still be saved.
+  await expect(historyRow.save).toBeEnabled()
 
   await site.fill('Validation site')
   await retention.fill('0')
   await expect(page.getByRole('alert').filter({ hasText: '不能小于 1' })).toBeVisible()
+  await expect(historyRow.save).toBeDisabled()
   await retention.fill('3651')
   await expect(page.getByRole('alert').filter({ hasText: '不能大于 3650' })).toBeVisible()
   const grace = page.getByLabel('连续在线重置阈值（分钟）', { exact: true })
   await grace.fill('61')
   await expect(page.getByRole('alert').filter({ hasText: '不能大于 60' })).toBeVisible()
+  await expect(historyRow.save).toBeDisabled()
 
   await retention.fill('30')
   await grace.fill('5')
@@ -537,7 +646,7 @@ test('the v15 notification rules validate and persist', async ({ page, hub }) =>
   await traffic.fill('90')
   await expiry.fill('30')
   await rules.getByRole('switch', { name: '登录后台时提醒', exact: true }).click()
-  await rules.getByRole('button', { name: '保存事件设置', exact: true }).click()
+  await rules.getByRole('button', { name: '保存', exact: true }).click()
   await expect(page.getByText('已保存', { exact: true })).toBeVisible()
   const saved = await hub.request('/api/settings')
   expect(saved.notify_grace).toBe('5')
@@ -583,7 +692,7 @@ test('the migrated notification section has English interface copy', async ({ pa
 
   await page.route('**/api/settings', route => route.fulfill({ status: 500, contentType: 'text/plain', body: 'test settings failure' }))
   await page.reload()
-  const loadError = page.getByRole('alert').filter({ hasText: "Couldn't load Alert settings" })
+  const loadError = page.getByRole('alert').filter({ hasText: "Can't load alerts right now" })
   await expect(loadError).toBeVisible()
   await expectNoChinese(loadError)
   await expectNoChinese(page.locator('main'))
@@ -593,19 +702,28 @@ test('the v15 data section shows the database and saves the maintenance schedule
   await signIn(page)
   await navigateAdmin(page, '数据')
   await expect(page.getByRole('heading', { name: '数据库', exact: true })).toBeVisible()
-  await expect(page.locator('.db-size')).toBeVisible()
+  await expect(page.locator('.db-hero .vital-value')).toHaveText(/^\d+(\.\d+)?\s*(B|KiB|MiB|GiB)$/)
   const download = page.getByRole('link', { name: '下载备份', exact: true })
   await expect(download).toHaveAttribute('href', '/api/db/backup')
   await expect(download).toHaveAttribute('download', '')
   await expect(page.locator('input[type="file"]')).toHaveAttribute('accept', /\.gz/)
 
-  const schedule = page.getByRole('combobox', { name: '自动维护周期', exact: true })
-  await schedule.selectOption('7')
-  await page.getByRole('button', { name: '保存周期', exact: true }).click()
+  const card = page.getByRole('region', { name: '维护', exact: true })
+  const schedule = card.getByRole('combobox', { name: '自动维护周期', exact: true })
+  const save = card.getByRole('button', { name: '保存', exact: true })
+  await expect(schedule).toHaveText('关闭')
+  await expect(card.getByText('自动维护已关闭', { exact: true })).toBeVisible()
+  await expect(save).toBeDisabled()
+  await schedule.click()
+  await page.getByRole('listbox').getByRole('option', { name: '每 7 天', exact: true }).click()
+  await expect(schedule).toHaveText('每 7 天')
+  await save.click()
   await expect(page.getByText('已保存', { exact: true })).toBeVisible()
   await expect.poll(async () => (await hub.request('/api/settings')).maintenance_days).toBe('7')
+  await expect(save).toBeDisabled()
   await page.reload()
-  await expect(page.getByRole('combobox', { name: '自动维护周期', exact: true })).toHaveValue('7')
+  await expect(page.getByRole('combobox', { name: '自动维护周期', exact: true })).toHaveText('每 7 天')
+  await expect(page.getByRole('region', { name: '维护', exact: true }).getByText('已启用 · 每 7 天，每小时检查一次是否到期', { exact: true })).toBeVisible()
 })
 
 test('the v15 data section gates restore on the backup checkbox and rejects non-backups', async ({ page }) => {
@@ -751,7 +869,7 @@ test('the migrated data section has English interface copy', async ({ page }) =>
 
   await page.route('**/api/db', route => route.fulfill({ status: 500, contentType: 'text/plain', body: 'test database failure' }))
   await page.reload()
-  const loadError = page.getByRole('alert').filter({ hasText: "Couldn't load Storage" })
+  const loadError = page.getByRole('alert').filter({ hasText: "Can't load data right now" })
   await expect(loadError).toBeVisible()
   await expectNoChinese(loadError)
   await expectNoChinese(page.locator('main'))

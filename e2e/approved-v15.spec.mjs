@@ -191,7 +191,10 @@ test('every control on a phone is at least 44px tall', async ({ page, hub }, tes
 test('type and radius stay on the scale, and marks sit on their text', async ({ page, hub }, testInfo) => {
   await seed(hub)
   const SIZES = [11, 12, 13, 14, 16, 18, 24, 32, 48, 64]
-  const allowed = SIZES.flatMap((s) => [0.75, 0.92, 1].map((k) => Math.round(s * k * 100) / 100))
+  // A step of the scale, the same set in monospace (0.92em), or a unit beside a
+  // figure: three quarters of it, and never below the smallest step.
+  const round = (v) => Math.round(v * 100) / 100
+  const allowed = [...SIZES, ...SIZES.map((s) => round(s * 0.92)), ...SIZES.map((s) => round(s * 0.75)).filter((s) => s >= SIZES[0])]
   const RADII = ['0px', '4px', '6px', '10px', '16px', '20px', '50%']
   for (const [theme, list] of [['light', false], ['dark', false], ['light', true]]) {
     await open(page, { theme, list })
@@ -329,26 +332,88 @@ test('a dropped stream reads as reconnecting while the poll still answers, until
     server.onMessage((message) => { stream.frames++; ws.send(message) })
   })
   await open(page)
-  const notice = page.getByText('实时连接已断开，正在重连。以下数据停留在最后一次更新。')
+  // Both the notice and the badge say where the data stopped, to the second.
+  const notice = page.locator('.fleet .notice').filter({ hasText: /^实时连接已断开，数据停在 \d{2}:\d{2}:\d{2}，正在重连。$/ })
   const badge = page.locator('.hero-top .live')
+  const foot = page.locator('.footer-facts .live')
   await expect.poll(() => streams.some((s) => s.frames > 0)).toBe(true)
   await expect(badge).toHaveAttribute('data-live', 'true')
-  await expect(badge).toContainText('实时')
+  await expect(badge).toHaveText(/^实时· \d{2}:\d{2}:\d{2}$/)
+  await expect(foot).toHaveAttribute('data-live', 'true')
+  await expect(foot).toHaveText('实时')
   await expect(notice).toHaveCount(0)
 
   // Only the stream drops; /api/nodes keeps answering through the fallback poll.
-  for (const { ws } of [...streams]) await ws.close()
+  for (const { ws } of streams.slice()) await ws.close()
   const dropped = streams.length
   await expect(notice).toBeVisible()
   await expect(badge).toHaveAttribute('data-live', 'false')
-  await expect(badge).toHaveText('连接中断，正在重连')
+  await expect(badge).toHaveText(/^已断开 · \d{2}:\d{2}:\d{2}$/)
   await expect(page.locator('.card-grid')).toHaveClass(/is-stale/)
-  await expect(page.locator('.footer-live')).toHaveText('连接中断')
+  await expect(foot).toHaveAttribute('data-live', 'false')
+  await expect(foot).toHaveText('已断开')
+  // The figures are the last ones known, and labelled as that.
+  await expect(page.locator('.hero-stats')).toHaveClass(/is-stale/)
+  await expect(page.locator('.hero-stat dt').first()).toHaveText('最后速率')
 
   // The page reconnects on its own five seconds later.
   await expect.poll(() => streams.slice(dropped).some((s) => s.frames > 0), { timeout: 15_000 }).toBe(true)
   await expect(notice).toHaveCount(0)
   await expect(badge).toHaveAttribute('data-live', 'true')
   await expect(page.locator('.card-grid')).not.toHaveClass(/is-stale/)
-  await expect(page.locator('.footer-live')).toHaveText('实时连接')
+  await expect(foot).toHaveText('实时')
+  await expect(page.locator('.hero-stat dt').first()).toHaveText('实时速率')
+})
+
+// One node in each connection state, in the browser-only snapshots: nothing in
+// a test Hub reports, so every real node is one that never connected. The list
+// and the stream are given the same four states; everything else is the Hub's.
+async function staged(page) {
+  const stage = (body) => {
+    const now = Math.floor(Date.now() / 1000)
+    const states = [{ online: true, last_seen: now, online_since: now - 10 }, { online: false, last_seen: now - 30 }, { online: false, last_seen: now - 7200 }, { online: false, last_seen: 0 }]
+    const order = body.nodes.map((node) => node.id).sort((a, b) => a - b)
+    return { ...body, nodes: body.nodes.map((node) => ({ ...node, ...states[order.indexOf(node.id) % states.length] })) }
+  }
+  await page.route('**/api/nodes', async (route) => {
+    const response = await route.fetch()
+    if (response.status() !== 200) return route.fulfill({ response })
+    await route.fulfill({ response, json: stage(await response.json()) })
+  })
+  await page.routeWebSocket('**/api/ws', (ws) => {
+    const server = ws.connectToServer()
+    server.onMessage((message) => ws.send(JSON.stringify(stage(JSON.parse(message)))))
+  })
+}
+
+test('the panel filter counts the same four states as the status tiles', async ({ page, hub }) => {
+  for (const name of [...NAMES, 'Osaka edge-03']) await hub.node(name, true)
+  await hub.request('/api/settings', { method: 'PUT', body: { public_page: 'on' } })
+  await staged(page)
+
+  await open(page)
+  await expect(page.locator('.status-tile')).toHaveText([/^在线\s*1$/, /^重连中\s*1$/, /^离线\s*1$/, /^未连接\s*1$/])
+  const tiles = await page.locator('.status-tile-count').allTextContents()
+
+  await signIn(page)
+  const filter = page.getByRole('radiogroup', { name: '按状态筛选', exact: true })
+  const choices = filter.getByRole('radio')
+  await expect(choices).toHaveText([/^全部\s*4$/, /^在线\s*1$/, /^重连中\s*1$/, /^离线\s*1$/, /^未连接\s*1$/])
+  expect((await filter.locator('.segmented-count').allTextContents()).slice(1)).toEqual(tiles)
+  await expect(choices.first()).toHaveAttribute('aria-checked', 'true')
+
+  // Each state narrows the list to its own nodes, and says how many matched.
+  const rows = page.locator('.admin-table tbody tr')
+  await expect(rows).toHaveCount(4)
+  for (const [index, status] of ['online', 'reconnecting', 'offline', 'never'].entries()) {
+    await choices.nth(index + 1).click()
+    await expect(choices.nth(index + 1)).toHaveAttribute('aria-checked', 'true')
+    await expect(rows).toHaveCount(1)
+    await expect(rows).toHaveAttribute('data-status', status)
+    await expect(page.locator('.toolbar-result').getByRole('status')).toHaveText('1 个匹配')
+  }
+  await page.getByRole('button', { name: '清除筛选', exact: true }).click()
+  await expect(rows).toHaveCount(4)
+  await expect(choices.first()).toHaveAttribute('aria-checked', 'true')
+  await expect(page.locator('.toolbar-result')).toHaveCount(0)
 })

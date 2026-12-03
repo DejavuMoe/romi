@@ -8,8 +8,10 @@ test('public default view persists on the Hub while visitor switching stays loca
   await navigateAdmin(page, '设置')
   const setting = page.getByRole('radiogroup', { name:'公开页默认视图', exact:true })
   await expect(setting.getByRole('radio', { name:'卡片', exact:true })).toHaveAttribute('aria-checked','true')
+  await expect(page.getByRole('region', { name:'站点', exact:true }).getByRole('button', { name:'保存', exact:true })).toBeDisabled()
   await setting.getByRole('radio', { name:'列表', exact:true }).click()
-  const save = page.getByRole('button', { name:'保存站点设置', exact:true })
+  // The site card saves itself, and only once something in it has changed.
+  const save = page.getByRole('region', { name:'站点', exact:true }).getByRole('button', { name:'保存', exact:true })
   await expect(save).toBeEnabled()
   await save.click()
   await expect.poll(async () => (await hub.request('/api/settings')).public_default_view).toBe('list')

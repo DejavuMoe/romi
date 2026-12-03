@@ -61,7 +61,8 @@ test('solid light/dark surfaces and operational copy hold across navigation', as
       else if (section === '监测') await expect(page.getByText('还没有监测任务', { exact: true }).locator('..')).toContainText('添加目标地址并选择节点。')
       else if (section === '数据') await expect(page.getByRole('heading', { name: '数据库', exact: true })).toBeVisible()
       else if (section === '设置') await expect(page.getByRole('heading', { name: '站点', exact: true })).toBeVisible()
-      else await expect(page.getByRole('button', { name: ({ 通知: '保存事件设置', 安全: '保存' })[section], exact: true })).toBeVisible()
+      else if (section === '通知') await expect(page.getByRole('region', { name: '提醒规则', exact: true }).getByRole('button', { name: '保存', exact: true })).toBeVisible()
+      else await expect(page.getByRole('button', { name: '保存', exact: true })).toBeVisible()
       const observed = await page.evaluate(() => {
         const text = document.body.innerText + [...document.querySelectorAll('[aria-label],[title],[placeholder]')]
           .map(el => ['aria-label', 'title', 'placeholder'].map(a => el.getAttribute(a) || '').join(' ')).join(' ')
