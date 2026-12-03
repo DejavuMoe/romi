@@ -926,6 +926,55 @@ mod tests {
         assert!(titles(&mut watch).is_empty());
     }
 
+    /// A changed reset day recounts the period from history, and the alert
+    /// follows the recount: the new period is announced once for what it
+    /// holds, and moving back below the threshold announces nothing.
+    #[test]
+    fn traffic_alerts_follow_a_period_recounted_for_a_new_reset_day() {
+        use chrono::Datelike;
+        let app = app();
+        with_channel(&app);
+        let id = node(&app, "t", false, 0);
+        // 60 MiB per unit, so a minute row's rate is a whole number of bytes.
+        let unit = 60i64 << 20;
+        let today = Local::now().date_naive();
+        let yesterday = today.pred_opt().unwrap();
+        let day = |reset: u32| {
+            app.db
+                .update_node(id, &NodePatch { traffic_reset_day: Some(reset), ..Default::default() })
+                .unwrap();
+        };
+        app.db.update_node(id, &NodePatch { traffic_limit: Some(100 * unit), ..Default::default() }).unwrap();
+        day(today.day());
+        app.db
+            .set_traffic(
+                id,
+                &TrafficPatch { month_rx: Some(50 * unit), month_tx: Some(0), ..Default::default() },
+            )
+            .unwrap();
+        let noon = Local.from_local_datetime(&yesterday.and_hms_opt(12, 0, 0).unwrap()).earliest().unwrap();
+        app.db.insert_metric(id, noon.timestamp(), &json!({"net_rx": 40 * unit / 60})).unwrap();
+        let mut watch = Watch::default();
+        let titles = |watch: &mut Watch| -> Vec<String> {
+            let notes = sweep(&app, watch, 0).unwrap().into_iter().filter(|n| n.event == "traffic");
+            notes.map(|n| format!("{} {}", n.title, n.message.split('，').next().unwrap())).collect()
+        };
+        assert!(titles(&mut watch).is_empty(), "the first sweep records");
+        assert!(titles(&mut watch).is_empty(), "50% is below the threshold");
+
+        // A day earlier: yesterday's 40 joins the 50 already counted.
+        day(yesterday.day());
+        assert_eq!(app.db.all_traffic()[&id].month_start, yesterday.to_string());
+        assert_eq!(app.db.all_traffic()[&id].month_rx, 90 * unit);
+        assert_eq!(titles(&mut watch), ["⚠️ t 流量提醒 已用 90%"]);
+        assert!(titles(&mut watch).is_empty(), "once per period");
+
+        // Back again: 50% of a period that never crossed is no alert.
+        day(today.day());
+        assert_eq!(app.db.all_traffic()[&id].month_rx, 50 * unit);
+        assert!(titles(&mut watch).is_empty());
+    }
+
     #[test]
     fn the_expiry_digest_is_sent_once_a_day_from_nine() {
         let app = app();
