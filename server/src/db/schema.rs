@@ -19,7 +19,7 @@ use duckdb::Connection;
 ///
 /// Increment it and add a `migrate_to_N` step when a database already in service
 /// has to change shape.
-pub const SCHEMA_VERSION: i64 = 3;
+pub const SCHEMA_VERSION: i64 = 4;
 
 /// Every application table, including runtime state. Used by diagnostics and
 /// schema initialization.
@@ -135,7 +135,12 @@ CREATE TABLE IF NOT EXISTS node (
   traffic_unit VARCHAR NOT NULL DEFAULT 'GB',
   bandwidth_up DOUBLE NOT NULL DEFAULT 0, bandwidth_down DOUBLE NOT NULL DEFAULT 0,
   has_ipv4 BOOLEAN NOT NULL DEFAULT true, has_ipv6 BOOLEAN NOT NULL DEFAULT false,
-  online_since BIGINT NOT NULL DEFAULT 0
+  online_since BIGINT NOT NULL DEFAULT 0,
+  -- The expiry date an administrator last entered. Automatic renewal counts
+  -- whole cycles from here, so a month-end date clamped to a shorter month
+  -- returns to the month's end afterwards. NULL whenever expires_at is. Last,
+  -- where the schema 4 migration appends it to a database in service.
+  expiry_anchor VARCHAR
 );
 
 -- Monotonic byte counters that survive both agent reboots and hub restarts.
@@ -394,6 +399,25 @@ ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS swap_disk_used_sum DECIMAL(38,0
 ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS swapfile_used_sum DECIMAL(38,0); ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS swapfile_used_samples BIGINT DEFAULT 0;
 ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS swap_partition_used_sum DECIMAL(38,0); ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS swap_partition_used_samples BIGINT DEFAULT 0;")?;
     }
+    if from < 4 {
+        conn.execute_batch("ALTER TABLE node ADD COLUMN IF NOT EXISTS expiry_anchor VARCHAR")?;
+        anchor_expiry_dates(conn)?;
+    }
+    Ok(())
+}
+
+/// Anchors every expiry date that has none at the date itself.
+///
+/// For rows written before schema 4, by a migration or by restoring an older
+/// backup. The date an administrator originally entered was never stored, and
+/// one renewal may already have clamped it to a shorter month's end; that loss
+/// cannot be undone here, so the current date is taken as it stands rather than
+/// guessed back to the 31st.
+pub fn anchor_expiry_dates(conn: &Connection) -> Result<()> {
+    conn.execute(
+        "UPDATE node SET expiry_anchor = expires_at WHERE expiry_anchor IS NULL AND expires_at IS NOT NULL",
+        [],
+    )?;
     Ok(())
 }
 

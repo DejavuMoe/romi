@@ -574,6 +574,9 @@ fn build_staging(inner: &Arc<Inner>, src: &str, dest: &str, floor: &[(String, i6
                     !added.contains(&name.as_str()) || theirs.iter().any(|(n, _)| n == name)
                 });
             }
+            if report.schema < 4 && table == "node" && !theirs.iter().any(|(n, _)| n == "expiry_anchor") {
+                ours.retain(|(name, _)| name != "expiry_anchor");
+            }
             for (name, kind) in &ours {
                 match theirs.iter().find(|(n, _)| n == name) {
                     Some((_, their_kind)) if their_kind == kind => {}
@@ -597,6 +600,10 @@ fn build_staging(inner: &Arc<Inner>, src: &str, dest: &str, floor: &[(String, i6
         // that the archive's rows are all present. A duplicate makes this fail,
         // which is the right outcome before activation.
         schema::add_large_table_keys(&conn)?;
+        if report.schema < 4 {
+            // What the schema 4 migration does to a database in service.
+            schema::anchor_expiry_dates(&conn)?;
+        }
         // Restore transformation, performed before validation/checkpoint while
         // this is still a scratch database. The format carries no session rows,
         // and this makes the empty state deliberate rather than incidental.

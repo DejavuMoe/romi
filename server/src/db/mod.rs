@@ -923,9 +923,9 @@ impl Db {
             // tie with whatever the last reorder placed first.
             tx.execute(
                 "INSERT INTO node (id, name, token_hash, sort, public, price, currency, billing_cycle,
-                                   expires_at, remark, traffic_limit, traffic_mode, traffic_reset_day,
-                                   notify, created_at)
-                 VALUES (?1,?2,?3,(SELECT COALESCE(MAX(sort),-1)+1 FROM node),?4,?5,?6,?7,?8,?9,?10,?11,?12,false,?13)",
+                                   expires_at, expiry_anchor, remark, traffic_limit, traffic_mode,
+                                   traffic_reset_day, notify, created_at)
+                 VALUES (?1,?2,?3,(SELECT COALESCE(MAX(sort),-1)+1 FROM node),?4,?5,?6,?7,?8,?8,?9,?10,?11,?12,false,?13)",
                 params![
                     id,
                     n.name,
@@ -978,6 +978,8 @@ impl Db {
                                  price=COALESCE(?5,price), currency=COALESCE(?6,currency),
                                  billing_cycle=COALESCE(?7,billing_cycle),
                                  expires_at=CASE WHEN ?8 THEN ?9 ELSE expires_at END,
+                                 expiry_anchor=CASE WHEN ?8 AND ?9 IS DISTINCT FROM expires_at THEN ?9
+                                                    ELSE expiry_anchor END,
                                  remark=COALESCE(?10,remark), traffic_limit=COALESCE(?11,traffic_limit),
                                  traffic_mode=COALESCE(?12,traffic_mode),
                                  traffic_reset_day=COALESCE(?13,traffic_reset_day),
