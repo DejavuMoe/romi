@@ -98,7 +98,7 @@ Hub unit 监听 `127.0.0.1:<--port>`（默认 28080），并要求：
 - `--bootstrap-password-file /var/lib/romi/bootstrap-password`；
 - `--distribution-dir /var/lib/romi/distribution/<version>`；
 - `ReadWritePaths=/var/lib/romi`；
-- `LimitNOFILE=65536`（OpenRC 脚本为 `rc_ulimit="-n 65536"`）：每个在线 Agent 在 Hub 占用一个套接字，
+- `LimitNOFILE=65536`：每个在线 Agent 在 Hub 占用一个套接字，
   默认的 1024 个文件描述符在约 900 个 Agent 时耗尽；Agent 只持有一条连接和至多 64 个探测连接，沿用系统默认值；
 - `ProtectSystem=strict`、`ProtectHome=yes`、`PrivateTmp=yes`、`NoNewPrivileges=yes`；
 - 空的 `CapabilityBoundingSet=` / `AmbientCapabilities=`；
