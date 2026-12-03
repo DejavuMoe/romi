@@ -4,14 +4,15 @@
 
 ## 准备
 
-- 一台运行 Hub 的 Linux 主机（平台要求见[发布](release.md)），建议从 1 GiB 内存起步。
+- 一台运行 Hub 的 x86_64 或 ARM64 Linux 主机，glibc 2.36 或更高（如 Debian 12+、Ubuntu 24.04+），建议从 1 GiB 内存起步。
+  Hub 不能运行在 Alpine 等 musl 系统上；被监测的 Alpine 主机只装 Agent。
 - 一个解析到该主机的域名，以及公共 CA 签发的证书（例如 Let's Encrypt）。Agent 只信任公共 CA；面板也只在 HTTPS 域名下允许添加节点。
 - 一个反向代理，下文以 Nginx 为例。Hub 只监听回环地址，不要把它的端口直接暴露到公网。
 - `curl`、`sha256sum`；验证来源时还需要 [GitHub CLI](https://cli.github.com/)。
 
 ## 1. 下载并验证
 
-在 [Releases](https://github.com/DejavuMoe/romi/releases) 选择版本与目标平台。以 x86_64 GNU 为例，把 `vX.Y.Z` 换成实际版本：
+在 [Releases](https://github.com/DejavuMoe/romi/releases) 选择版本与 CPU。Hub 只有 GNU 归档，以 x86_64 为例，把 `vX.Y.Z` 换成实际版本：
 
 ```sh
 gh release download vX.Y.Z --repo DejavuMoe/romi \
@@ -21,7 +22,7 @@ gh attestation verify romi-hub-vX.Y.Z-x86_64-unknown-linux-gnu.tar.gz --repo Dej
 sha256sum --check --ignore-missing SHA256SUMS-x86_64-unknown-linux-gnu
 ```
 
-Alpine 选择 `*-unknown-linux-musl` 归档；ARM64 选择 `aarch64-*`。
+ARM64 选择 `aarch64-unknown-linux-gnu`。
 
 ## 2. 安装 Hub
 

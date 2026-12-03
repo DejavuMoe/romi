@@ -22,7 +22,8 @@ class MatrixTests(unittest.TestCase):
                 directory = inputs / ('platform-' + target)
                 directory.mkdir(parents=True)
                 binaries = {}
-                for name in ('romi-hub', 'romi-agent'):
+                # A musl build compiles the Agent alone.
+                for name in map(release.binary_filename, release.components(target)):
                     data = (name + target).encode()
                     (directory / name).write_bytes(data)
                     binaries[name] = hashlib.sha256(data).hexdigest()
@@ -47,6 +48,28 @@ class MatrixTests(unittest.TestCase):
             matrix.package(inputs, output, identity, root=root)
             digest = matrix.verify(output, identity.tag, identity.commit, root=root)
             self.assertEqual(len(digest), 64)
+            assets = sorted(p.name for p in output.iterdir())
+            # Two GNU targets x (Hub, Agent, manifest, sums), two musl targets x
+            # (Agent, manifest, sums), two Docker images with receipts, SHA256SUMS.
+            self.assertEqual(len(assets), 19)
+            hubs = [name for name in assets if name.startswith('romi-hub-')]
+            self.assertEqual(hubs, [f'romi-hub-v0.1.0-{t}.tar.gz' for t in sorted(release.HUB_TARGETS)])
+            self.assertEqual(sorted(release.HUB_TARGETS), ['aarch64-unknown-linux-gnu', 'x86_64-unknown-linux-gnu'])
+            self.assertEqual(len([name for name in assets if name.startswith('romi-agent-v0.1.0-') and 'docker' not in name]), 4)
+            # Every Hub still distributes all four Agents, musl included.
+            original = release.TARGET
+            self.addCleanup(setattr, release, 'TARGET', original)
+            for target in release.HUB_TARGETS:
+                release.TARGET = target
+                hub = release.read_archive(output / release.artifact_filename('hub', '0.1.0'))
+                for other in release.TARGETS:
+                    if other != target:
+                        self.assertEqual(hub[f'agents/{other}/romi-agent']['data'], ('romi-agent' + other).encode())
+            stray = output / 'romi-hub-v0.1.0-x86_64-unknown-linux-musl.tar.gz'
+            stray.write_bytes((output / 'romi-hub-v0.1.0-x86_64-unknown-linux-gnu.tar.gz').read_bytes())
+            with self.assertRaisesRegex(release.ReleaseError, 'unexpected files'):
+                matrix.verify(output, identity.tag, identity.commit, root=root)
+            stray.unlink()
             image = output / 'romi-agent-v0.1.0-docker-aarch64.tar.gz'
             image.write_bytes(image.read_bytes() + b'corruption')
             with self.assertRaisesRegex(release.ReleaseError, 'digest mismatch'):

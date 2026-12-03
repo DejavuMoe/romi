@@ -6,12 +6,13 @@
 ## 工件
 
 目标为 x86_64/aarch64 的 GNU 与 musl。GNU 在 Debian 12 基线构建，拒绝高于 GLIBC_2.36 的符号要求；musl 要求静态链接。
+Hub 只有 GNU 构建，运行需要 glibc 2.36 或更高；Agent 四个目标都有，静态 musl 构建供 Alpine 与 glibc 较旧的主机使用。
 使用匹配 CPU 的原生 runner，固定构建镜像；manifest 记录版本、完整源提交、target、编译器、引擎及文件摘要。
 
-每个目标交付 Hub/Agent 归档、release manifest（`romi-release-vX.Y.Z-<target>.json`）和 `SHA256SUMS-<target>`；
-另有覆盖全部资产的 `SHA256SUMS`、两种 CPU 的 Docker Agent 镜像归档及其验收记录 `container-<arch>.json`。
+GNU 目标交付 Hub 与 Agent 归档，musl 目标只交付 Agent 归档；每个目标另有 release manifest（`romi-release-vX.Y.Z-<target>.json`）和 `SHA256SUMS-<target>`。
+另有覆盖全部资产的 `SHA256SUMS`、两种 CPU 的 Docker Agent 镜像归档及其验收记录 `container-<arch>.json`，一次发布共 19 个文件。
 同一对镜像归档推送到 `ghcr.io/dejavumoe/romi-agent`：`X.Y.Z` 与 `latest` 是包含两种 CPU 的索引，`X.Y.Z-amd64`/`X.Y.Z-arm64` 为单架构镜像。
-Hub 归档包含受控分发所需的各目标 Agent；Agent 归档只包含对应 Agent。安装器、服务模板、项目 MIT 及必需的第三方声明随包提供。
+Hub 归档包含受控分发所需的全部四个目标的 Agent；Agent 归档只包含对应 Agent。安装器、服务模板、项目 MIT 及必需的第三方声明随包提供。
 不交付测试数据库、开发凭据或 benchmark 二进制。
 
 ## 版本准备

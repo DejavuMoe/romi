@@ -44,7 +44,8 @@ def download(repo, run_id, names, destination):
 
 
 def target_files(version, kind):
-    return [release.artifact_filename(c, version) for c in release.COMPONENTS] + [
+    """One target's files; release.TARGET selects the target."""
+    return [release.artifact_filename(c, version) for c in release.components()] + [
         release.manifest_filename(kind, version), release.checksum_filename()]
 
 
@@ -56,7 +57,7 @@ def native_identity(directory, target, identity):
         raise release.ReleaseError(f'{target}: mismatched or unverified native build')
     if target.endswith('musl') and metadata.get('openrc') != 'success':
         raise release.ReleaseError(f'{target}: real OpenRC acceptance is missing')
-    for name in ('romi-hub', 'romi-agent'):
+    for name in map(release.binary_filename, release.components(target)):
         if metadata.get('binaries', {}).get(name) != sha(directory / name):
             raise release.ReleaseError(f'{target}/{name}: binary digest mismatch')
     return metadata
@@ -78,9 +79,10 @@ def package(inputs, output, identity, root=ROOT):
                 binary_dir = work / target / 'bin'
                 binary_dir.mkdir(parents=True)
                 source = inputs / ('platform-' + target)
-                for name in ('romi-hub', 'romi-agent', 'build.json'):
+                for name in (*map(release.binary_filename, release.components(target)), 'build.json'):
                     shutil.copyfile(source / name, binary_dir / name)
-                for other in release.TARGETS:
+                # Only a Hub archive carries the other targets' Agents.
+                for other in release.TARGETS if target in release.HUB_TARGETS else ():
                     if other == target:
                         continue
                     destination = binary_dir / 'agents' / other / 'romi-agent'
@@ -120,14 +122,15 @@ def verify(directory, tag, commit, root=ROOT):
                     expected.add(name)
                     shutil.copyfile(directory / name, selected / name)
                 release.verify_release_dir(selected, root=root, tag=tag, commit=commit)
-                hub = release.read_archive(selected / release.artifact_filename('hub', version))
-                metadata = json.loads(hub['release.json']['data'])
-                if metadata['agent_targets'] != sorted(release.TARGETS):
-                    raise release.ReleaseError(f'{target}: Hub must distribute all four Agent targets')
+                if target in release.HUB_TARGETS:
+                    hub = release.read_archive(selected / release.artifact_filename('hub', version))
+                    metadata = json.loads(hub['release.json']['data'])
+                    if metadata['agent_targets'] != sorted(release.TARGETS):
+                        raise release.ReleaseError(f'{target}: Hub must distribute all four Agent targets')
                 agent = release.read_archive(selected / release.artifact_filename('agent', version))
                 agent_hashes[target] = release.sha256(agent['bin/romi-agent']['data'])
             # The copies inside every Hub must be the same verified Agent bytes.
-            for target in release.TARGETS:
+            for target in release.HUB_TARGETS:
                 release.TARGET = target
                 hub = release.read_archive(directory / release.artifact_filename('hub', version))
                 for other in release.TARGETS:

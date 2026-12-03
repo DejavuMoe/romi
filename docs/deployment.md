@@ -1,8 +1,9 @@
 # 部署与升级
 
-Hub 与 Agent 支持 Debian（systemd）与 Alpine（OpenRC），安装器支持 `--init auto|systemd|openrc`；
+Hub 运行在 glibc 2.36 或更高的 Linux 主机上（如 Debian 12+），只有 GNU 构建；Alpine 等 musl 系统不能运行 Hub，请在 GNU 发行版主机上运行它。
+Agent 支持 Debian（systemd）与 Alpine（OpenRC），安装器支持 `--init auto|systemd|openrc`；
 平台矩阵与工件见[发布](release.md)。Hub/Agent 都以独立非 root 账号运行。Hub 仅监听回环，外部 HTTPS 由反向代理终止。
-原生安装需要 shell、curl、sha256sum 和系统账号管理工具；GNU Hub 需要系统 libstdc++。
+原生安装需要 shell、curl、sha256sum 和系统账号管理工具；Hub 需要系统 libstdc++。
 Agent Docker 镜像见下文「Agent Docker」一节；不提供 Hub Docker 交付，也不提供从可变 master 源码执行 `curl | sh` 的安装路径。
 
 ## 安装来源与校验
@@ -262,19 +263,12 @@ Hub 从不访问 GitHub 获取 Agent。
 
 ## Alpine / OpenRC
 
-选择对应 CPU 的 `*-unknown-linux-musl` 归档，校验后在一个空目录中解压。
-Alpine 安装 curl、ca-certificates 和 OpenRC 后，以 root 执行：
-
-```sh
-sh deploy/hub/install.sh --site https://hub.example.com --init openrc
-rc-service romi-hub status
-```
-
-Agent 使用后台生成的安装步骤，安装脚本自动识别 Alpine 与 CPU；也可显式加 `--init openrc`。
-OpenRC 服务由 supervise-daemon 管理，以 romi / romi-agent 账号运行，令牌从权限 0600 的
+Hub 不在 Alpine 上运行。Alpine 主机安装 curl、ca-certificates 和 OpenRC 后，使用后台生成的 Agent 安装步骤；
+安装脚本自动识别 Alpine 与 CPU 并安装静态 musl 构建，也可显式加 `--init openrc`。
+OpenRC 服务由 supervise-daemon 管理，以 romi-agent 账号运行，令牌从权限 0600 的
 配置文件按字面读取，不作为 shell 脚本执行，也不放进进程命令行。
-日志为 `/var/log/romi-hub.log` 与 `/var/log/romi-agent.log`，权限 0600；运维时配置系统日志轮转。
-服务加入 default runlevel，`rc-service ... restart/stop` 管理生命周期。
+日志为 `/var/log/romi-agent.log`，权限 0600；运维时配置系统日志轮转。
+服务加入 default runlevel，`rc-service romi-agent restart/stop` 管理生命周期。
 
 ## Agent Docker（Linux 宿主机）
 

@@ -33,12 +33,15 @@ from platform_build import IMAGES  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGETS = tuple(IMAGES)
+# The Hub needs glibc and is released for the GNU targets only. A musl target
+# delivers the static Agent alone; every Hub still bundles all four Agents.
+HUB_TARGETS = tuple(target for target in TARGETS if target.endswith("-gnu"))
 TARGET = os.environ.get("ROMI_RELEASE_TARGET", "x86_64-unknown-linux-gnu")
 FORMAT = 1
 PROJECT = "romi"
 PUBLIC_KIND = "public-release"
 CANDIDATE_KIND = "release-candidate"
-COMPONENTS = ("hub", "agent")
+ALL_COMPONENTS = ("hub", "agent")
 HEX_SHA = re.compile(r"^[0-9a-f]{40}$")
 HEX256 = re.compile(r"^[0-9a-f]{64}$")
 SUM_LINE = re.compile(r"^([0-9a-f]{64})  ([^\s/]+)$")
@@ -56,6 +59,11 @@ class ReleaseError(RuntimeError):
 
 if TARGET not in TARGETS:
     raise ReleaseError(f"unsupported release target: {TARGET}")
+
+
+def components(target: Optional[str] = None) -> tuple:
+    """The archives one target delivers, in manifest order."""
+    return ALL_COMPONENTS if (target or TARGET) in HUB_TARGETS else ("agent",)
 
 
 def checksum_filename() -> str:
@@ -267,6 +275,8 @@ def archive_bytes(payload: dict) -> bytes:
 
 
 def build_component_archive(identity: Identity, component: str, binary_dir: Path, root: Path, engine: str):
+    if component not in components():
+        raise ReleaseError(f"the Hub needs glibc; {TARGET} delivers only the Agent")
     payload = {}
     for member, source, mode in component_sources(component):
         if source.startswith("@bin/"):
@@ -312,7 +322,7 @@ def build_release(binary_dir: Path, output_dir: Path, identity: Identity, root: 
         build = json.loads(provenance.read_text(encoding="utf-8"))
         if (build.get("source_commit"), build.get("version"), build.get("target"), build.get("smoke")) != (identity.commit, identity.version, TARGET, "success"):
             raise ReleaseError("native build provenance does not match the requested release")
-        for name in ("romi-hub", "romi-agent"):
+        for name in map(binary_filename, components()):
             if build.get("binaries", {}).get(name) != sha256((binary_dir / name).read_bytes()):
                 raise ReleaseError(f"{name}: native build digest mismatch")
         if build.get("image") != IMAGES[TARGET] or build.get("native_machine") != TARGET.split('-')[0]:
@@ -327,7 +337,7 @@ def build_release(binary_dir: Path, output_dir: Path, identity: Identity, root: 
         )
     engine = duckdb_engine(root)
     artifacts = {}
-    for component in COMPONENTS:
+    for component in components():
         filename, data, digest, size = build_component_archive(identity, component, binary_dir, root, engine)
         path = output_dir / filename
         path.write_bytes(data)
@@ -346,7 +356,7 @@ def build_release(binary_dir: Path, output_dir: Path, identity: Identity, root: 
         "tag": identity.tag,
         "commit": identity.commit,
         "target": TARGET,
-        "artifacts": [artifacts[component] for component in COMPONENTS],
+        "artifacts": [artifacts[component] for component in components()],
         "build": {
             "rustc": rustc["rustc"],
             "rustc_host": rustc["rustc_host"],
@@ -368,7 +378,7 @@ def build_release(binary_dir: Path, output_dir: Path, identity: Identity, root: 
     }
     manifest_name = manifest_filename(identity.kind, identity.version)
     (output_dir / manifest_name).write_bytes(encoded(manifest))
-    write_sha256sums(output_dir, [artifacts["hub"]["filename"], artifacts["agent"]["filename"], manifest_name])
+    write_sha256sums(output_dir, [artifact["filename"] for artifact in artifacts.values()] + [manifest_name])
     return manifest
 
 
@@ -600,12 +610,13 @@ def verify_release_dir(
     elif provenance is not None:
         raise ReleaseError("release candidate must not claim publication provenance")
 
+    expected_components = components()
     artifacts = manifest.get("artifacts")
-    if not isinstance(artifacts, list) or len(artifacts) != len(COMPONENTS):
-        raise ReleaseError(f"release manifest must contain exactly {len(COMPONENTS)} artifacts")
+    if not isinstance(artifacts, list) or len(artifacts) != len(expected_components):
+        raise ReleaseError(f"release manifest for {TARGET} must contain exactly {len(expected_components)} artifacts")
     by_component = {}
     for artifact in artifacts:
-        if not isinstance(artifact, dict) or artifact.get("component") not in COMPONENTS:
+        if not isinstance(artifact, dict) or artifact.get("component") not in expected_components:
             raise ReleaseError(f"release manifest contains an unsupported artifact: {artifact!r}")
         component = artifact["component"]
         if component in by_component:
@@ -626,8 +637,7 @@ def verify_release_dir(
         by_component[component] = artifact
 
     expected_files = {
-        artifact_filename("hub", version),
-        artifact_filename("agent", version),
+        *(artifact_filename(component, version) for component in expected_components),
         manifest_path.name,
         checksum_filename(),
     }
@@ -650,13 +660,13 @@ def verify_release_dir(
         if sums[artifact["filename"]] != artifact["sha256"]:
             raise ReleaseError(f"release manifest and SHA256SUMS disagree about {artifact['filename']}")
 
-    for component in COMPONENTS:
+    for component in expected_components:
         verify_archive(directory / artifact_filename(component, version), Identity(version, manifest_tag, manifest_commit, expected_kind), component, engine)
 
     if run_binaries:
         with tempfile.TemporaryDirectory(prefix="romi-release-check-") as temporary:
             base = Path(temporary)
-            for component in COMPONENTS:
+            for component in expected_components:
                 destination = base / component
                 extract_archive(directory / artifact_filename(component, version), destination)
                 binary = destination / "bin" / binary_filename(component)
@@ -956,6 +966,35 @@ def run_self_checks() -> int:
             for name in (artifact_filename("hub", "0.1.0"), manifest_filename(CANDIDATE_KIND, "0.1.0"), checksum_filename()):
                 assert (first / name).read_bytes() == (second / name).read_bytes(), name
 
+    def musl_target_delivers_only_the_agent():
+        global TARGET
+        original = TARGET
+        TARGET = "x86_64-unknown-linux-musl"
+        try:
+            with tempfile.TemporaryDirectory() as temporary, mock.patch(
+                __name__ + ".rustc_identity", return_value={"rustc": "rustc fixture", "rustc_host": TARGET}
+            ):
+                root = Path(temporary)
+                binary_dir = fixture_release_inputs(root)
+                (binary_dir / "romi-hub").unlink()
+                identity = Identity("0.1.0", "v0.1.0", "a" * 40, PUBLIC_KIND)
+                output = root / "release"
+                manifest = build_release(binary_dir, output, identity, root=root)
+                assert [artifact["component"] for artifact in manifest["artifacts"]] == ["agent"]
+                assert sorted(path.name for path in output.iterdir()) == sorted(
+                    [artifact_filename("agent", "0.1.0"), manifest_filename(PUBLIC_KIND, "0.1.0"), checksum_filename()]
+                )
+                verify_release_dir(output, root=root, tag="v0.1.0", commit="a" * 40)
+                expect_raises(
+                    ReleaseError,
+                    lambda: build_component_archive(identity, "hub", binary_dir, root, duckdb_engine(root)),
+                    "glibc",
+                )
+                (output / artifact_filename("hub", "0.1.0")).write_bytes(b"stray Hub\n")
+                expect_raises(ReleaseError, lambda: verify_release_dir(output, root=root, tag="v0.1.0"), "unexpected")
+        finally:
+            TARGET = original
+
     # The package fixtures are deliberately not executable binaries. Their
     # compiler identity is fixture data, so these pure tooling checks also run
     # on Windows (which owns local Git operations).
@@ -977,6 +1016,7 @@ def run_self_checks() -> int:
             ("wrong target rejected", wrong_target_is_rejected),
             ("benchmark binary rejected", benchmark_binary_is_rejected),
             ("deterministic serialization", same_inputs_serialize_identically),
+            ("musl target delivers only the Agent", musl_target_delivers_only_the_agent),
         ]:
             check(name, function)
     print(f"PASS: release tooling accepted all {len(checks)} focused checks")
@@ -994,7 +1034,7 @@ def cmd_package(args) -> int:
     binary_dir = Path(args.binary_dir)
     if not binary_dir.is_absolute():
         binary_dir = ROOT / binary_dir
-    for component in COMPONENTS:
+    for component in components():
         run_binary_check(binary_dir / binary_filename(component), component, identity.version)
     output_dir = Path(args.output_dir)
     if not output_dir.is_absolute():
@@ -1015,7 +1055,7 @@ def cmd_package(args) -> int:
         shutil.rmtree(temporary, ignore_errors=True)
     manifest = manifest_filename(identity.kind, identity.version)
     print(f"{identity.kind}: {output_dir / manifest}")
-    for component in COMPONENTS:
+    for component in components():
         print(output_dir / artifact_filename(component, identity.version))
     print(output_dir / checksum_filename())
     return 0

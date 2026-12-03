@@ -19,7 +19,7 @@ romi 由一个 Hub 和多个 Linux Agent 组成。Hub 内嵌管理后台、公�
 
 ## 平台与限制
 
-支持 Linux x86_64 / ARM64、GNU / musl、systemd / OpenRC；Agent 另有 Docker 镜像。Hub 的 HTTPS 由反向代理提供，Agent 验证公共 CA 证书。安装要求见[部署](deployment.md)。
+支持 Linux x86_64 / ARM64、systemd / OpenRC。Hub 只提供 GNU 构建，需要 glibc 2.36 或更高；Agent 提供 GNU 与静态 musl 构建，另有 Docker 镜像。Hub 的 HTTPS 由反向代理提供，Agent 验证公共 CA 证书。安装要求见[部署](deployment.md)。
 
 不提供远程终端、任意命令执行、文件管理、自动更新、多租户、分布式存储或 Hub Docker。只提供内置主题，不加载第三方主题。
 

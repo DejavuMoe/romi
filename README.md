@@ -10,7 +10,7 @@
 
 - **Hub**：Rust 单文件二进制，内嵌 DuckDB、管理后台和公开状态页，不依赖外部数据库。
 - **Agent**：每台主机一个，只采集和探测，不执行远程命令；从你的 Hub 按精确版本安装。
-- **平台**：Linux x86_64 / ARM64，GNU 或 musl，systemd 或 OpenRC；Agent 另有 Docker 镜像（`ghcr.io/dejavumoe/romi-agent`）。
+- **平台**：Linux x86_64 / ARM64，systemd 或 OpenRC。Hub 需要 glibc 2.36 或更高；Agent 另有静态 musl 构建（Alpine 与旧 glibc 主机）和 Docker 镜像（`ghcr.io/dejavumoe/romi-agent`）。
 
 ## 快速开始
 
