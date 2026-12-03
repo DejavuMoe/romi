@@ -196,6 +196,10 @@ tmp=$(mktemp) && trap 'rm -f "$tmp"' EXIT \
 `--iface 'eth1'`（只统计指定接口）或 `--iface '-eth0'`（从默认集合排除接口）。该策略保存为
 `ROMI_IFACE`；以后普通升级未提供 `--iface` 时自动保留，显式 `--iface ''` 才恢复默认识别。
 
+安装器按主机 libc 选择 Agent 构建：glibc 不低于 2.36（GNU 构建的发布基线，见[发布](release.md)）时安装 GNU 构建；
+glibc 更旧、检测不到 glibc 或主机是 Alpine 时安装静态链接的 musl 构建，并打印一行说明。版本取自 `getconf GNU_LIBC_VERSION`，
+不可用时取 `ldd --version`。`--libc gnu` 或 `--libc musl` 显式指定时不做检测。
+
 安装完成后：
 
 - `/etc/romi/agent.env` 为 `0600`；
