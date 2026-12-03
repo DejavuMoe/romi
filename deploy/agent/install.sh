@@ -218,8 +218,7 @@ self_check_failed() {
     _status=$1
     _err=$2
     if [ -s "$_err" ]; then
-        printf 'romi-agent-install: the Agent self-check printed:
-' >&2
+        printf 'romi-agent-install: the Agent self-check printed:\n' >&2
         sed 's/^/    /' "$_err" >&2
     fi
     if grep -q 'GLIBC_[0-9]' "$_err"; then
