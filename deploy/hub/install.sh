@@ -188,9 +188,10 @@ release_version=$(json_string_field "$RELEASE_JSON" version)
 [ "$component" = "hub" ] || die "this installer requires a Hub release archive"
 [ "$kind" = "public-release" ] || die "this installer refuses a release candidate; verify and use a published romi release"
 [ "$release_version" = "$version" ] || die "release.json version does not match VERSION"
+# Hub releases exist for the GNU targets only; musl targets ship the Agent.
 case "$target" in
-    x86_64-unknown-linux-gnu|aarch64-unknown-linux-gnu|x86_64-unknown-linux-musl|aarch64-unknown-linux-musl) ;;
-    *) die "unsupported release target: $target" ;;
+    x86_64-unknown-linux-gnu|aarch64-unknown-linux-gnu) ;;
+    *) die "unsupported Hub release target: $target (the Hub is released for glibc hosts only)" ;;
 esac
 architecture=${target%%-*}
 
