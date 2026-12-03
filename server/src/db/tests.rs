@@ -129,6 +129,8 @@ fn the_engine_runs_with_the_configured_limits_and_no_autoloading() {
     assert_ne!(read("memory_limit"), default_limit.unwrap());
     assert!(read("memory_limit").ends_with("MiB"), "{}", read("memory_limit"));
     assert_eq!(read("threads"), "2");
+    // DuckDB 2.0's I/O pool follows the worker cap, not the host's cores.
+    assert_eq!(read("async_threads"), "8");
     assert_eq!(read("autoinstall_known_extensions"), "false");
     assert_eq!(read("autoload_known_extensions"), "false");
     assert_eq!(read("allow_community_extensions"), "false");
