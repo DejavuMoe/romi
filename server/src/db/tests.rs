@@ -2090,6 +2090,77 @@ fn v2_upgrade_preserves_private_nodes_and_old_history() {
     std::fs::remove_file(copy).unwrap();
 }
 
+/// What a v0.2.0 hub leaves behind: schema 3, whose `node` has no anchor. Its
+/// DDL is the one this build declares minus that last column, so dropping it
+/// rebuilds the same file. The migration anchors each date where it stands; an
+/// already clamped 28th stays the 28th, since its original day is not known.
+#[test]
+fn a_schema_3_database_and_backup_anchor_their_dates_as_they_stand() {
+    let path = Scratch::new();
+    let copy = path.copy(".v3.tgz");
+    let (dated, undated);
+    {
+        let db = Db::open(&path.0).unwrap();
+        let node = |name: &str, expires: Option<&str>| {
+            let n = Node { name: name.into(), expires_at: expires.map(Into::into), ..Default::default() };
+            db.create_node(&n, name).unwrap()
+        };
+        dated = node("clamped", Some("2026-02-28"));
+        undated = node("forever", None);
+        db.write(Kind::Solo, |conn| {
+            conn.execute_batch(
+                "ALTER TABLE node DROP COLUMN expiry_anchor; UPDATE romi_schema SET version=3",
+            )?;
+            Ok(())
+        })
+        .unwrap();
+        db.backup_into(&copy).unwrap();
+        // This build stamps its own schema on an archive; v0.2.0 stamped 3.
+        use std::io::Read;
+        let mut archive =
+            tar::Archive::new(flate2::read::GzDecoder::new(std::fs::File::open(&copy).unwrap()));
+        let mut members = Vec::new();
+        for entry in archive.entries().unwrap() {
+            let mut entry = entry.unwrap();
+            let name = entry.path().unwrap().to_string_lossy().into_owned();
+            let mut bytes = Vec::new();
+            entry.read_to_end(&mut bytes).unwrap();
+            if name == "manifest.json" {
+                let mut m: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+                m["schema"] = serde_json::json!(3);
+                bytes = serde_json::to_vec(&m).unwrap();
+            }
+            members.push((name, bytes));
+        }
+        let members = members.iter().map(|(name, bytes)| (name.as_str(), bytes.clone())).collect::<Vec<_>>();
+        std::fs::write(&copy, build_archive(&members)).unwrap();
+    }
+    let anchors = |db: &Db| {
+        db.read(|conn| {
+            let mut stmt =
+                conn.prepare("SELECT id, expiry_anchor FROM node WHERE expiry_anchor IS NOT NULL")?;
+            let rows = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))?;
+            Ok(rows.collect::<duckdb::Result<HashMap<_, _>>>()?)
+        })
+        .unwrap()
+    };
+    let db = Db::open(&path.0).unwrap();
+    assert_eq!(db.scalar("SELECT version FROM romi_schema WHERE id=1").unwrap(), 4);
+    let expected = HashMap::from([(dated, "2026-02-28".to_owned())]);
+    assert_eq!(anchors(&db), expected, "{undated} has no date to anchor");
+
+    // The backup that file produced restores into the new schema the same way,
+    // into a file and into memory.
+    db.exec("UPDATE node SET expiry_anchor = NULL").unwrap();
+    let report = db.restore_from(&copy).map_err(|e| format!("{e:#}")).unwrap();
+    assert_eq!(report.schema, 3);
+    assert_eq!(anchors(&db), expected);
+    let memory = self::db();
+    memory.restore_from(&copy).map_err(|e| format!("{e:#}")).unwrap();
+    assert_eq!(anchors(&memory), expected);
+    std::fs::remove_file(copy).unwrap();
+}
+
 /// The withdrawn GitHub sign-in's settings, its client secret among them, are
 /// gone after an upgrade and stay gone through a restore of an older backup --
 /// by either activation path -- while every other setting survives both.
