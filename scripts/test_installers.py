@@ -26,6 +26,7 @@ HUB_UNIT = ROOT / 'deploy/hub/romi-hub.service.in'
 AGENT_INSTALL = ROOT / 'deploy/agent/install.sh'
 AGENT_UNIT = ROOT / 'deploy/agent/romi-agent.service.in'
 GNU_TARGET = 'x86_64-unknown-linux-gnu'
+MUSL_TARGET = 'x86_64-unknown-linux-musl'
 VERSION = (ROOT / 'VERSION').read_text().strip()
 
 
@@ -65,15 +66,18 @@ class LocalHub:
     """A loopback HTTP fixture that serves one distribution and one register route."""
 
     def __init__(self, version: str, binary: bytes, metadata: dict | None = None,
-                 register_token: str | None = None, serve_metadata: bool = True):
+                 register_token: str | None = None, serve_metadata: bool = True,
+                 target: str = GNU_TARGET):
         self.version = version
         self.binary = binary
         self.serve_metadata = serve_metadata
+        self.target = target
+        self.requested_targets: list[str] = []
         self.metadata = metadata or {
             'format': 1, 'project': 'romi', 'kind': 'agent-distribution',
-            'version': version, 'target': GNU_TARGET, 'architecture': 'x86_64',
+            'version': version, 'target': target, 'architecture': 'x86_64',
             'filename': 'romi-agent', 'sha256': sha256(binary), 'size': len(binary),
-            'download': f'/agent/v{version}/x86_64-unknown-linux-gnu',
+            'download': f'/agent/v{version}/{target}',
         }
         self.register_token = register_token
         self.server = None
@@ -95,13 +99,16 @@ class LocalHub:
                 self.wfile.write(body)
 
             def do_GET(self):
-                if self.path.split('?')[0] == '/api/agent/distribution':
-                    if not fixture.serve_metadata:
+                path, _, query = self.path.partition('?')
+                if path == '/api/agent/distribution':
+                    requested = query.removeprefix('target=')
+                    fixture.requested_targets.append(requested)
+                    if not fixture.serve_metadata or requested != fixture.target:
                         self._bytes(404, b'not found', 'text/plain')
                     else:
                         body = json.dumps(fixture.metadata, sort_keys=True).encode()
                         self._bytes(200, body, 'application/json')
-                elif self.path == f'/agent/v{fixture.version}/x86_64-unknown-linux-gnu':
+                elif self.path == f'/agent/v{fixture.version}/{fixture.target}':
                     self._bytes(200, fixture.binary)
                 elif self.path.startswith('/api/agent/register'):
                     self._bytes(405, b'method not allowed', 'text/plain')
@@ -154,9 +161,28 @@ class InstallerTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory(prefix='romi-installer-test-')
         self.base = Path(self.temporary.name)
         self.prefix = self.base / 'host'
+        # The Agent installer picks its libc build from the host's glibc. Pin
+        # that answer so every fixture sees a GNU-capable host regardless of
+        # the machine running the tests; individual tests replace it.
+        self.fake_bin = self.base / 'fake-bin'
+        self.fake_bin.mkdir()
+        self.saved_path = os.environ['PATH']
+        os.environ['PATH'] = f'{self.fake_bin}{os.pathsep}{self.saved_path}'
+        self.fake_libc(getconf='glibc 2.36')
 
     def tearDown(self):
+        os.environ['PATH'] = self.saved_path
         self.temporary.cleanup()
+
+    def fake_libc(self, getconf: str | None = None, ldd: str | None = None):
+        """Answer `getconf GNU_LIBC_VERSION` and `ldd --version`; None fails."""
+        for name, answer in (('getconf', getconf), ('ldd', ldd)):
+            script = self.fake_bin / name
+            if answer is None:
+                script.write_text(f'#!/bin/sh\necho "{name}: unsupported" >&2\nexit 1\n')
+            else:
+                script.write_text(f"#!/bin/sh\nprintf '%s\\n' '{answer}'\n")
+            script.chmod(0o755)
 
     def test_openrc_installs_unprivileged_services_and_keeps_tokens_out_of_argv(self):
         release = FixtureRelease(self.base, 'hub')
@@ -393,6 +419,55 @@ class InstallerTests(unittest.TestCase):
                         input='third-token\n')
         cleared_env = (self.prefix / 'etc/romi/agent.env').read_text()
         self.assertIn('ROMI_IFACE=\n', cleared_env)
+
+    def test_agent_picks_musl_unless_glibc_meets_the_gnu_baseline(self):
+        # The release build refuses GNU binaries that need a symbol newer than
+        # GLIBC_2.36 (scripts/platform_build.py), so that is the oldest glibc
+        # the GNU Agent is guaranteed to start on.
+        if os.path.exists('/etc/alpine-release'):
+            self.skipTest('Alpine always selects musl')
+        cases = [
+            ('glibc 2.36 via getconf', dict(getconf='glibc 2.36'), GNU_TARGET, None),
+            ('glibc 2.41 via getconf', dict(getconf='glibc 2.41'), GNU_TARGET, None),
+            ('glibc 3.0 via getconf', dict(getconf='glibc 3.0'), GNU_TARGET, None),
+            ('glibc 2.35 via getconf', dict(getconf='glibc 2.35'), MUSL_TARGET, 'glibc 2.35 is older'),
+            ('glibc 2.17 via getconf', dict(getconf='glibc 2.17'), MUSL_TARGET, 'glibc 2.17 is older'),
+            ('Debian ldd fallback', dict(ldd='ldd (Debian GLIBC 2.36-9+deb12u4) 2.36'), GNU_TARGET, None),
+            ('RHEL ldd fallback', dict(ldd='ldd (GNU libc) 2.34'), MUSL_TARGET, 'glibc 2.34 is older'),
+            ('musl ldd', dict(ldd='musl libc (x86_64)'), MUSL_TARGET, 'no glibc detected'),
+            ('no getconf or ldd answer', dict(), MUSL_TARGET, 'no glibc detected'),
+        ]
+        binary = b'#!/bin/sh\n[ "${1:-}" = "--version" ] && echo "romi-agent 0.1.0"\n'
+        for index, (label, answers, target, note) in enumerate(cases):
+            with self.subTest(label):
+                self.fake_libc(**answers)
+                with LocalHub('0.1.0', binary, target=target) as hub:
+                    result = run_checked('sh', str(AGENT_INSTALL), '--root-prefix', str(self.base / f'libc-{index}'),
+                                         '--server', hub.url, '--token-stdin', input='token\n')
+                self.assertEqual(hub.requested_targets, [target])
+                release = json.loads((self.base / f'libc-{index}/opt/romi/agent/releases/0.1.0/release.json').read_text())
+                self.assertEqual(release['target'], target)
+                if note is None:
+                    self.assertNotIn('musl', result.stdout)
+                else:
+                    self.assertIn(note, result.stdout)
+
+        # An explicit choice is the operator's, even against the detection.
+        self.fake_libc(getconf='glibc 2.17')
+        with LocalHub('0.1.0', binary, target=GNU_TARGET) as hub:
+            result = run_checked('sh', str(AGENT_INSTALL), '--root-prefix', str(self.base / 'libc-gnu'),
+                                 '--server', hub.url, '--token-stdin', '--libc', 'gnu', input='token\n')
+        self.assertEqual(hub.requested_targets, [GNU_TARGET])
+        self.assertNotIn('musl', result.stdout)
+        self.fake_libc(getconf='glibc 2.41')
+        with LocalHub('0.1.0', binary, target=MUSL_TARGET) as hub:
+            run_checked('sh', str(AGENT_INSTALL), '--root-prefix', str(self.base / 'libc-musl'),
+                        '--server', hub.url, '--token-stdin', '--libc', 'musl', input='token\n')
+        self.assertEqual(hub.requested_targets, [MUSL_TARGET])
+        result = run('sh', str(AGENT_INSTALL), '--root-prefix', str(self.base / 'libc-bad'),
+                     '--server', 'https://hub.example.com', '--token-stdin', '--libc', 'uclibc', input='token\n')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('--libc', result.stderr)
 
     def test_hub_and_agent_coexist_on_one_host(self):
         # The Hub's own machine is monitored like any other, so both installers

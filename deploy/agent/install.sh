@@ -22,6 +22,13 @@ START=1
 REQUIRE_SYSTEMD=0
 INIT_SYSTEM=auto
 SERVICE_NAME=romi-agent
+LIBC=auto
+# The GNU Agent is built on the Debian 12 baseline and the release build
+# (scripts/platform_build.py) refuses any symbol newer than GLIBC_2.36, so 2.36
+# is the oldest glibc the release guarantees. Older or absent glibc gets the
+# static musl build, which has no libc requirement.
+GNU_MIN_GLIBC_MAJOR=2
+GNU_MIN_GLIBC_MINOR=36
 
 die() {
     printf 'romi-agent-install: %s\n' "$*" >&2
@@ -41,6 +48,7 @@ Options:
   --root-prefix DIR       test mode: install under DIR, no users or systemd
   --no-start              stage files without starting the service
   --init SYSTEM          auto, systemd or openrc (default auto)
+  --libc LIBC             auto, gnu or musl (default auto: gnu only on glibc 2.36+)
   --require-systemd       fail unless systemctl is available
   -h, --help              show this help
 USAGE
@@ -150,6 +158,58 @@ json_number_field() {
     _file=$1
     _key=$2
     tr -d '\n' < "$_file" | sed -n 's/.*"'"$_key"'"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' | head -n 1
+}
+
+# Print the host glibc version as MAJOR.MINOR, or nothing when no glibc is
+# found. getconf answers on every glibc system; ldd is the fallback for hosts
+# without getconf. musl's ldd prints "musl libc" and is not mistaken for glibc.
+glibc_version() {
+    _v=$(getconf GNU_LIBC_VERSION 2>/dev/null) || _v=
+    case "$_v" in
+        glibc\ *) _v=${_v#glibc } ;;
+        *)
+            _v=$(ldd --version 2>&1 | head -n 1) || _v=
+            case "$_v" in
+                *GLIBC*|*"GNU libc"*|*"GNU C Library"*) _v=${_v##* } ;;
+                *) _v= ;;
+            esac
+            ;;
+    esac
+    case "$_v" in *.*) ;; *) return 0 ;; esac
+    _major=${_v%%.*}
+    _minor=${_v#*.}
+    _minor=${_minor%%[!0-9]*}
+    case "$_major" in ''|*[!0-9]*) return 0 ;; esac
+    case "$_minor" in ''|*[!0-9]*) return 0 ;; esac
+    printf '%s.%s\n' "$_major" "$_minor"
+}
+
+# Decide between the GNU and the static musl Agent. An explicit --libc wins.
+select_libc() {
+    if [ "$LIBC" != auto ]; then
+        REQUEST_LIBC=$LIBC
+        return
+    fi
+    if [ -e /etc/alpine-release ]; then
+        REQUEST_LIBC=musl
+        return
+    fi
+    _found=$(glibc_version)
+    if [ -z "$_found" ]; then
+        REQUEST_LIBC=musl
+        printf 'romi-agent-install: no glibc detected; installing the static musl Agent\n'
+        return
+    fi
+    _major=${_found%%.*}
+    _minor=${_found#*.}
+    if [ "$_major" -gt "$GNU_MIN_GLIBC_MAJOR" ] \
+        || { [ "$_major" -eq "$GNU_MIN_GLIBC_MAJOR" ] && [ "$_minor" -ge "$GNU_MIN_GLIBC_MINOR" ]; }; then
+        REQUEST_LIBC=gnu
+    else
+        REQUEST_LIBC=musl
+        printf 'romi-agent-install: glibc %s is older than the %s.%s the GNU Agent needs; installing the static musl Agent\n' \
+            "$_found" "$GNU_MIN_GLIBC_MAJOR" "$GNU_MIN_GLIBC_MINOR"
+    fi
 }
 
 write_unit() {
@@ -266,6 +326,8 @@ while [ "$#" -gt 0 ]; do
             START=0; shift ;;
         --init)
             need_value "$@"; INIT_SYSTEM=$2; shift 2 ;;
+        --libc)
+            need_value "$@"; LIBC=$2; shift 2 ;;
         --require-systemd)
             REQUIRE_SYSTEMD=1; shift ;;
         -h|--help)
@@ -303,6 +365,10 @@ case "$INIT_SYSTEM" in
         else die "systemd or OpenRC is required"; fi ;;
     systemd|openrc) ;;
     *) die "--init must be auto, systemd or openrc" ;;
+esac
+case "$LIBC" in
+    auto|gnu|musl) ;;
+    *) die "--libc must be auto, gnu or musl" ;;
 esac
 if [ -z "$ROOT_PREFIX" ] || [ "$REQUIRE_SYSTEMD" = 1 ]; then
     if [ "$INIT_SYSTEM" = systemd ]; then
@@ -376,11 +442,10 @@ validate_iface "$IFACE"
 
 REQUEST_ARCH=$(uname -m)
 case "$REQUEST_ARCH" in x86_64|aarch64) ;; *) die "unsupported host architecture: $REQUEST_ARCH" ;; esac
-REQUEST_LIBC=gnu
-if [ -e /etc/alpine-release ]; then REQUEST_LIBC=musl; fi
+select_libc
 REQUEST_TARGET="$REQUEST_ARCH-unknown-linux-$REQUEST_LIBC"
 curl_fetch "$SERVER/api/agent/distribution?target=$REQUEST_TARGET" "$WORK/distribution.json" \
-    || die "cannot fetch the Hub Agent distribution metadata"
+    || die "cannot fetch the Hub Agent distribution metadata for $REQUEST_TARGET"
 
 distribution_version=$(json_string_field "$WORK/distribution.json" version)
 architecture=$(json_string_field "$WORK/distribution.json" architecture)
