@@ -97,6 +97,9 @@ const WRITER_QUEUE: usize = 512;
 /// The most operations one commit may carry. Bounds both the transaction and the
 /// time a caller can spend waiting behind other work.
 const BATCH_OPS: usize = 256;
+/// The widest span of minute history one prune transaction rolls and deletes.
+/// See [`Db::prune`].
+const PRUNE_SLICE: i64 = 86_400;
 
 fn batch_capacity() -> usize {
     #[cfg(feature = "bench")]
@@ -1473,15 +1476,38 @@ impl Db {
         let cutoff = (now - keep_days.clamp(0, 3650) * 86_400) / 3600 * 3600;
         let oldest = (now - 365 * 86_400) / 3600 * 3600;
         self.write(Kind::Solo, move |conn| {
-            let tx = conn.unchecked_transaction()?;
-            tx.execute(queries::ROLL_METRICS_SQL, params![cutoff, oldest])?;
-            tx.execute(queries::ROLL_PINGS_SQL, params![cutoff, oldest])?;
-            let a = tx.execute("DELETE FROM metric WHERE ts < ?1", [cutoff])?;
-            let b = tx.execute("DELETE FROM ping_record WHERE ts < ?1", [cutoff])?;
-            tx.execute("DELETE FROM metric_hour WHERE ts < ?1", [oldest])?;
-            tx.execute("DELETE FROM ping_hour WHERE ts < ?1", [oldest])?;
-            tx.commit()?;
-            Ok(a + b)
+            // At most one day of minutes per transaction. A backlog -- a lowered
+            // retention, a Hub that was down -- would otherwise roll and delete
+            // millions of rows in one commit, and on DuckDB 2.0 a commit that
+            // runs out of memory invalidates the database. Each slice rolls and
+            // deletes the same hours together, so a slice is still idempotent
+            // and a failure leaves the earlier slices done and the rest for the
+            // next prune.
+            let first: Option<i64> = conn.query_row(
+                "SELECT LEAST((SELECT MIN(ts) FROM metric WHERE ts < ?1), (SELECT MIN(ts) FROM ping_record WHERE ts < ?1))",
+                [cutoff],
+                |r| r.get(0),
+            )?;
+            let mut pruned = 0;
+            let mut from = first.map_or(cutoff, |ts| ts.div_euclid(3600) * 3600);
+            loop {
+                let until = (from + PRUNE_SLICE).min(cutoff);
+                let tx = conn.unchecked_transaction()?;
+                tx.execute(queries::ROLL_METRICS_SQL, params![until, oldest])?;
+                tx.execute(queries::ROLL_PINGS_SQL, params![until, oldest])?;
+                pruned += tx.execute("DELETE FROM metric WHERE ts < ?1", [until])?;
+                pruned += tx.execute("DELETE FROM ping_record WHERE ts < ?1", [until])?;
+                if until == cutoff {
+                    tx.execute("DELETE FROM metric_hour WHERE ts < ?1", [oldest])?;
+                    tx.execute("DELETE FROM ping_hour WHERE ts < ?1", [oldest])?;
+                }
+                tx.commit()?;
+                if until == cutoff {
+                    break;
+                }
+                from = until;
+            }
+            Ok(pruned)
         })
     }
 
