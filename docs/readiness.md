@@ -10,6 +10,29 @@
 - 小节随候选提交一起提交，因此不写候选提交自身的 SHA：版本标签指向的提交就是它适用的源树。
 - CI、Linux platforms、Release 与 Release Rehearsal 的结果以 GitHub 上同一提交的运行记录为准（查询方法见[发布](release.md)），不复制到本页。
 
+## v0.3.1
+
+2026-12-04 执行。本版本只改两个前端及其测试与文档，不改 Hub、Agent、存储和发布脚本。完整检查交给同一提交的 CI 与 Linux platforms；下表只列发版前在本地执行过的检查。除版本一致性检查外，它们执行在候选提交的前一个提交上，两者只差版本号、本小节和发布说明。构建和运行时检查在 Debian Linux 的 ext4 工作区执行。
+
+| 检查 | 结果 | 范围 |
+| --- | --- | --- |
+| `make check-linux` | 通过 | 脚本、版本与许可、两端前端 lint/单测、fmt、Clippy；Hub 203、DuckDB 引擎 9、Agent 33 项测试通过 |
+| `make release-binaries` 后 `scripts/smoke.py --release` | 通过 | release Hub/Agent：登录、节点、DuckDB 存储、凭据轮换、真实 Agent 指标 |
+| `ROMI_E2E_BIN_DIR=target/release pnpm test:e2e` | 通过 | 桌面与手机两个项目共 197 项通过、5 项按项目跳过；含本版本新增的自绘下拉、分卡保存、状态筛选计数、错误不推动控件、历史表格与监测对齐用例 |
+| `scripts/check_live_capacity.py --bin-dir target/release` | 通过 | 真实套接字：单地址 4 个、匿名 64 个、管理员预留 32 个实时连接，超限拒绝，关闭后席位回收 |
+| `make check-docs` | 通过 | 文档站 21 个页面、155 个本地链接与锚点、168 种布局、搜索与移动导航 |
+| 原型检查 `designs/romi-next/tools/exercise.cjs` | 通过 | 已批准原型的 60 个状态、16 个页面 320–1440px、触控尺寸、键盘、减少动态效果、对齐、刻度与地球；在原型批准前的最后一次修改之后执行 |
+| `python scripts/version.py check` | 通过 | 候选提交上的 VERSION、两份 Cargo 清单与锁文件、Agent 镜像标签和本小节 |
+
+未覆盖：
+
+- 同一候选提交的远端 CI、四个平台、OpenRC Agent 演练、候选组装与 Release Rehearsal；这些结果需由该提交的实际工作流提供。
+- 从 v0.3.0 升级未演练：本版本不改数据库、备份格式和 Agent 协议。资源占用未重测。
+- 监测表格按时间对齐的用例用拦截的 `/metrics` 响应合成延迟样本，测试 Hub 没有产生探测数据的 Agent；真实探测数据下的对齐与步长显示没有端到端复现。
+- 自动填充底色与 Edge 自带密码按钮的隐藏无法由自动化触发，只核对了样式规则。
+- 只在 Chromium 的桌面与手机模拟下执行；真实服务器部署、Firefox、真实 iOS/Safari、触摸硬件与读屏器未验证。
+- `e2e/visual-contract.spec.mjs` 的参考图比对未启用（未设置 `ROMI_VISUAL_REFERENCE`），只执行了其中的实测断言。
+
 ## v0.3.0
 
 2026-12-03 执行。本版本的完整检查交给同一提交的 CI 与 Linux platforms；下表只列发版前在本地执行过的检查。除版本一致性检查外，它们执行在候选提交的前一个提交上，两者只差版本号、本小节和发布说明。构建和运行时检查在 Debian Linux 的 ext4 工作区执行。
