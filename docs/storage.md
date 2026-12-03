@@ -133,6 +133,9 @@ manifest）、单个成员展开 ≤ 256 MiB、全部成员展开总量 ≤ 1 Gi
 
 ## 恢复顺序与回滚
 
+恢复后的账号和密码以备份为准，所以接收上传前先验证当前密码，换取恢复票据（见[安全边界](security-baseline.md)）；
+没有有效票据的分片在写入前被拒绝，不能开始、截断、续写或完成一次上传。
+
 恢复按以下顺序执行，把可能失败的工作放在旧库被永久丢弃之前。staging 数据库先以
 不带 `metric`、`metric_hour`、`ping_record`、`ping_hour` primary key 的形式建表并批量装入，再通过
 `ALTER TABLE ... ADD PRIMARY KEY` 构建 ART 索引；这避免 DuckDB 在逐行写入时维护

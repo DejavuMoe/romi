@@ -76,7 +76,7 @@ GeoLite Country 下载由管理员指定 HTTPS 直链，成功后原子替换数
 | 管理员 | `POST /api/nodes`、`PUT/DELETE /api/nodes/{id}`、`PUT /api/nodes/order`、`POST /api/nodes/{id}/token`、`PUT /api/nodes/{id}/traffic` | 节点、排序、令牌与流量校正；添加与换发令牌另需 HTTPS 域名入口 |
 | 管理员 | `POST/DELETE /api/register-window`、`GET/POST /api/ping-tasks`、`DELETE /api/ping-tasks/{id}` | 注册窗口及探测任务 |
 | 管理员 | `GET/PUT /api/settings`、`GET /api/sessions`、`DELETE /api/sessions/{id}`、`POST /api/notify/test`、`GET/POST/DELETE /api/geolite` | 设置、会话、渠道测试和国家库 |
-| 管理员 | `GET /api/db`、`GET /api/db/backup`、`POST /api/db/restore`、`POST /api/db/maintenance` | 数据统计、备份、恢复与维护 |
+| 管理员 | `GET /api/db`、`GET /api/db/backup`、`POST /api/db/restore/authorize`、`POST /api/db/restore`、`POST /api/db/maintenance` | 数据统计、备份、恢复与维护 |
 | Agent / 安装器 | `WS /api/agent/ws`、`POST /api/agent/register`、`GET /api/agent/distribution`、`GET /install.sh`、`GET /agent/v{version}/{target}` | 节点令牌、短期注册 key 和已验证本地分发；无版本的 `GET /agent/{arch}` 只提示改用版本化地址；另有 `GET /healthz` 健康检查 |
 
 实时连接中，单个来源地址超限返回 429，匿名或管理总席位用尽返回 503；浏览器关闭时立即归还席位。其余上限见[架构](architecture.md)，路由细节和失败状态以 `server/src/main.rs`、`api.rs` 为准。
