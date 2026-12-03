@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react"
+import { type FormEvent, useEffect, useId, useRef, useState } from "react"
 
 import { T } from "../../../../shared/i18n.ts"
-import { api, upload } from "@/lib/api"
+import { api, ApiError, restoreBackup } from "@/lib/api"
 import { bytes } from "@/lib/format"
-import { Button, Check, Field, Select } from "../../../../web/src/components/ui/controls"
+import { Button, Check, Field, PasswordInput, Select } from "../../../../web/src/components/ui/controls"
 import { Notice, toast } from "../../../../web/src/components/ui/feedback"
 import { Icon } from "../../../../web/src/components/ui/icon"
 import { Confirm, Dialog } from "../../../../web/src/components/ui/overlay"
@@ -39,7 +39,7 @@ type DbInfo = {
   }
 }
 
-type RestorePhase = "confirm" | "upload" | "verify"
+type RestorePhase = "confirm" | "authorize" | "upload" | "verify"
 
 function bytesParts(value: number) {
   const text = bytes(value)
@@ -51,21 +51,55 @@ function RestoreDialog({ file, onClose, onDone }: { file: File; onClose: () => v
   const [phase, setPhase] = useState<RestorePhase>("confirm")
   const [sent, setSent] = useState(0)
   const [kept, setKept] = useState(false)
+  // Held in this dialog's state only and sent in a JSON body, never a URL; it is
+  // cleared when the restore completes or the dialog closes.
+  const [password, setPassword] = useState("")
+  const [passwordError, setPasswordError] = useState("")
+  const [refused, setRefused] = useState("")
   const abort = useRef<AbortController | null>(null)
+  const formId = useId()
+  const passwordId = `${formId}-password`
+  // After a refusal the field is focused again, once it is enabled again.
+  const refocus = useRef(false)
   useEffect(() => () => abort.current?.abort(), [])
+  useEffect(() => {
+    if (phase !== "confirm" || !refocus.current) return
+    refocus.current = false
+    document.getElementById(passwordId)?.focus()
+  }, [phase, passwordId])
 
-  async function start() {
-    if (!kept || phase !== "confirm") return
-    setPhase("upload")
+  async function start(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!kept || !password || phase !== "confirm") return
+    setPhase("authorize")
+    setPasswordError("")
+    setRefused("")
     setSent(0)
+    let authorized = false
     abort.current = new AbortController()
     try {
-      await upload("/db/restore", file, setSent, abort.current.signal, () => setPhase("verify"))
+      await restoreBackup(file, password, setSent, abort.current.signal, () => setPhase("verify"), () => {
+        authorized = true
+        setPhase("upload")
+      })
+      setPassword("")
       toast(T("已恢复，正在重新加载"))
       onDone()
     } catch (e) {
-      if ((e as Error).name === "AbortError") toast(T("已取消，数据库没有改动"), "info")
-      else toast(T((e as Error).message), "bad")
+      const status = e instanceof ApiError ? e.status : 0
+      if ((e as Error).name === "AbortError") {
+        // Before the Hub accepted the password nothing was sent to replace.
+        if (authorized) toast(T("已取消，数据库没有改动"), "info")
+      } else if (!authorized && status === 403) {
+        setPasswordError(T("当前密码不正确"))
+        refocus.current = true
+      } else if (!authorized && status === 429) {
+        // The password may well be right; the Hub is refusing to check it now.
+        setRefused(T("尝试次数过多，请稍后再试"))
+        refocus.current = true
+      } else {
+        toast(T((e as Error).message), "bad")
+      }
       setPhase("confirm")
     } finally {
       abort.current = null
@@ -74,15 +108,18 @@ function RestoreDialog({ file, onClose, onDone }: { file: File; onClose: () => v
 
   function close() {
     if (phase === "verify") return
-    if (phase === "upload") {
-      abort.current?.abort()
-      onClose()
-      return
-    }
+    abort.current?.abort()
+    setPassword("")
     onClose()
   }
 
   const pct = file.size ? (sent / file.size) * 100 : 0
+  const label = {
+    confirm: T("确认恢复"),
+    authorize: T("正在验证密码…"),
+    upload: T("已上传 {sent} / {size}", { sent: bytes(sent), size: bytes(file.size) }),
+    verify: T("正在校验并切换"),
+  }[phase]
   return (
     <Dialog
       title={T("用备份覆盖当前数据？")}
@@ -91,12 +128,8 @@ function RestoreDialog({ file, onClose, onDone }: { file: File; onClose: () => v
       footer={(
         <>
           <Button onClick={close} disabled={phase === "verify"}>{T("取消")}</Button>
-          <Button kind="danger" onClick={() => void start()} busy={phase !== "confirm"} disabled={!kept}>
-            {phase === "confirm"
-              ? T("确认恢复")
-              : phase === "upload"
-                ? T("已上传 {sent} / {size}", { sent: bytes(sent), size: bytes(file.size) })
-                : T("正在校验并切换")}
+          <Button kind="danger" type="submit" form={formId} busy={phase !== "confirm"} disabled={!kept || !password}>
+            {label}
           </Button>
         </>
       )}
@@ -105,8 +138,21 @@ function RestoreDialog({ file, onClose, onDone }: { file: File; onClose: () => v
         {T("将用")} <b className="mono">{file.name}</b>
         {T("（{size}）整体替换当前数据库。当前的节点、设置和历史全部丢失，且无法撤销。恢复后所有登录会话结束。", { size: bytes(file.size) })}
       </p>
-      <Check checked={kept} onChange={setKept} disabled={phase !== "confirm"}>{T("我已保留当前数据的备份")}</Check>
-      {phase !== "confirm" && (
+      <form id={formId} className="inspector-form" onSubmit={event => void start(event)} noValidate>
+        <Field label={T("当前密码")} hint={T("恢复后账号和密码也会换成备份里的，因此需要先验证当前密码。")} error={passwordError}>
+          <PasswordInput
+            id={passwordId}
+            data-autofocus
+            autoComplete="current-password"
+            value={password}
+            disabled={phase !== "confirm"}
+            onChange={event => { setPassword(event.target.value); setPasswordError("") }}
+          />
+        </Field>
+        <Check checked={kept} onChange={setKept} disabled={phase !== "confirm"}>{T("我已保留当前数据的备份")}</Check>
+      </form>
+      {refused && <Notice tone="bad">{refused}</Notice>}
+      {(phase === "upload" || phase === "verify") && (
         <div className="progress-block" role="status">
           <span className="progress">
             <i style={{ width: `${phase === "verify" ? 100 : pct}%` }} data-verify={phase === "verify" ? true : undefined}></i>
