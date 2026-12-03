@@ -1,0 +1,261 @@
+{
+  "engine": "v1.5.5",
+  "hour_zram_samples": 3,
+  "metrics_all": [
+    {
+      "cpu": 25.0,
+      "disk_used": 0,
+      "mem_used": 5000000001,
+      "net_rx": 0,
+      "net_tx": 0,
+      "procs": 90,
+      "step": 3600,
+      "swap_disk_used": null,
+      "swap_partition_used": null,
+      "swapfile_used": 0,
+      "tcp": 7,
+      "ts": 1767225600,
+      "udp": 0,
+      "zram_used": 512
+    },
+    {
+      "cpu": 100.0,
+      "disk_used": 0,
+      "mem_used": 5000000001,
+      "net_rx": 0,
+      "net_tx": 0,
+      "procs": 90,
+      "step": 3600,
+      "swap_disk_used": null,
+      "swap_partition_used": null,
+      "swapfile_used": 0,
+      "tcp": 7,
+      "ts": 1767229200,
+      "udp": 0,
+      "zram_used": 4096
+    },
+    {
+      "cpu": 2.5,
+      "disk_used": 0,
+      "mem_used": 6000000000,
+      "net_rx": 9,
+      "net_tx": 0,
+      "procs": 0,
+      "step": 3600,
+      "swap_disk_used": 0,
+      "swap_partition_used": null,
+      "swapfile_used": null,
+      "tcp": 0,
+      "ts": 1789999200,
+      "udp": 0,
+      "zram_used": 2048
+    }
+  ],
+  "metrics_recent": [
+    {
+      "cpu": 1.5,
+      "disk_used": 0,
+      "mem_used": 6000000000,
+      "net_rx": 9,
+      "net_tx": 0,
+      "procs": 0,
+      "step": 60,
+      "swap_disk_used": null,
+      "swap_partition_used": null,
+      "swapfile_used": null,
+      "tcp": 0,
+      "ts": 1789999980,
+      "udp": 0,
+      "zram_used": null
+    },
+    {
+      "cpu": 2.5,
+      "disk_used": 0,
+      "mem_used": 6000000000,
+      "net_rx": 9,
+      "net_tx": 0,
+      "procs": 0,
+      "step": 60,
+      "swap_disk_used": null,
+      "swap_partition_used": null,
+      "swapfile_used": null,
+      "tcp": 0,
+      "ts": 1790000040,
+      "udp": 0,
+      "zram_used": null
+    },
+    {
+      "cpu": 3.5,
+      "disk_used": 0,
+      "mem_used": 6000000000,
+      "net_rx": 9,
+      "net_tx": 0,
+      "procs": 0,
+      "step": 60,
+      "swap_disk_used": 0,
+      "swap_partition_used": null,
+      "swapfile_used": null,
+      "tcp": 0,
+      "ts": 1790000100,
+      "udp": 0,
+      "zram_used": 2048
+    }
+  ],
+  "node_a": 1,
+  "node_b": 2,
+  "nodes": [
+    {
+      "agent_version": "",
+      "arch": "",
+      "bandwidth_down": 0.0,
+      "bandwidth_up": 0.0,
+      "billing_cycle": "",
+      "country": "",
+      "cpu_cores": 0,
+      "cpu_name": "",
+      "created_at": 1796267092,
+      "currency": "",
+      "disk_total": 0,
+      "down_since": 0,
+      "expires_at": "2027-01-31",
+      "has_ipv4": false,
+      "has_ipv6": false,
+      "hostname": "",
+      "id": 1,
+      "ip": "",
+      "ipv4": "",
+      "ipv6": "",
+      "kernel": "",
+      "last_seen": 0,
+      "mem_total": 0,
+      "name": "fixture-a",
+      "notify": false,
+      "online_since": 0,
+      "os": "",
+      "price": 4.99,
+      "priority": 0,
+      "public": false,
+      "remark": "fixture-a remark",
+      "sort": 0,
+      "swap_total": 0,
+      "traffic_limit": 0,
+      "traffic_mode": "",
+      "traffic_reset_day": 0,
+      "traffic_unit": "GB",
+      "virt": ""
+    },
+    {
+      "agent_version": "",
+      "arch": "",
+      "bandwidth_down": 0.0,
+      "bandwidth_up": 0.0,
+      "billing_cycle": "",
+      "country": "",
+      "cpu_cores": 0,
+      "cpu_name": "",
+      "created_at": 1796267092,
+      "currency": "",
+      "disk_total": 0,
+      "down_since": 0,
+      "expires_at": null,
+      "has_ipv4": false,
+      "has_ipv6": false,
+      "hostname": "",
+      "id": 2,
+      "ip": "",
+      "ipv4": "",
+      "ipv6": "",
+      "kernel": "",
+      "last_seen": 0,
+      "mem_total": 0,
+      "name": "fixture-b",
+      "notify": false,
+      "online_since": 0,
+      "os": "",
+      "price": 4.99,
+      "priority": 0,
+      "public": false,
+      "remark": "fixture-b remark",
+      "sort": 1,
+      "swap_total": 0,
+      "traffic_limit": 0,
+      "traffic_mode": "",
+      "traffic_reset_day": 0,
+      "traffic_unit": "GB",
+      "virt": ""
+    }
+  ],
+  "ping_all": [
+    [
+      {
+        "band": [
+          1,
+          3
+        ],
+        "latency": 2,
+        "loss": 25,
+        "task_id": 1,
+        "ts": 1767225600
+      },
+      {
+        "latency": 100,
+        "task_id": 1,
+        "ts": 1767229200
+      },
+      {
+        "band": [
+          10,
+          12
+        ],
+        "latency": 11,
+        "loss": 34,
+        "task_id": 1,
+        "ts": 1789999200
+      }
+    ],
+    {
+      "1": 25.0
+    }
+  ],
+  "ping_recent": [
+    [
+      {
+        "latency": 10,
+        "task_id": 1,
+        "ts": 1789999980
+      },
+      {
+        "latency": null,
+        "loss": 100,
+        "task_id": 1,
+        "ts": 1790000040
+      },
+      {
+        "latency": 12,
+        "task_id": 1,
+        "ts": 1790000100
+      }
+    ],
+    {
+      "1": 33.333333333333336
+    }
+  ],
+  "rows": {
+    "metric": 3,
+    "metric_hour": 2,
+    "node": 2,
+    "ping_hour": 5,
+    "ping_node": 2,
+    "ping_record": 3,
+    "session": 1
+  },
+  "settings": [
+    "Fixture",
+    "on"
+  ],
+  "task": 1,
+  "traffic": "4000,5000,4000,5000,4000,5000,2026-12-01,2026-12-03",
+  "zram_null": 2,
+  "zram_positive": 1,
+  "zram_set": 1
+}

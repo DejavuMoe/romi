@@ -2326,3 +2326,251 @@ fn retired_settings_are_cleared_on_open_and_on_restore() {
     }
     let _ = std::fs::remove_file(&copy);
 }
+
+// ---- a database written by the previous engine ----
+//
+// `tests/fixtures/duckdb-1.5.5/` holds a database written by this storage layer
+// on DuckDB 1.5.5, the engine of romi v0.2.0: `romi.db.gz` is the checkpointed
+// file, `romi.db.wal.gz` a write-ahead log left by a process that stopped
+// without checkpointing, and `expected.json` what the 1.5.5 build read back from
+// it. A later engine must open both, return the same history, and keep writing.
+
+/// Fixed stamps, so the expected results do not depend on when the test runs.
+/// `FIXTURE_OLD` was rolled into the hour tables when the fixture was written;
+/// `FIXTURE_RECENT` is still minute rows; `FIXTURE_WAL` exists only in the log.
+const FIXTURE_OLD: i64 = 1_767_225_600;
+const FIXTURE_RECENT: i64 = 1_790_000_000;
+const FIXTURE_WAL: i64 = FIXTURE_RECENT + 3_600;
+
+fn fixture_dir() -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/duckdb-1.5.5")
+}
+
+fn unpack_fixture(name: &str, dest: &str) {
+    let packed = std::fs::File::open(fixture_dir().join(name)).unwrap();
+    let mut out = std::fs::File::create(dest).unwrap();
+    std::io::copy(&mut flate2::read::GzDecoder::new(packed), &mut out).unwrap();
+}
+
+/// Everything the fixture comparison reads, in one value: the 1.5.5 build wrote
+/// this to `expected.json`, and a later engine has to read back the same.
+fn fixture_view(db: &Db, a: i64) -> serde_json::Value {
+    let count = |sql: &str| db.scalar(sql).unwrap();
+    serde_json::json!({
+        "nodes": serde_json::to_value(db.nodes().unwrap()).unwrap(),
+        "settings": (["site_name", "public_page"].iter().map(|k| db.get(k)).collect::<Vec<_>>()),
+        // The stored row, not `all_traffic`: that zeroes a period once the
+        // calendar moves past it, which would make this depend on the date.
+        "traffic": db
+            .read(move |conn| {
+                Ok(conn.query_row(
+                    "SELECT concat_ws(',', total_rx, total_tx, month_rx, month_tx, day_rx, day_tx, month_start, day_start)
+                     FROM traffic WHERE node_id = ?1",
+                    [a],
+                    |r| r.get::<_, String>(0),
+                )?)
+            })
+            .unwrap(),
+        "metrics_all": db.metrics(a, 0, 60).unwrap(),
+        "metrics_recent": db.metrics(a, FIXTURE_RECENT - 60, 60).unwrap(),
+        "ping_all": db.ping_records(a, 0, 60).unwrap(),
+        "ping_recent": db.ping_records(a, FIXTURE_RECENT - 60, 60).unwrap(),
+        "rows": (["metric", "metric_hour", "ping_record", "ping_hour", "node", "ping_node", "session"]
+            .iter()
+            .map(|t| (t.to_string(), count(&format!("SELECT COUNT(*) FROM {t}"))))
+            .collect::<std::collections::BTreeMap<_, _>>()),
+        // DuckDB 2.0.0 could skip rows with NULLs when filtering a table in a
+        // 1.x file; these filters are the shape of that failure.
+        "zram_null": count("SELECT COUNT(*) FROM metric WHERE zram_used IS NULL"),
+        "zram_set": count("SELECT COUNT(*) FROM metric WHERE zram_used IS NOT NULL"),
+        "zram_positive": count("SELECT COUNT(*) FROM metric WHERE zram_used > 0"),
+        "hour_zram_samples": count("SELECT CAST(COALESCE(SUM(zram_used_samples), 0) AS BIGINT) FROM metric_hour"),
+    })
+}
+
+/// Writes the fixture. Run once, on the engine the fixture is named after:
+/// `ROMI_WRITE_FIXTURE=1 cargo test --manifest-path server/Cargo.toml --
+/// --ignored write_the_duckdb_1_5_5_fixture`.
+#[test]
+#[ignore = "writes tests/fixtures; run only on the engine the fixture is named after"]
+fn write_the_duckdb_1_5_5_fixture() {
+    if std::env::var_os("ROMI_WRITE_FIXTURE").is_none() {
+        return;
+    }
+    assert_eq!(ENGINE_VERSION, "v1.5.5", "the fixture is named after the engine that writes it");
+    let scratch = Scratch::new();
+    let db = Db::open(&scratch.0).unwrap();
+    let mk = |name: &str, token: &str| {
+        db.create_node(
+            &Node { name: name.into(), remark: format!("{name} remark"), price: 4.99, ..Default::default() },
+            token,
+        )
+        .unwrap()
+    };
+    let a = mk("fixture-a", "fixture-token-a");
+    let b = mk("fixture-b", "fixture-token-b");
+    db.set_expiry(a, "2027-01-31").unwrap();
+    let task = probe(&db, vec![a, b]);
+    db.accumulate(a, "boot-1", Some((1_000, 2_000))).unwrap();
+    db.accumulate(a, "boot-1", Some((5_000, 7_000))).unwrap();
+    db.set("site_name", "Fixture").unwrap();
+    db.set("public_page", "on").unwrap();
+    db.create_session(&sha256("fixture-session"), 4_102_444_800).unwrap();
+    // Unequal samples per hour, and swap fields present in some rows only.
+    for (offset, cpu, latency, zram) in [
+        (0, 10.0, 1, Some(1_024)),
+        (60, 20.0, 2, None),
+        (120, 30.0, 3, Some(0)),
+        (180, 40.0, -1, None),
+        (3_600, 100.0, 100, Some(4_096)),
+    ] {
+        let mut m = serde_json::json!({"cpu": cpu, "mem_used": 5_000_000_001i64, "tcp": 7, "procs": 90});
+        if let Some(z) = zram {
+            m["zram_used"] = z.into();
+            m["swapfile_used"] = 0.into();
+        }
+        db.insert_metric(a, FIXTURE_OLD + offset, &m).unwrap();
+        db.insert_ping(a, task, FIXTURE_OLD + offset, latency).unwrap();
+    }
+    for (offset, cpu, latency, zram) in [(0, 1.5, 10, None), (60, 2.5, -1, None), (120, 3.5, 12, Some(2_048))]
+    {
+        let mut m = serde_json::json!({"cpu": cpu, "mem_used": 6_000_000_000i64, "net_rx": 9});
+        if let Some(z) = zram {
+            m["zram_used"] = z.into();
+            m["swap_disk_used"] = 0.into();
+        }
+        db.insert_metric(a, FIXTURE_RECENT + offset, &m).unwrap();
+        db.insert_ping(a, task, FIXTURE_RECENT + offset, latency).unwrap();
+    }
+    // Rolls FIXTURE_OLD into the hour tables and keeps FIXTURE_RECENT as minutes.
+    let now = Utc::now().timestamp();
+    assert!(FIXTURE_RECENT < now && now - FIXTURE_OLD < 350 * 86_400, "regenerate with new stamps");
+    db.prune((now - FIXTURE_RECENT) / 86_400 + 7).unwrap();
+    assert_eq!(db.scalar("SELECT COUNT(*) FROM metric").unwrap(), 3);
+    assert_eq!(db.scalar("SELECT COUNT(*) FROM metric_hour").unwrap(), 2);
+    // One row per (hour, latency): the first hour holds four latencies, the second one.
+    assert_eq!(db.scalar("SELECT COUNT(*) FROM ping_hour").unwrap(), 5);
+    let mut expected = fixture_view(&db, a);
+    expected["node_a"] = a.into();
+    expected["node_b"] = b.into();
+    expected["task"] = task.into();
+    expected["engine"] = ENGINE_VERSION.into();
+    db.close().unwrap();
+    drop(db);
+
+    // The tail a process leaves when it stops without a checkpoint.
+    let head = std::fs::read(&scratch.0).unwrap();
+    {
+        let conn = open_connection(&scratch.0, &Options::default(), false).unwrap();
+        conn.execute_batch("PRAGMA disable_checkpoint_on_shutdown").unwrap();
+        conn.execute(
+            "INSERT INTO metric (node_id, ts, cpu, mem_used, swap_used, disk_used, net_rx, net_tx, tcp, udp, procs)
+             VALUES (?1, ?2, 55.0, 1, 0, 0, 0, 0, 0, 0, 0)",
+            params![b, FIXTURE_WAL],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO ping_record (node_id, task_id, ts, latency) VALUES (?1, ?2, ?3, 33)",
+            params![b, task, FIXTURE_WAL],
+        )
+        .unwrap();
+    }
+    assert_eq!(
+        std::fs::read(&scratch.0).unwrap(),
+        head,
+        "the main file is unchanged; the rows are in the log"
+    );
+    assert!(std::fs::metadata(scratch.copy(".wal")).unwrap().len() > 0);
+
+    let dir = fixture_dir();
+    std::fs::create_dir_all(&dir).unwrap();
+    for (source, name) in [(scratch.0.clone(), "romi.db.gz"), (scratch.copy(".wal"), "romi.db.wal.gz")] {
+        let out = std::fs::File::create(dir.join(name)).unwrap();
+        let mut gz = flate2::write::GzEncoder::new(out, flate2::Compression::best());
+        std::io::copy(&mut std::fs::File::open(&source).unwrap(), &mut gz).unwrap();
+        gz.finish().unwrap();
+    }
+    std::fs::write(dir.join("expected.json"), serde_json::to_string_pretty(&expected).unwrap() + "\n")
+        .unwrap();
+}
+
+fn fixture_expected() -> serde_json::Value {
+    serde_json::from_slice(&std::fs::read(fixture_dir().join("expected.json")).unwrap()).unwrap()
+}
+
+/// The upgrade path: a checkpointed 1.5.5 database opens on this engine, reads
+/// back what 1.5.5 read, accepts writes, survives a restart, and backs up and
+/// restores.
+#[test]
+fn a_database_written_by_duckdb_1_5_5_opens_reads_the_same_and_keeps_writing() {
+    let expected = fixture_expected();
+    let a = expected["node_a"].as_i64().unwrap();
+    let task = expected["task"].as_i64().unwrap();
+    let mut view = expected.clone();
+    for key in ["node_a", "node_b", "task", "engine"] {
+        view.as_object_mut().unwrap().remove(key);
+    }
+    let scratch = Scratch::new();
+    unpack_fixture("romi.db.gz", &scratch.0);
+
+    let db = Db::open(&scratch.0).map_err(|e| format!("{e:#}")).unwrap();
+    assert_eq!(fixture_view(&db, a), view, "the history the previous engine wrote reads the same");
+    assert!(
+        db.session_valid(&sha256("fixture-session")),
+        "an upgrade keeps sessions; only a restore drops them"
+    );
+
+    let later = FIXTURE_RECENT + 600;
+    db.insert_metric(a, later, &serde_json::json!({"cpu": 9.0, "zram_used": 7})).unwrap();
+    db.insert_ping(a, task, later, 8).unwrap();
+    db.accumulate(a, "boot-2", Some((10, 10))).unwrap();
+    let c = node(&db, 1);
+    assert!(c > expected["node_b"].as_i64().unwrap(), "the identity allocator continues past the old ids");
+    db.close().unwrap();
+    drop(db);
+
+    let db = Db::open(&scratch.0).unwrap();
+    assert_eq!(db.scalar("SELECT COUNT(*) FROM metric").unwrap(), 4);
+    assert_eq!(db.scalar("SELECT COUNT(*) FROM metric WHERE zram_used IS NOT NULL").unwrap(), 2);
+    assert_eq!(db.metrics(a, later, 60).unwrap()[0]["cpu"], 9.0);
+    assert_eq!(db.ping_records(a, later, 60).unwrap().0[0]["latency"], 8);
+    assert_eq!(db.nodes().unwrap().len(), 3);
+    let history = db.metrics(a, 0, 60).unwrap();
+
+    let copy = scratch.copy(".copy");
+    db.backup_into(&copy).unwrap();
+    let fresh = Scratch::new();
+    let restored = Db::open(&fresh.0).unwrap();
+    restored.restore_from(&copy).map_err(|e| format!("{e:#}")).unwrap();
+    assert_eq!(restored.metrics(a, 0, 60).unwrap(), history);
+    assert_eq!(restored.ping_records(a, 0, 60).unwrap(), db.ping_records(a, 0, 60).unwrap());
+    let _ = std::fs::remove_file(&copy);
+}
+
+/// A 1.5.5 process that stopped without a checkpoint leaves its last
+/// transactions in the log. This engine replays them, checkpoints on open, and
+/// the primary key still holds the replayed rows afterwards.
+#[test]
+fn a_duckdb_1_5_5_write_ahead_log_is_replayed_and_its_rows_stay_keyed() {
+    let expected = fixture_expected();
+    let a = expected["node_a"].as_i64().unwrap();
+    let b = expected["node_b"].as_i64().unwrap();
+    let scratch = Scratch::new();
+    unpack_fixture("romi.db.gz", &scratch.0);
+    unpack_fixture("romi.db.wal.gz", &scratch.copy(".wal"));
+
+    let db = Db::open(&scratch.0).map_err(|e| format!("{e:#}")).unwrap();
+    assert_eq!(db.metrics(a, 0, 60).unwrap(), expected["metrics_all"].as_array().unwrap().clone());
+    let replayed = db.metrics(b, FIXTURE_WAL - 60, 60).unwrap();
+    assert_eq!(replayed.len(), 1);
+    assert_eq!(replayed[0]["cpu"], 55.0);
+    assert_eq!(replayed[0]["zram_used"], serde_json::Value::Null);
+    assert_eq!(db.ping_records(b, FIXTURE_WAL - 60, 60).unwrap().0[0]["latency"], 33);
+    let duplicate =
+        db.exec(&format!("INSERT INTO metric SELECT * FROM metric WHERE node_id={b} AND ts={FIXTURE_WAL}"));
+    assert!(duplicate.is_err(), "the replayed row is in the primary-key index");
+    db.close().unwrap();
+    drop(db);
+    let db = Db::open(&scratch.0).unwrap();
+    assert_eq!(db.metrics(b, FIXTURE_WAL - 60, 60).unwrap(), replayed, "the replay was checkpointed");
+}
