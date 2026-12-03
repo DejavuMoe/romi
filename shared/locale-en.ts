@@ -309,7 +309,7 @@ export const en: Record<string, Entry> = {
   "节点令牌仅本次显示，关闭后无法再次查看。": "The node token is shown only this once and can't be viewed after closing.",
   "复制令牌": "Copy token",
   "上报间隔（秒）": "Report interval (seconds)",
-  "3–60 秒，整数；默认 3 秒。": "Whole number 3–60; default 3.",
+  "3–60 秒，整数；默认 {n} 秒。": "Whole number 3–60; default {n}.",
   "请输入 3–60 的整数": "Enter a whole number from 3 to 60",
   "{name} · 接入标识 node-{id}。在节点运行安装命令并输入原节点令牌；令牌丢失时可换发，新令牌仅本次显示。": "{name} · node ID node-{id}. Run the install command on the node and enter its node token. If the token is lost, reissue it; the new token is shown only once.",
   "安装命令": "Install command",

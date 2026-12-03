@@ -241,6 +241,9 @@ export function useNodes() {
 /** POSIX shell quoting for user-configured URLs and one-time credentials. */
 export const shellQuote = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'"
 
+/** Report interval the install forms start from; the Agent and its installer use the same default. */
+export const DEFAULT_REPORT_INTERVAL = 5
+
 export function agentCommand(site: string, seconds: number) {
   site = provisioningSite(site)
   if (!site) return ""

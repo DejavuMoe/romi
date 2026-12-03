@@ -12,6 +12,7 @@ import http.server
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import socket
 import subprocess
@@ -231,6 +232,25 @@ class InstallerTests(unittest.TestCase):
                 if result.returncode != 0:
                     self.fail(f'shellcheck rejected {script}:\n{result.stdout}\n{result.stderr}')
 
+    def test_default_report_interval_agrees_everywhere(self):
+        # The Agent, its installer, the panel's install form and the docs each
+        # state the default; a change to one alone would leave nodes installed
+        # from different paths reporting at different rates.
+        def one(pattern: str, path: str) -> str:
+            found = re.findall(pattern, (ROOT / path).read_text(encoding='utf-8'), re.MULTILINE)
+            self.assertEqual(len(found), 1, f'{path}: {pattern} matched {found}')
+            return found[0]
+        values = {
+            'agent': one(r'^const DEFAULT_INTERVAL: u64 = (\d+);', 'agent/src/main.rs'),
+            'agent usage': one(r'Report interval \(default (\d+), or ROMI_INTERVAL\)', 'agent/src/main.rs'),
+            'installer': one(r'^INTERVAL=(\d+)$', 'deploy/agent/install.sh'),
+            'installer usage': one(r'report interval, 3-60 \(default (\d+)\)', 'deploy/agent/install.sh'),
+            'admin': one(r'^export const DEFAULT_REPORT_INTERVAL = (\d+)$', 'admin/src/lib/api.ts'),
+            'requirements': one(r'上报间隔为 3–60 秒整数，默认 (\d+) 秒', 'docs/requirements.md'),
+            'deployment': one(r'上报间隔恢复为默认的 (\d+) 秒', 'docs/deployment.md'),
+        }
+        self.assertEqual(set(values.values()), {'5'}, values)
+
     def test_hub_root_prefix_install_upgrade_and_state_preservation(self):
         release = FixtureRelease(self.base, 'hub', '0.1.0')
         state_marker = self.prefix / 'var/lib/romi/keep-me'
@@ -413,6 +433,8 @@ class InstallerTests(unittest.TestCase):
         upgraded_env = (self.prefix / 'etc/romi/agent.env').read_text()
         self.assertIn('ROMI_TOKEN=second-token', upgraded_env)
         self.assertIn('ROMI_IFACE=eth1,-eth0', upgraded_env)
+        # Without --interval the installer writes the default report interval.
+        self.assertIn('ROMI_INTERVAL=5\n', upgraded_env)
 
         # Ordinary upgrades preserve a manually selected interface policy. An
         # explicit empty --iface is the operator's way to return to defaults.

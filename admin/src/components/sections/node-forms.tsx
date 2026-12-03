@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { T } from "../../../../shared/i18n.ts"
 import { numericError } from "../../../../shared/validate.ts"
-import { agentCommand, api, changes, GIB, registrationCommand, trafficCorrection, type Node } from "@/lib/api"
+import { agentCommand, api, changes, DEFAULT_REPORT_INTERVAL, GIB, registrationCommand, trafficCorrection, type Node } from "@/lib/api"
 import { parseDate } from "@/lib/calendar"
 import { type Settings } from "./common"
 import { nodeFacts, MeterRow, systemLine } from "../../../../web/src/components/Fleet"
@@ -155,7 +155,7 @@ function BillingForm({ node, onSaved }: { node: Node; onSaved: () => void }) {
 }
 
 function IntervalField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  return <Field label={T("上报间隔（秒）")} hint={T("3–60 秒，整数；默认 3 秒。")} error={numericError(value, { min: 3, max: 60, required: true }) ? T("请输入 3–60 的整数") : ""}>
+  return <Field label={T("上报间隔（秒）")} hint={T("3–60 秒，整数；默认 {n} 秒。", { n: DEFAULT_REPORT_INTERVAL })} error={numericError(value, { min: 3, max: 60, required: true }) ? T("请输入 3–60 的整数") : ""}>
     <Input inputMode="numeric" value={value} onChange={e => onChange(e.target.value)} />
   </Field>
 }
@@ -164,7 +164,7 @@ function TokenReveal({ token }: { token: string }) {
 }
 
 function InstallPanel({ node, site, canProvision, distributionAvailable, onSaved }: { node: Node; site: string; canProvision: boolean; distributionAvailable: boolean; onSaved: () => void }) {
-  const [interval, setInterval] = useState("3")
+  const [interval, setInterval] = useState(String(DEFAULT_REPORT_INTERVAL))
   const [token, setToken] = useState("")
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -252,7 +252,7 @@ export function CreateNode({ nodes, beat, site, canProvision, distributionAvaila
   const [issued, setIssued] = useState<IssuedNode | null>(null)
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
-  const [interval, setInterval] = useState("3")
+  const [interval, setInterval] = useState(String(DEFAULT_REPORT_INTERVAL))
   const live = nodes.find(node => node.id === issued?.id)
   const step = issued ? live?.last_seen || (live?.online && live.metrics) ? 2 : 1 : 0
   const valid = !numericError(interval, { min: 3, max: 60, required: true })
