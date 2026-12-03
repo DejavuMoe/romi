@@ -59,7 +59,7 @@ test('a failed session list says so in its card and recovers on retry', async ({
 
   const card = page.locator('section.card', { has: page.getByRole('heading', { name: '登录会话' }) })
   const alert = card.getByRole('alert')
-  await expect(alert).toContainText('会话列表加载失败')
+  await expect(alert).toContainText('暂时无法加载登录会话')
   await expect(alert).toContainText('暂时无法确认其他设备的登录状态。')
   // The rest of the page is not held hostage by the list.
   await expect(page.getByRole('heading', { name: '账号与密码' })).toBeVisible()
@@ -148,7 +148,39 @@ test('a zoomed latency chart stays zoomed across a refresh', async ({ page, hub 
   await expect(note.locator('.num')).toHaveText(zoomed)
 })
 
-test('the admin detail records live pushes into its three sparklines', async ({ page, hub }) => {
+test('a node page in the panel has one h1, reached from the row and left by the back link', async ({ page, hub }, testInfo) => {
+  const id = await hub.node('单标题节点', true)
+  await signIn(page)
+  // The bar names the section and counts the fleet beside it.
+  await expect(page.locator('h1')).toHaveText(['节点'])
+  await expect(page.locator('.admin-title .count-badge')).toHaveText('1')
+
+  // Each row has its own way to the node's page, next to the settings button,
+  // which is its icon alone where a pointer can show its name.
+  const manage = page.getByRole('button', { name: '管理 单标题节点', exact: true })
+  await expect(manage).toBeVisible()
+  await expect(manage.locator('.btn-label')).toBeVisible({ visible: testInfo.project.name === 'mobile' })
+  const detail = page.getByRole('link', { name: '单标题节点 详情', exact: true })
+  await expect(detail).toHaveText('详情')
+  await expect(detail).toHaveAttribute('href', `/admin/node/${id}`)
+  await detail.click()
+  await expect(page).toHaveURL(new RegExp(`/admin/node/${id}$`))
+
+  // The node's name is the page's only h1; the bar keeps the section's name
+  // as plain text.
+  await expect(page.locator('h1')).toHaveText(['单标题节点'])
+  const title = page.locator('.admin-title-text')
+  await expect(title).toHaveText('节点')
+  expect(await title.evaluate((el) => el.tagName)).toBe('P')
+  // In the document at every width: a phone keeps the sidebar out of sight.
+  await expect(page.locator('.sidebar .side-nav [aria-current="page"]')).toHaveText(/^节点/)
+
+  await page.getByRole('link', { name: '全部节点', exact: true }).click()
+  await expect(page).toHaveURL(/\/admin\/nodes$/)
+  await expect(page.locator('h1')).toHaveText(['节点'])
+})
+
+test('the admin detail records live pushes into its five sparklines', async ({ page, hub }) => {
   const id = await hub.node('实时详情', true)
   await signIn(page)
   const m = { uptime: 100, cpu: 25, load: [0.1, 0.2, 0.3], mem_total: 1024, mem_used: 512,
@@ -169,7 +201,9 @@ test('the admin detail records live pushes into its three sparklines', async ({ 
     })
   })
   await page.goto(`/admin/node/${id}`)
-  await expect(page.locator('.vitals .spark .spark-line')).toHaveCount(3)
+  // CPU, memory, network, connections and processes; the disk tile is a meter.
+  await expect(page.locator('.vitals .vital')).toHaveCount(6)
+  await expect(page.locator('.vitals .spark .spark-line')).toHaveCount(5)
   await expect(page.locator('.vitals .spark.is-idle')).toHaveCount(0)
 })
 
@@ -183,22 +217,37 @@ test('the panel stops calling itself live while its stream is down', async ({ pa
     server.onMessage(message => { stream.frames++; ws.send(message) })
   })
   await signIn(page)
-  const notice = page.getByText('实时连接已断开，正在重连。列表停留在最后一次更新。')
-  const side = page.locator('.side-live')
+  // The notice says where the data stopped, to the second.
+  const notice = page.locator('main .notice').filter({ hasText: /^实时连接已断开，数据停在 \d{2}:\d{2}:\d{2}，正在重连。$/ })
+  // The same badge as the status page, in the account line and the toolbar.
+  // A phone keeps the sidebar out of sight, so its badge is read by attribute
+  // and text rather than by visibility.
+  const side = page.locator('.sidebar .side-account .live')
+  const bar = page.locator('.toolbar-end .live')
   // The stream opened before sign-in was refused; wait for the signed-in one.
   await expect.poll(() => streams.some(s => s.frames > 0)).toBe(true)
   await expect(side).toHaveAttribute('data-live', 'true')
+  await expect(side).toHaveText('实时')
+  await expect(bar).toHaveAttribute('data-live', 'true')
+  await expect(bar).toHaveText(/^实时· \d{2}:\d{2}:\d{2}$/)
   await expect(notice).toHaveCount(0)
+  await expect(page.locator('.table-card')).not.toHaveClass(/is-stale/)
 
   // Only the stream drops; /api/nodes keeps answering through the fallback poll.
   for (const { ws } of [...streams]) await ws.close()
   const dropped = streams.length
   await expect(notice).toBeVisible()
   await expect(side).toHaveAttribute('data-live', 'false')
-  await expect(page.locator('.toolbar-meta')).toHaveAttribute('data-live', 'false')
+  await expect(side).toHaveText('已断开')
+  await expect(bar).toHaveAttribute('data-live', 'false')
+  await expect(bar).toHaveText(/^已断开 · \d{2}:\d{2}:\d{2}$/)
+  // Only the table's graphics fade; the list itself stays.
+  await expect(page.locator('.table-card')).toHaveClass(/is-stale/)
+  await expect(page.getByRole('link', { name: '断线节点', exact: true })).toBeVisible()
 
   await expect.poll(() => streams.slice(dropped).some(s => s.frames > 0), { timeout: 15_000 }).toBe(true)
   await expect(notice).toHaveCount(0)
   await expect(side).toHaveAttribute('data-live', 'true')
-  await expect(page.locator('.toolbar-meta')).toHaveAttribute('data-live', 'true')
+  await expect(bar).toHaveAttribute('data-live', 'true')
+  await expect(page.locator('.table-card')).not.toHaveClass(/is-stale/)
 })

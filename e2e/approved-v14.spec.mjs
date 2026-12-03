@@ -69,6 +69,20 @@ test('nothing overflows from 320 to 1440 and the admin list stays level', async 
     [...tr.children].map((td) => Math.round(td.getBoundingClientRect().top + parseFloat(getComputedStyle(td).paddingTop)))))
   expect(rows.length).toBe(3)
   for (const tops of rows) expect(new Set(tops).size, `first lines ${tops}`).toBe(1)
+  // The row's two buttons are taller than a line of text, so they are centred
+  // on the first line of the name rather than started at its top.
+  const off = await page.evaluate(() => [...document.querySelectorAll('.admin-table tbody tr')].flatMap((tr) => {
+    const range = document.createRange()
+    range.selectNodeContents(tr.querySelector('.at-name a'))
+    const line = [...range.getClientRects()].find((r) => r.width)
+    const middle = line.top + line.height / 2
+    return [...tr.querySelectorAll('.at-actions .btn')].map((button) => {
+      const box = button.getBoundingClientRect()
+      return Math.abs(box.top + box.height / 2 - middle)
+    })
+  }))
+  expect(off.length).toBe(6)
+  expect(off.filter((d) => d > 1.5), `buttons off the name's first line: ${off}`).toEqual([])
 })
 
 test('every control on a phone is at least 44px tall', async ({ page, hub }, testInfo) => {

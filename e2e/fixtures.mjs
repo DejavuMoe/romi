@@ -128,7 +128,8 @@ export async function signIn(page) {
 }
 
 export async function navigateAdmin(page, name) {
-  await expect(page.locator('.admin-title h1')).toBeVisible()
+  // The bar's section name: an h1 on a section page, plain text on a node's page.
+  await expect(page.locator('.admin-title-text')).toBeVisible()
   const menu = page.getByRole('button', { name: '打开导航', exact: true })
   if (await menu.isVisible()) await menu.click()
   await page.getByRole('navigation', { name: '后台导航' }).getByRole('link', { name: new RegExp('^' + name) }).click()

@@ -13,8 +13,10 @@ async function securePanel(page, hub) {
   // authentication, node creation, settings and registration reach the real Hub.
   await page.route('https://romi.test/**', async route => {
     const url = new URL(route.request().url())
+    // A request still in flight when the test ends has nobody left to answer.
     const response = await route.fetch({ url: hub.url + url.pathname + url.search,
-      headers: { ...await route.request().allHeaders(), host: 'romi.test', 'x-forwarded-proto': 'https' } })
+      headers: { ...await route.request().allHeaders(), host: 'romi.test', 'x-forwarded-proto': 'https' } }).catch(() => null)
+    if (!response) return
     if (url.pathname === '/api/me') await route.fulfill({ response, json: { ...await response.json(),
       site: 'https://romi.test', can_provision: true, distribution: { version, architecture: 'x86_64' } } })
     else await route.fulfill({ response })

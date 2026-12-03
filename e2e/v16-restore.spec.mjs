@@ -104,7 +104,7 @@ test('a locked-out password check is a notice under the checkbox, cleared when s
   await confirm.click()
 
   const notice = dialog.locator('.notice[role="alert"]')
-  await expect(notice).toHaveText('尝试次数过多，请稍后再试')
+  await expect(notice).toHaveText('尝试次数过多，请 15 分钟后再试')
   // Below the checkbox, outside the field: the password is not marked wrong.
   expect(await notice.evaluate(node => node.previousElementSibling?.tagName)).toBe('FORM')
   await expect(password).not.toHaveAttribute('aria-invalid', 'true')
@@ -124,7 +124,7 @@ test('a locked-out password check is a notice under the checkbox, cleared when s
   await expect(kept).toBeDisabled()
   await expect(dialog.getByRole('button', { name: '取消', exact: true })).toBeEnabled()
   release()
-  await expect(notice).toHaveText('尝试次数过多，请稍后再试')
+  await expect(notice).toHaveText('尝试次数过多，请 15 分钟后再试')
   expect(chunks).toEqual([])
 })
 
