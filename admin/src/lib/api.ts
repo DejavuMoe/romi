@@ -129,7 +129,8 @@ export async function upload<T>(
  * Replaces the hub's database with `file`. A restore replaces the account and
  * password too, so the current password is confirmed first, in a JSON body
  * rather than the URL; the ticket that returns goes with every chunk. A 403 from
- * the first request means the password was wrong.
+ * the first request means the password was wrong; `onAuthorized` marks the point
+ * after which a refusal concerns the upload rather than the password.
  */
 export async function restoreBackup<T>(
   file: File,
@@ -137,12 +138,14 @@ export async function restoreBackup<T>(
   onProgress?: (sent: number) => void,
   signal?: AbortSignal,
   onFinalChunk?: () => void,
+  onAuthorized?: () => void,
 ): Promise<T> {
   const { ticket } = await api<{ ticket: string }>("/db/restore/authorize", {
     method: "POST",
     body: JSON.stringify({ current_password: currentPassword }),
     signal,
   })
+  onAuthorized?.()
   return upload<T>("/db/restore", file, onProgress, signal, onFinalChunk, { "x-restore-ticket": ticket })
 }
 

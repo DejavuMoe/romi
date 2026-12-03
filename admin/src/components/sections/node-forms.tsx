@@ -337,7 +337,7 @@ export function RegisterDialog({ site, reg, nodes, beat, canProvision, distribut
   const joined = reg.left > 0 ? nodes.filter(node => (node.created_at ?? 0) > reg.until - 3600 ||
     (node.created_at === reg.until - 3600 && node.id > Number(reg.settings?.register_since_id ?? 0))) : []
   return <Dialog title={T("批量注册")} onClose={onClose} footer={<><Button onClick={onClose}>{T("关闭")}</Button>{command && <Button kind="primary" icon="copy" onClick={() => navigator.clipboard.writeText(command).then(() => toast(T("已复制")), () => toast(T("无法访问剪贴板，请手动选择并复制"), "bad"))}>{T("复制命令")}</Button>}</>}>
-    <p className="muted">{T("在节点上运行以下命令：脚本从本 Hub 下载与当前发行版精确匹配的 Agent，校验哈希后安装系统服务（systemd 或 OpenRC）。新节点默认公开；命令包含短期注册密钥，每台机器会换取自己的长期令牌。")}</p>
+    <p className="muted">{T("在节点上运行以下命令：脚本从本 Hub 下载与当前发行版精确匹配的 Agent，校验哈希后安装系统服务（systemd 或 OpenRC）。新节点默认公开，名称为随机的 node-xxxxxx，可在节点设置中修改；命令包含短期注册密钥，每台机器会换取自己的长期令牌。")}</p>
     {reg.error && <Notice tone="bad" action={<Button onClick={reg.retry} size="sm">{T("重试")}</Button>}>{reg.error}</Notice>}
     {!canProvision || !distributionAvailable ? <Notice tone="warn" icon="lock">{!canProvision ? T("请通过 HTTPS 域名访问面板后添加或安装节点。") : T("Hub 尚未配置经过验证的 Agent 本地分发；请先用原生安装器安装当前 romi 发行版，再复制安装命令。")}</Notice> :
       reg.left > 0 ? <><div className="window-state"><Ring value={reg.left} max={3600} size={52} stroke={4}><Icon name="timer" size={16} /></Ring><div><p className="window-title num">{T("窗口 {clock} 后自动关闭", { clock })}</p><p className="muted small">{T("到点自动失效，装完了也可以现在就关")}</p></div><Button size="sm" busy={reg.busy} onClick={reg.close}>{T("立即关闭")}</Button></div>

@@ -324,7 +324,7 @@ export const en: Record<string, Entry> = {
   "凭证已换发，请保存并更新 Agent": "Credentials reissued. Save them and update the Agent",
 
   // Registration window
-  "在节点上运行以下命令：脚本从本 Hub 下载与当前发行版精确匹配的 Agent，校验哈希后安装系统服务（systemd 或 OpenRC）。新节点默认公开；命令包含短期注册密钥，每台机器会换取自己的长期令牌。": "Run this command on each node. The script downloads the Agent matching this Hub's release, checks its hash and installs a system service (systemd or OpenRC). New nodes are public by default. The command carries a short-lived registration key; each machine exchanges it for its own long-term token.",
+  "在节点上运行以下命令：脚本从本 Hub 下载与当前发行版精确匹配的 Agent，校验哈希后安装系统服务（systemd 或 OpenRC）。新节点默认公开，名称为随机的 node-xxxxxx，可在节点设置中修改；命令包含短期注册密钥，每台机器会换取自己的长期令牌。": "Run this command on each node. The script downloads the Agent matching this Hub's release, checks its hash and installs a system service (systemd or OpenRC). New nodes are public by default and get a random name, node-xxxxxx, which you can change in the node's settings. The command carries a short-lived registration key; each machine exchanges it for its own long-term token.",
   "窗口 {clock} 后自动关闭": "Window closes in {clock}",
   "到点自动失效，装完了也可以现在就关": "It expires on its own. You can also close it now if you're done",
   "立即关闭": "Close now",
@@ -420,6 +420,8 @@ export const en: Record<string, Entry> = {
   "确认恢复": "Restore",
   "已上传 {sent} / {size}": "Uploaded {sent} / {size}",
   "正在校验并切换": "Verifying and switching",
+  "正在验证密码…": "Checking password…",
+  "恢复后账号和密码也会换成备份里的，因此需要先验证当前密码。": "The restore also replaces the username and password with the ones in the backup, so your current password is required first.",
   "将用": "Replace the current database with",
   "（{size}）整体替换当前数据库。当前的节点、设置和历史全部丢失，且无法撤销。恢复后所有登录会话结束。": "({size}). All current nodes, settings and history are lost, and this can't be undone. All sign-in sessions end after the restore.",
   "我已保留当前数据的备份": "I have a backup of the current data",
