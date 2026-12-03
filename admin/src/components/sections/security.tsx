@@ -2,13 +2,13 @@ import { useEffect, useState, type FormEvent } from "react"
 
 import { T } from "../../../../shared/i18n.ts"
 import { api, ApiError } from "@/lib/api"
-import { Button, Field, IconButton, Input, PasswordInput } from "../../../../web/src/components/ui/controls"
+import { Button, Field, Input, PasswordInput } from "../../../../web/src/components/ui/controls"
 import { Empty, Notice, Skeleton, toast } from "../../../../web/src/components/ui/feedback"
 import { Icon } from "../../../../web/src/components/ui/icon"
 import { Confirm } from "../../../../web/src/components/ui/overlay"
-import { full } from "../../../../web/src/lib/format"
+import { dateTime } from "../../../../web/src/lib/format"
 
-import { PageLoad, SectionCard, useSettings } from "./common"
+import { PageLoad, SaveRow, SectionCard, useSettings } from "./common"
 
 type Session = { id: string; current: boolean; created_at: number }
 type SaveSettings = (patch: Record<string, string>, options?: { success?: string; quietStatus?: number }) => Promise<Error | null>
@@ -56,7 +56,7 @@ function Sessions({ revision }: { revision: number }) {
         <Empty
           error
           compact
-          title={T("会话列表加载失败")}
+          title={T("暂时无法加载登录会话")}
           detail={T("暂时无法确认其他设备的登录状态。")}
           action={T("重试")}
           onAction={retry}
@@ -69,14 +69,14 @@ function Sessions({ revision }: { revision: number }) {
             const left = Math.ceil((session.created_at + 14 * 86400 - Date.now() / 1000) / 86400)
             return (
               <li key={session.id}>
-                <span className="session-icon"><Icon name={session.current ? "laptop" : "monitor"} size={16} /></span>
+                <Icon name={session.current ? "laptop" : "monitor"} size={16} />
                 <span className="session-text">
-                  <span className="num">{T("登录于 {time}", { time: full(session.created_at * 1000) })}</span>
+                  <span className="num">{T("登录于 {time}", { time: dateTime(session.created_at * 1000) })}</span>
                   <span className="muted small">{T("{n} 天后过期", { n: left })}</span>
                 </span>
                 {session.current
                   ? <span className="tag" data-tone="accent">{T("当前设备")}</span>
-                  : <IconButton label={T("删除会话")} icon="trash-2" onClick={() => setRevoking(session)} tip="left" />}
+                  : <Button size="sm" icon="trash-2" onClick={() => setRevoking(session)} aria-label={T("删除会话")}>{T("删除")}</Button>}
               </li>
             )
           })}
@@ -86,7 +86,7 @@ function Sessions({ revision }: { revision: number }) {
       {revoking && (
         <Confirm
           title={T("删除会话？")}
-          detail={T("登录于 {time} 的设备下一次请求就会被登出。", { time: full(revoking.created_at * 1000) })}
+          detail={T("登录于 {time} 的设备下一次请求就会被登出。", { time: dateTime(revoking.created_at * 1000) })}
           confirmLabel={T("删除会话")}
           busy={busy === revoking.id}
           onClose={() => setRevoking(null)}
@@ -104,7 +104,8 @@ function SecurityContent({ settings, save, error, sessionRevision, onSettingsSav
   sessionRevision: number
   onSettingsSaved: () => void
 }) {
-  const [account, setAccount] = useState(String(settings.admin_username ?? "admin"))
+  const savedAccount = String(settings.admin_username ?? "admin")
+  const [account, setAccount] = useState(savedAccount)
   const [current, setCurrent] = useState("")
   const [next, setNext] = useState("")
   const [tried, setTried] = useState(false)
@@ -112,6 +113,14 @@ function SecurityContent({ settings, save, error, sessionRevision, onSettingsSav
   const [busy, setBusy] = useState(false)
   const accountError = /^[A-Za-z0-9_.-]{1,64}$/.test(account) ? "" : T("1–64 位字母、数字、点、下划线或连字符")
   const nextError = next.length < 12 ? T("至少 12 位") : ""
+  const dirty = account !== savedAccount || !!current || !!next
+  const discard = () => {
+    setAccount(savedAccount)
+    setCurrent("")
+    setNext("")
+    setTried(false)
+    setCurrentError("")
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -161,10 +170,13 @@ function SecurityContent({ settings, save, error, sessionRevision, onSettingsSav
           <Field label={T("新密码")} hint={T("至少 12 位 · 已输入 {n} 位", { n: next.length })} error={tried ? nextError : ""}>
             <PasswordInput autoComplete="new-password" value={next} onChange={event => setNext(event.target.value)} />
           </Field>
-          <div className="inspector-actions">
-            <span className="dirty-note">{T("修改后，其他设备的登录会话失效")}</span>
-            <Button kind="primary" type="submit" busy={busy}>{T("保存")}</Button>
-          </div>
+          <SaveRow
+            dirty={dirty}
+            busy={busy}
+            note={T("修改后，其他设备的登录会话失效")}
+            dirtyNote={T("修改后，其他设备的登录会话失效")}
+            onDiscard={discard}
+          />
         </form>
       </SectionCard>
       <Sessions revision={sessionRevision} />
@@ -177,7 +189,7 @@ export function Security() {
   const [sessions, setSessions] = useState(0)
   const state = !s ? (error ? "error" : "loading") : "ready"
   return (
-    <PageLoad state={state} label={T("安全设置")} onRetry={retry} detail={T(error)}>
+    <PageLoad state={state} section="security" onRetry={retry} detail={T(error)}>
       {s && <SecurityContent settings={s} save={save} error={error} sessionRevision={sessions} onSettingsSaved={() => setSessions(value => value + 1)} />}
     </PageLoad>
   )

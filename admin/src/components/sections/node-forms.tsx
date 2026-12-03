@@ -6,12 +6,12 @@ import { parseDate } from "@/lib/calendar"
 import { type Settings } from "./common"
 import { nodeFacts, MeterRow, systemLine } from "../../../../web/src/components/Fleet"
 import { QuotaBar, Ring } from "../../../../web/src/components/charts"
-import { Button, Check, Field, Input, Segmented, Select, Switch, Tabs } from "../../../../web/src/components/ui/controls"
+import { Button, Check, Field, Input, Segmented, Select, Switch, Tabs, UnitInput } from "../../../../web/src/components/ui/controls"
 import { CodeBlock, CopyValue, Notice, toast } from "../../../../web/src/components/ui/feedback"
 import { Icon } from "../../../../web/src/components/ui/icon"
 import { Confirm, Dialog, DialogTitle } from "../../../../web/src/components/ui/overlay"
 import { Fact, FlowValue, Region, StatusBadge, VitalTile } from "../../../../web/src/components/ui/status"
-import { bandwidth, continuousUptime, CYCLES, expiry, full, MODES, pair, price, tone } from "../../../../web/src/lib/format"
+import { bandwidth, continuousUptime, CYCLES, dateTime, expiryLine, MODES, pair, price, tone } from "../../../../web/src/lib/format"
 import { spark } from "../../../../web/src/lib/api"
 
 export type InspectTab = "overview" | "settings" | "billing" | "install"
@@ -25,15 +25,14 @@ function BandwidthField({ label, value, onChange }: { label: string; value: numb
   const scale = unit === "Gbps" ? 1000 : 1
   const error = numericError(raw, { max: 1000000 / scale, step: "any", required: true })
   return <Field label={label} hint={T("0 表示未设置")} error={error}>
-    <Input inputMode="decimal" value={raw} onChange={e => {
+    <UnitInput value={raw} onChange={e => {
       const text = e.target.value
       setRaw(text)
       onChange(numericError(text, { max: 1000000 / scale, step: "any", required: true }) ? NaN : Number(text) * scale)
-    }} suffix={<select className="input-unit" aria-label={T("{label}单位", { label })} value={unit} onChange={e => {
-      const next = e.target.value
+    }} unit={unit} units={["Mbps", "Gbps"]} unitLabel={T("{label}单位", { label })} onUnit={next => {
       if (!error) setRaw(String(value / (next === "Gbps" ? 1000 : 1)))
       setUnit(next)
-    }}><option>Mbps</option><option>Gbps</option></select>} />
+    }} />
   </Field>
 }
 
@@ -84,7 +83,7 @@ function SettingsForm({ node, onSaved, onDelete }: { node: Node; onSaved: () => 
     <Switch checked={!!form.notify} onChange={v => set("notify", v)} label={T("离线通知")} detail={T("掉线超过宽限期推送一条，恢复在线时再推一条")} />
     {error && <Notice tone="bad">{error}</Notice>}
     <div className="inspector-actions"><span className="dirty-note">{dirty ? T("有未保存的修改") : ""}</span>
-      <Button onClick={restore} disabled={!dirty || busy}>{T("还原")}</Button><Button kind="primary" type="submit" busy={busy} disabled={!dirty || invalid}>{T("保存")}</Button></div>
+      <Button onClick={restore} disabled={!dirty || busy}>{T("放弃")}</Button><Button kind="primary" type="submit" busy={busy} disabled={!dirty || invalid}>{T("保存")}</Button></div>
     <div className="danger-zone"><div><p className="danger-title">{T("删除节点")}</p><p className="danger-detail">{T("历史指标、流量记录和凭证一并删除，不可恢复。")}</p></div><Button kind="danger-ghost" icon="trash-2" onClick={onDelete}>{T("删除节点")}</Button></div>
   </form>
 }
@@ -103,7 +102,7 @@ function BillingForm({ node, onSaved }: { node: Node; onSaved: () => void }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const set = <K extends keyof typeof v>(key: K, value: (typeof v)[K]) => setV(old => ({ ...old, [key]: value }))
-  const errors = { price: numericError(v.price, { step: 0.01 }), expires_at: v.expires_at && !parseDate(v.expires_at) ? T("到期时间须为有效的 YYYY-MM-DD 日期") : "",
+  const errors = { price: numericError(v.price, { step: 0.01 }), expires_at: v.expires_at && !parseDate(v.expires_at) ? T("到期日期须为有效的 YYYY-MM-DD 日期") : "",
     limit: numericError(v.limit, { step: "any", required: true }), reset: numericError(v.reset, { min: 1, max: 31, required: true }),
     ...Object.fromEntries(COUNTERS.map(key => [key, numericError(v[key], { step: "any" })])) } as Record<string, string>
   const invalid = Object.values(errors).some(Boolean)
@@ -132,25 +131,25 @@ function BillingForm({ node, onSaved }: { node: Node; onSaved: () => void }) {
   }
   return <form className="inspector-form" noValidate onSubmit={save}>
     <fieldset className="form-set"><legend>{T("账单")}</legend><div className="form-grid">
-      <Field label={T("价格")} hint={T("留空或 0 为免费")} error={errors.price}><Input inputMode="decimal" value={v.price} onChange={e => set("price", e.target.value)} placeholder={T("免费")}
-        suffix={<select className="input-unit" aria-label={T("货币")} value={v.currency} onChange={e => set("currency", e.target.value)}>{["USD", "CNY", "EUR", "GBP", "JPY"].map(c => <option key={c}>{c}</option>)}</select>} /></Field>
+      <Field label={T("价格")} hint={T("留空或 0 为免费")} error={errors.price}><UnitInput placeholder={T("免费")} value={v.price} onChange={e => set("price", e.target.value)} unit={v.currency} units={["USD", "CNY", "EUR", "GBP", "JPY"]} unitLabel={T("货币")} onUnit={c => set("currency", c)} /></Field>
       <Field label={T("付款周期")}><Select value={v.billing_cycle} onChange={e => set("billing_cycle", e.target.value)}>{Object.entries(CYCLES).map(([key, label]) => <option key={key} value={key}>{T(label)}</option>)}</Select></Field></div>
-      <Field label={T("到期时间")} hint={T("YYYY-MM-DD；留空表示永不到期")} error={errors.expires_at}><Input type="date" value={v.expires_at} onChange={e => set("expires_at", e.target.value)} /></Field>
+      <Field label={T("到期日期")} hint={T("YYYY-MM-DD；留空表示永不到期")} error={errors.expires_at}><Input type="date" value={v.expires_at} onChange={e => set("expires_at", e.target.value)} /></Field>
     </fieldset>
     <fieldset className="form-set"><legend>{T("流量")}</legend><div className="form-grid">
-      <Field label={T("每月流量额度")} hint={T("0 表示不限")} error={errors.limit}><Input inputMode="decimal" value={v.limit} onChange={e => set("limit", e.target.value)}
-        suffix={<select className="input-unit" aria-label={T("额度单位")} value={v.unit} onChange={e => {
-          const unit = e.target.value
+      {/* The stored unit stays GB or TB; both have always counted in powers of 1024. */}
+      <Field label={T("本期流量额度")} hint={T("0 表示不限。按 1024 进制：1 TB（十进制）≈ 931 GiB")} error={errors.limit}>
+        <UnitInput value={v.limit} onChange={e => set("limit", e.target.value)} unit={v.unit} units={[["GB", "GiB"], ["TB", "TiB"]]} unitLabel={T("额度单位")} onUnit={next => {
+          const unit = next === "TB" ? "TB" : "GB"
           if (!errors.limit) set("limit", String(Number((Number(v.limit) * (unit === "TB" ? 1 / 1024 : 1024)).toFixed(3))))
           set("unit", unit)
-        }}><option>GB</option><option>TB</option></select>} /></Field>
-      <Field label={T("每月重置日")} hint={T("1–31。本月流量按新周期重算，总流量不变")} error={errors.reset}><Input inputMode="numeric" value={v.reset} onChange={e => set("reset", e.target.value)} /></Field></div>
+        }} /></Field>
+      <Field label={T("每月重置日")} hint={T("1–31。本期流量按新周期重算，累计流量不变")} error={errors.reset}><Input inputMode="numeric" value={v.reset} onChange={e => set("reset", e.target.value)} /></Field></div>
       <div className="field"><span className="field-label">{T("流量计算方式")}</span><Segmented label={T("流量计算方式")} value={v.traffic_mode} onChange={value => set("traffic_mode", value)} options={Object.entries(MODES).map(([value, label]) => ({ value, label: T(label) }))} /></div>
-      <details className="disclosure"><summary><Icon name="chevron-right" size={14} />{T("流量校正")}</summary><p className="muted small">{T("按 GB 填入需要校正的值，未修改的计数器继续正常累计。")}</p>
-        <div className="form-grid">{COUNTERS.map((key, i) => <Field key={key} label={[T("累计下行"), T("累计上行"), T("本月下行"), T("本月上行")][i] + " (GB)"} error={errors[key]}><Input inputMode="decimal" value={v[key]} onChange={e => set(key, e.target.value)} /></Field>)}</div></details>
+      <details className="disclosure"><summary><Icon name="chevron-right" size={14} />{T("流量校正")}</summary><p className="muted small">{T("按 GiB 填入需要校正的值，未修改的计数器继续正常累计。")}</p>
+        <div className="form-grid">{COUNTERS.map((key, i) => <Field key={key} label={T("{label}（GiB）", { label: [T("累计下载"), T("累计上传"), T("本期下载"), T("本期上传")][i] })} error={errors[key]}><Input inputMode="decimal" value={v[key]} onChange={e => set(key, e.target.value)} /></Field>)}</div></details>
     </fieldset>
     {error && <Notice tone="bad">{error}</Notice>}
-    <div className="inspector-actions"><span className="dirty-note">{dirty ? T("有未保存的修改") : ""}</span><Button onClick={() => { setV(base); setError("") }} disabled={!dirty || busy}>{T("还原")}</Button><Button kind="primary" type="submit" busy={busy} disabled={!dirty || invalid}>{T("保存")}</Button></div>
+    <div className="inspector-actions"><span className="dirty-note">{dirty ? T("有未保存的修改") : ""}</span><Button onClick={() => { setV(base); setError("") }} disabled={!dirty || busy}>{T("放弃")}</Button><Button kind="primary" type="submit" busy={busy} disabled={!dirty || invalid}>{T("保存")}</Button></div>
   </form>
 }
 
@@ -194,7 +193,7 @@ function Overview({ node, beat, onTab }: { node: Node; beat: number; onTab: (tab
   const f = nodeFacts(node), m = f.m, trend = spark(node.id)
   return <div className="inspector-form">
     <div className="vitals vitals-2">
-      <VitalTile icon="cpu" label="CPU" value={f.cpu} unit="%" tone={tone(f.cpu)} sub={m ? T("负载 {load}", { load: m.load[0].toFixed(2) }) : T("待上报")} trend={trend} get={p => p.cpu} max={100} beat={beat} color="var(--trend)" />
+      <VitalTile icon="cpu" label="CPU" value={f.cpu} unit="%" tone={tone(f.cpu)} sub={m ? T("负载 {load}", { load: m.load[0].toFixed(2) }) : node.cpu_cores ? `${node.cpu_cores} vCPU` : T("待上报")} trend={trend} get={p => p.cpu} max={100} beat={beat} color="var(--trend)" />
       <VitalTile icon="arrow-down-up" label={T("网络")} value={m ? <span className="vital-rates"><FlowValue dir="down" value={m.net_rx} /><FlowValue dir="up" value={m.net_tx} /></span> : null} sub={T("带宽 {bandwidth}", { bandwidth: bandwidth(node.bandwidth_down) })} trend={trend} get={p => p.rx} beat={beat} color="var(--flow-down)" />
     </div>
     <MeterRow label={T("内存")} pct={f.mem} detail={m ? pair(m.mem_used, m.mem_total) : "—"} />
@@ -202,8 +201,8 @@ function Overview({ node, beat, onTab }: { node: Node; beat: number; onTab: (tab
     <QuotaBar node={node} />
     <dl className="facts facts-2"><Fact label="IPv4"><CopyValue value={node.ipv4} label=" IPv4" /></Fact><Fact label="IPv6"><CopyValue value={node.ipv6} label=" IPv6" /></Fact>
       <Fact label={T("接入标识")}><CopyValue value={"node-" + node.id} label={T("接入标识")} /></Fact><Fact label={T("Agent 版本")} mono>{node.agent_version || T("未上报")}</Fact>
-      <Fact label={T("连续在线")}>{continuousUptime(node)}</Fact><Fact label={T("最后上报")}>{node.last_seen ? full(node.last_seen * 1000) : T("尚未接入")}</Fact>
-      <Fact label={T("账单")}>{price(node)}</Fact><Fact label={T("到期")}>{expiry(node).text}</Fact></dl>
+      <Fact label={T("连续在线")}>{continuousUptime(node)}</Fact><Fact label={T("最后上报")}>{node.last_seen ? dateTime(node.last_seen * 1000) : "—"}</Fact>
+      <Fact label={T("账单")}>{price(node)}</Fact><Fact label={T("到期日期")}>{expiryLine(node)}</Fact></dl>
     <div className="quick-actions"><Button icon="pencil" onClick={() => onTab("settings")}>{T("编辑设置")}</Button><Button icon="wallet" onClick={() => onTab("billing")}>{T("账单与流量")}</Button><Button icon="square-terminal" onClick={() => onTab("install")}>{T("安装 Agent")}</Button></div>
   </div>
 }
@@ -281,7 +280,7 @@ export function CreateNode({ nodes, beat, site, canProvision, distributionAvaila
     {step === 2 && live && <div className="joined"><div className="joined-card"><div className="joined-head"><StatusBadge node={live} beat={beat} /><Region code={live.country} full /></div>
       <p className="joined-meta">{systemLine(live)} · Agent {live.agent_version}</p><MeterRow label="CPU" pct={nodeFacts(live).cpu} detail={live.cpu_name} />
       <MeterRow label={T("内存")} pct={nodeFacts(live).mem} detail={live.metrics ? pair(live.metrics.mem_used, live.metrics.mem_total) : "—"} />
-      <dl className="facts facts-2"><Fact label="IPv4"><CopyValue value={live.ipv4} label=" IPv4" /></Fact><Fact label={T("首次上报")}>{live.online_since ? full(live.online_since * 1000) : full(live.last_seen * 1000)}</Fact></dl></div></div>}
+      <dl className="facts facts-2"><Fact label="IPv4"><CopyValue value={live.ipv4} label=" IPv4" /></Fact><Fact label={T("首次上报")}>{live.online_since ? dateTime(live.online_since * 1000) : dateTime(live.last_seen * 1000)}</Fact></dl></div></div>}
   </Dialog>
 }
 

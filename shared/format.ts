@@ -22,7 +22,7 @@ export function uptime(seconds: number): string {
   const d = Math.floor(seconds / 86400)
   const h = Math.floor((seconds % 86400) / 3600)
   const m = Math.floor((seconds % 3600) / 60)
-  return d > 0 ? T("{d} 天 {h} 小时", { d, h }) : h > 0 ? T("{h} 小时 {m} 分", { h, m }) : T("{m} 分", { m })
+  return d > 0 ? T("{d} 天 {h} 小时", { d, h }) : h > 0 ? T("{h} 小时 {m} 分", { h, m }) : T("{m} 分钟", { m })
 }
 
 export const FOREVER = "永不到期"
@@ -61,7 +61,7 @@ export function monthUsage(node: { month_rx: number; month_tx: number; traffic_m
 }
 
 export function continuousUptime(node: Pick<Node, "online" | "last_seen" | "online_since" | "online_grace_minutes">, now = Date.now() / 1000): string {
-  if (!node.last_seen) return T("尚未接入")
+  if (!node.last_seen) return "—"
   if (node.online) return node.online_since ? uptime(Math.max(0, now - node.online_since)) : T("待上报")
   return now - node.last_seen <= (node.online_grace_minutes ?? 5) * 60 ? T("等待恢复") : T("已中断")
 }

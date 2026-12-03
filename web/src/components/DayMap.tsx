@@ -124,16 +124,46 @@ export function DayMap({ nodes, theme, label }: { nodes: Node[]; theme?: string;
     glow.addColorStop(1, `rgba(${colors.glow}, 0)`)
     g.fillStyle = glow
     g.beginPath(); g.arc(sx, sy, cell * 5, 0, Math.PI * 2); g.fill()
-    g.fillStyle = `rgb(${style.getPropertyValue("--map-sun").trim()})`
-    g.beginPath(); g.arc(sx, sy, cell * 0.9, 0, Math.PI * 2); g.fill()
-    // Nodes over the land: a ring of page colour keeps each one legible.
+    // An open ring with eight short rays, so it is never taken for a node.
+    g.strokeStyle = `rgb(${style.getPropertyValue("--map-sun").trim()})`
+    g.lineCap = "round"
+    g.lineWidth = 1.5
+    g.beginPath(); g.arc(sx, sy, cell * 0.9, 0, Math.PI * 2); g.stroke()
+    g.lineWidth = 1
+    g.beginPath()
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4
+      g.moveTo(sx + Math.cos(a) * cell * 1.4, sy + Math.sin(a) * cell * 1.4)
+      g.lineTo(sx + Math.cos(a) * cell * 2.1, sy + Math.sin(a) * cell * 2.1)
+    }
+    g.stroke()
+    // Nodes over the land, in the shapes the status dot uses: solid online,
+    // half solid in a ring while reconnecting, an open ring offline, a dashed
+    // one before the first report. A disc of page colour keeps each legible.
+    const idle = style.getPropertyValue("--idle").trim()
     for (const p of latest.current) {
-      const nx = x(p.lon), ny = y(p.lat)
+      const nx = x(p.lon), ny = y(p.lat), r = cell * 0.8
       const tone = colors[STATUS_COLOR[p.status]] || colors.line
       g.fillStyle = bg
       g.beginPath(); g.arc(nx, ny, cell * 1.25, 0, Math.PI * 2); g.fill()
-      g.fillStyle = tone
-      g.beginPath(); g.arc(nx, ny, cell * 0.8, 0, Math.PI * 2); g.fill()
+      g.fillStyle = g.strokeStyle = tone
+      g.setLineDash([])
+      if (p.status === "reconnecting") {
+        g.lineWidth = 1
+        g.beginPath(); g.arc(nx, ny, r - 0.5, 0, Math.PI * 2); g.stroke()
+        g.beginPath(); g.arc(nx, ny, r, Math.PI / 2, Math.PI * 1.5); g.fill()
+      } else if (p.status === "offline") {
+        g.lineWidth = 2
+        g.beginPath(); g.arc(nx, ny, r - 1, 0, Math.PI * 2); g.stroke()
+      } else if (p.status === "never") {
+        g.strokeStyle = idle
+        g.lineWidth = 1.5
+        g.setLineDash([2, 2])
+        g.beginPath(); g.arc(nx, ny, r - 0.75, 0, Math.PI * 2); g.stroke()
+        g.setLineDash([])
+      } else {
+        g.beginPath(); g.arc(nx, ny, r, 0, Math.PI * 2); g.fill()
+      }
     }
   }, [width, height, now, theme, key])
   return (

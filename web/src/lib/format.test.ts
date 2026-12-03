@@ -4,7 +4,7 @@ import assert from "node:assert/strict"
 // requires no runner, framework or dependency.
 //
 // Nothing imports it, so the bundle never includes it.
-import { axisBytes, bandwidth, bytes, daysUntil, expiry, niceMax, nextReset, osName, pair, periodStart, projection, timeTicks, uptime } from "./format.ts"
+import { axisBytes, bandwidth, bucket, bytes, date, dateTime, daysUntil, expiry, expiryLine, MODES, niceMax, nextReset, osName, pair, periodStart, price, projection, quotaPair, timeTicks, uptime } from "./format.ts"
 
 let failed = 0
 function eq(got: unknown, want: unknown, what: string) {
@@ -29,6 +29,16 @@ eq(bytes(1024, 1), "1.0 KiB", "digits 覆盖默认档位")
 // pair: one unit when both sides share it, two when they do not.
 eq(pair(300 * 1024 ** 2, 900 * 1024 ** 2), "300.00 / 900.00 MiB", "同单位只写一次")
 eq(pair(300 * 1024 ** 2, 3 * 1024 ** 3), "300 MiB / 3.00 GiB", "跨单位各写各的")
+
+// quotaPair: both sides in the unit the quota was set in, three significant
+// digits used, the limit without padding; a dash for a node that never reported.
+eq(quotaPair(326.04 * 1024 ** 3, 1000 * 1024 ** 3, "GB"), "326 / 1000 GiB", "额度按设定单位写，上限不带小数")
+eq(quotaPair(690 * 1024 ** 3, 2 * 1024 ** 4, "TB"), "0.674 / 2 TiB", "跨单位时用量折算到额度单位")
+eq(quotaPair(12.345 * 1024 ** 3, 1.5 * 1024 ** 4, "TB"), "0.012 / 1.5 TiB", "不足 1 留三位小数，上限保留有效小数")
+eq(quotaPair(45.67 * 1024 ** 3, 500 * 1024 ** 3), "45.7 / 500 GiB", "未给单位按 GiB，两位数留一位")
+eq(quotaPair(1.234 * 1024 ** 3, 500 * 1024 ** 3, "GB"), "1.23 / 500 GiB", "一位数留两位")
+eq(quotaPair(0, 500 * 1024 ** 3, "GB"), "0 / 500 GiB", "没有用量写 0")
+eq(quotaPair(null, 500 * 1024 ** 3, "GB"), "— / 500 GiB", "从未上报写破折号")
 
 // axisBytes: ticks under three digits keep one decimal, or a narrow axis repeats
 // a label; a trailing .0 adds nothing.
@@ -70,11 +80,37 @@ eq(axisBytes(0), "0 B", "零刻度")
 }
 
 eq(uptime(0), "—", "没上报过就不写时长")
-eq(uptime(90), "1 分", "不足一小时")
+eq(uptime(90), "1 分钟", "不足一小时，单独的分钟写全")
 eq(uptime(3 * 3600 + 25 * 60), "3 小时 25 分", "不足一天")
 eq(uptime(2 * 86400 + 5 * 3600), "2 天 5 小时", "超过一天不再写分钟")
 
 eq(osName("Debian GNU/Linux 12 (bookworm)"), "Debian 12", "发行版名去掉代号")
+
+// price: the period in its short form, not the name of the billing cycle.
+{
+  const node = { price: 5, currency: "USD", billing_cycle: "monthly" }
+  eq(price(node), "$5.00 / 月", "月付写成每月")
+  eq(["quarterly", "semiannual", "yearly", "biennial", "triennial"].map((billing_cycle) => price({ ...node, billing_cycle })),
+    ["$5.00 / 季", "$5.00 / 半年", "$5.00 / 年", "$5.00 / 两年", "$5.00 / 三年"], "各周期的短写")
+  eq(price({ ...node, billing_cycle: "once" }), "$5.00 / 一次性", "没有短写的周期用其名称")
+  eq(price({ ...node, price: 0 }), "免费", "零价格")
+  eq(price({ price: 36, currency: "CHF", billing_cycle: "yearly" }), "36.00 CHF / 年", "没有符号的货币写代码")
+}
+
+eq(MODES, { sum: "下载 + 上传", max: "取较大值", up: "仅上传", down: "仅下载" }, "流量计算方式的叫法")
+eq([bucket(60), bucket(300), bucket(3600), bucket(21600), bucket(86400)], ["1 分钟", "5 分钟", "1 小时", "6 小时", "1 天"], "历史分桶的长度")
+
+// date and dateTime: one format in local time; a stored calendar day is shown
+// as it is, and a missing or unreadable value is a dash.
+{
+  const at = new Date(2026, 11, 3, 20, 33, 59)
+  eq(date(at), "2026-12-03", "日期")
+  eq(dateTime(at), "2026-12-03 20:33", "日期时间")
+  eq(dateTime(at.getTime()), "2026-12-03 20:33", "毫秒时间戳")
+  eq(dateTime(new Date(2026, 0, 5, 0, 7)), "2026-01-05 00:07", "午夜写 00 而不是 24")
+  eq(date("2027-01-01"), "2027-01-01", "已存的日历日不经时区换算")
+  eq([date(null), date(""), date("不是日期"), dateTime(undefined), dateTime(NaN)], ["—", "—", "—", "—", "—"], "没有或无法解析的时间")
+}
 
 // The billing period: a reset day past the end of a short month falls on its
 // last day, and the reset day itself already belongs to the next period.
@@ -98,6 +134,17 @@ eq(expiry({ expires_at: null }).tone, "muted", "无到期日不提醒")
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
   }
   eq([expiry({ expires_at: at(30) }).tone, expiry({ expires_at: at(5) }).tone, expiry({ expires_at: at(0) }).tone, expiry({ expires_at: at(-2) }).tone], ["muted", "warn", "warn", "bad"], "到期提醒随剩余天数加重")
+}
+{
+  const at = (days: number) => {
+    const d = new Date()
+    d.setDate(d.getDate() + days)
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+  }
+  eq(expiryLine({ expires_at: null }), "永不到期", "无到期日只写永不到期")
+  eq(expiryLine({ expires_at: at(30) }), `${at(30)} · 30 天后`, "日期与剩余天数")
+  eq(expiryLine({ expires_at: at(0) }), `${at(0)} · 今日到期`, "当天到期")
+  eq(expiryLine({ expires_at: at(-2) }), `${at(-2)} · 已过期 2 天`, "已过期")
 }
 eq([bandwidth(0), bandwidth(500), bandwidth(2500)], ["未设置", "500 Mbps", "2.5 Gbps"], "带宽按十进制写")
 eq([niceMax(0), niceMax(73), niceMax(3 * 1024 ** 2, "bytes")], [1, 80, 4 * 1024 ** 2], "坐标轴顶取整")

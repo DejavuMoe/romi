@@ -1,15 +1,15 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, type CSSProperties } from "react"
 
 import { T } from "../../../../shared/i18n.ts"
-import { connection, connectionLabel, type Node } from "../../../../shared/nodes.ts"
+import { connection, type Node } from "../../../../shared/nodes.ts"
 import { countryName } from "../../../../shared/geo.ts"
 import { numericError } from "../../../../shared/validate.ts"
 import { api, type PingTask } from "@/lib/api"
-import { Button, Check, Field, IconButton, Input } from "../../../../web/src/components/ui/controls"
+import { Button, Check, Field, Input, SearchField } from "../../../../web/src/components/ui/controls"
 import { Empty, toast } from "../../../../web/src/components/ui/feedback"
 import { Icon } from "../../../../web/src/components/ui/icon"
 import { Confirm, Dialog } from "../../../../web/src/components/ui/overlay"
-import { StatusDot } from "../../../../web/src/components/ui/status"
+import { Fact, StatusBadge, StatusDot } from "../../../../web/src/components/ui/status"
 
 import { PageLoad } from "./common"
 
@@ -114,10 +114,7 @@ function ProbeDialog({ probe, nodes, busy, onClose, onSave }: {
         <fieldset className="form-set">
           <legend>{T("执行节点")} <span className="muted num">{v.nodes.length} / {nodes.length}</span></legend>
           <div className="picker-tools">
-            <label className="search-field">
-              <Icon name="search" />
-              <input type="search" aria-label={T("筛选节点")} placeholder={T("筛选节点")} value={q} onChange={e => setQ(e.target.value)} />
-            </label>
+            <SearchField label={T("筛选节点")} placeholder={T("筛选节点")} value={q} onChange={setQ} />
             <button type="button" className="link-button" onClick={() => setV(old => ({ ...old, nodes: nodes.map(node => node.id) }))}>{T("全选")}</button>
             <button type="button" className="link-button" onClick={() => setV(old => ({ ...old, nodes: nodes.filter(node => node.online).map(node => node.id) }))}>{T("仅在线")}</button>
             <button type="button" className="link-button" onClick={() => setV(old => ({ ...old, nodes: [] }))}>{T("清空")}</button>
@@ -128,7 +125,7 @@ function ProbeDialog({ probe, nodes, busy, onClose, onSave }: {
                 key={node.id}
                 checked={v.nodes.includes(node.id)}
                 onChange={() => toggle(node.id)}
-                detail={[countryName(node.country), connectionLabel(node)].filter(Boolean).join(" · ")}
+                detail={<>{countryName(node.country) && <span>{countryName(node.country)}</span>}<StatusBadge node={node} compact /></>}
               >
                 {node.name}
               </Check>
@@ -188,7 +185,7 @@ export function Ping({ nodes }: { nodes: Node[] }) {
     setRemoving(true)
     try {
       await api(`/ping-tasks/${deleting.id}`, { method: "DELETE" })
-      toast(T("监控已删除"))
+      toast(T("监测已删除"))
       setDeleting(null)
       load()
     } catch (e) {
@@ -199,10 +196,10 @@ export function Ping({ nodes }: { nodes: Node[] }) {
   }
 
   return (
-    <PageLoad state={state} label={T("监测")} onRetry={load} detail={T(error)}>
-      <div className="stack-page">
+    <PageLoad state={state} section="probes" onRetry={load} detail={T(error)}>
+      <div className="probe-page">
         <div className="toolbar">
-          <p className="toolbar-text num">{T("{n} 个监测任务", { n: list.length })}</p>
+          <h2 className="panel-title">{T("监测任务")}<span className="count-badge num">{list.length}</span></h2>
           <div className="toolbar-end">
             <Button kind="primary" icon="plus" onClick={add}>{T("添加监测")}</Button>
           </div>
@@ -211,22 +208,19 @@ export function Ping({ nodes }: { nodes: Node[] }) {
           <Empty icon="radar" title={T("还没有监测任务")} detail={T("添加目标地址并选择节点。")} action={T("添加监测")} onAction={add} />
         ) : (
           <div className="probe-grid">
-            {list.map(task => (
-              <article key={task.id} className="probe-card">
-                <div className="probe-head">
-                  <span className="probe-icon"><Icon name="radar" size={20} /></span>
-                  <div className="probe-title">
-                    <h3>{task.name}</h3>
-                    <p className="mono">{task.target}</p>
-                  </div>
+            {list.map((task, index) => (
+              <article key={task.id} className="card probe-card" style={{ "--i": index } as CSSProperties} aria-labelledby={`probe-${task.id}`}>
+                <div className="card-head">
+                  <h3 id={`probe-${task.id}`} className="card-title"><Icon name="radar" size={16} />{task.name}</h3>
                   <div className="probe-actions">
-                    <IconButton label={T("编辑 {name}", { name: task.name })} icon="pencil" onClick={() => edit(task)} tip="top" />
-                    <IconButton label={T("删除 {name}", { name: task.name })} icon="trash-2" onClick={() => setDeleting(task)} tip="top" />
+                    <Button size="sm" icon="pencil" onClick={() => edit(task)} aria-label={T("编辑 {name}", { name: task.name })}>{T("编辑")}</Button>
+                    <Button size="sm" icon="trash-2" onClick={() => setDeleting(task)} aria-label={T("删除 {name}", { name: task.name })}>{T("删除")}</Button>
                   </div>
                 </div>
-                <dl className="probe-facts">
-                  <div><dt>{T("间隔")}</dt><dd className="num">{T("{n} 秒", { n: task.interval })}</dd></div>
-                  <div><dt>{T("执行节点")}</dt><dd className="num">{T("{n} 个", { n: task.nodes.length })}</dd></div>
+                <dl className="facts facts-2">
+                  <Fact label={T("目标地址")} mono wide>{task.target}</Fact>
+                  <Fact label={T("间隔")}><span className="num">{T("{n} 秒", { n: task.interval })}</span></Fact>
+                  <Fact label={T("执行节点")}><span className="num">{T("{n} 个", { n: task.nodes.length })}</span></Fact>
                 </dl>
                 <NodeChips ids={task.nodes} nodes={nodes} />
               </article>
@@ -246,7 +240,7 @@ export function Ping({ nodes }: { nodes: Node[] }) {
       {deleting && (
         <Confirm
           title={T("删除监测「{name}」？", { name: deleting.name })}
-          detail={T("该监控及其历史延迟记录一并删除，不可恢复。")}
+          detail={T("该监测及其历史延迟记录一并删除，不可恢复。")}
           confirmLabel={T("删除监测")}
           busy={removing}
           onClose={() => setDeleting(null)}

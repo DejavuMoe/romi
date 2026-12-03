@@ -19,6 +19,18 @@ export function pair(used: number, total: number): string {
   return `${bytes(used)} / ${bytes(total)}`
 }
 
+/**
+ * Period usage against its quota, both in the unit the quota was set in: three
+ * significant digits used, the limit without padding. A null `used` is a node
+ * that has never reported.
+ */
+export function quotaPair(used: number | null | undefined, limit: number, unit?: string): string {
+  const i = unit === "TB" ? 4 : 3
+  const v = (used || 0) / 1024 ** i
+  const u = used == null ? "—" : !v ? "0" : v.toFixed(v >= 100 ? 0 : v >= 10 ? 1 : v >= 1 ? 2 : 3)
+  return `${u} / ${Number((limit / 1024 ** i).toFixed(2))} ${UNITS[i]}`
+}
+
 /** The number and its unit apart, for layouts that set the unit smaller. */
 export function bytesParts(n: number, digits?: number) {
   const [value, unit] = bytes(n, digits).split(" ")
@@ -67,6 +79,21 @@ export function expiry(node: Pick<Node, "expires_at">): { text: string; tone: "m
   return { text: T("{n} 天后到期", { n: days }), tone: days <= 7 ? "warn" : "muted", days }
 }
 
+/** The date and how far off it is, for a row that is already labelled "到期日期". */
+export function expiryLine(node: Pick<Node, "expires_at">): string {
+  const { days, text } = expiry(node)
+  if (days === null) return text
+  return `${date(node.expires_at)} · ${days > 0 ? T("{n} 天后", { n: days }) : text}`
+}
+
+/** The length of one history bucket. */
+export function bucket(seconds: number): string {
+  return seconds < 60 ? T("{n} 秒", { n: Math.round(seconds) })
+    : seconds < 3600 ? T("{m} 分钟", { m: Math.round(seconds / 60) })
+    : seconds < 86400 ? T("{n} 小时", { n: Math.round(seconds / 3600) })
+    : T("{n} 天", { n: Math.round(seconds / 86400) })
+}
+
 /** Remove the distribution codename while keeping its version. */
 export function osName(name: string): string {
   return (name || "").replace("GNU/Linux ", "").replace(/\s*\([^)]*\)\s*$/, "")
@@ -79,11 +106,22 @@ export function bandwidth(value?: number): string {
 
 export const cycle = (key: string) => (CYCLES[key] ? T(CYCLES[key]) : key)
 
+// The period after a price, in its short form: "$5.00 / 月", "€36.00 /yr".
+const PERIODS: Record<string, () => string> = {
+  monthly: () => T("/ 月"),
+  quarterly: () => T("/ 季"),
+  semiannual: () => T("/ 半年"),
+  yearly: () => T("/ 年"),
+  biennial: () => T("/ 两年"),
+  triennial: () => T("/ 三年"),
+}
+const period = (key: string) => PERIODS[key]?.() ?? `/ ${cycle(key)}`
+
 export function price(node: Pick<Node, "price" | "currency" | "billing_cycle">): string {
-  return node.price > 0 ? `${money(node.price, node.currency)} / ${cycle(node.billing_cycle)}` : T("免费")
+  return node.price > 0 ? `${money(node.price, node.currency)} ${period(node.billing_cycle)}` : T("免费")
 }
 
-export const MODES: Record<string, string> = { sum: "上下行相加", max: "取较大值", up: "仅上行", down: "仅下行" }
+export const MODES: Record<string, string> = { sum: "下载 + 上传", max: "取较大值", up: "仅上传", down: "仅下载" }
 
 /** The next reset of the billing period, from its day of the month. */
 export function nextReset(day: number, now = new Date()): Date {
@@ -119,14 +157,36 @@ const SHAPES: Record<string, Intl.DateTimeFormatOptions> = {
   clock: { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false },
   hhmm: { hour: "2-digit", minute: "2-digit", hour12: false },
   mdhhmm: { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false },
-  full: { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false },
+  stamp: { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" },
   day: { month: "short", day: "numeric" },
 }
 const formatters: Record<string, Intl.DateTimeFormat> = {}
 const dt = (shape: string) => (formatters[`${intl()}/${shape}`] ||= new Intl.DateTimeFormat(intl(), SHAPES[shape]))
 
 export const clock = (ms: number) => dt("clock").format(ms)
-export const full = (ms: number) => dt("full").format(ms)
+
+// The one date and the one date-time of the product: 2026-12-03 and
+// 2026-12-03 20:33 in local time, the same in every language. A stored
+// YYYY-MM-DD is a calendar day and is shown as it is.
+type Moment = number | string | Date | null | undefined
+const stamp = (value: number | string | Date) =>
+  Object.fromEntries(dt("stamp").formatToParts(new Date(value)).map((p) => [p.type, p.value]))
+const known = (value: Moment): value is number | string | Date =>
+  value != null && value !== "" && !Number.isNaN(new Date(value).getTime())
+
+export function date(value: Moment): string {
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value
+  if (!known(value)) return "—"
+  const p = stamp(value)
+  return `${p.year}-${p.month}-${p.day}`
+}
+
+export function dateTime(value: Moment): string {
+  if (!known(value)) return "—"
+  const p = stamp(value)
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`
+}
+
 export const shortDate = (d: Date) => (getLocale() === "zh-CN" ? T("{m} 月 {d} 日", { m: d.getMonth() + 1, d: d.getDate() }) : dt("day").format(d))
 
 /**
