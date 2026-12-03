@@ -27,7 +27,7 @@ use axum::http::{Extensions, HeaderMap, StatusCode, Version};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post, put};
 use axum::Router;
-use chrono::{Local, Months, NaiveDate};
+use chrono::{Datelike, Local, Months, NaiveDate};
 use tokio::signal::unix::{signal, SignalKind};
 use tower_http::compression::Predicate;
 use tracing::{info, warn};
@@ -644,15 +644,45 @@ fn cycle_months(cycle: &str) -> Option<u32> {
     })
 }
 
-/// A node still reporting past its expiry date has been renewed, so the date is
-/// rolled forward by whole cycles until it lies in the future.
-fn renewed(expires: NaiveDate, cycle: &str, today: NaiveDate) -> Option<NaiveDate> {
-    let months = Months::new(cycle_months(cycle)?);
-    let mut next = expires;
-    while next < today {
-        next = next.checked_add_months(months)?;
+/// A node still reporting past its expiry date has been renewed, so the date
+/// moves forward by whole cycles to the first one on or after `today`.
+///
+/// Counted from `anchor`, the date an administrator entered, in one step rather
+/// than a cycle at a time from the stored date. Adding a month to 01-31 clamps
+/// to 02-28, and adding another to that would give 03-28 and stay on the 28th
+/// for good; adding two to 01-31 gives 03-31. The stored date must lie on the
+/// anchor's schedule -- a whole number of months after it, as a changed cycle
+/// leaves it -- or the anchor is set aside and the date anchors itself.
+///
+/// Returns the new date and the anchor it was counted from.
+fn renewed(
+    expires: NaiveDate,
+    anchor: Option<NaiveDate>,
+    cycle: &str,
+    today: NaiveDate,
+) -> Option<(NaiveDate, NaiveDate)> {
+    let step = cycle_months(cycle)?;
+    if expires >= today {
+        return None;
     }
-    (next != expires).then_some(next)
+    let months = |from: NaiveDate, to: NaiveDate| {
+        (to.year() - from.year()) * 12 + to.month() as i32 - from.month() as i32
+    };
+    let after = |anchor: NaiveDate, n: i32| anchor.checked_add_months(Months::new(u32::try_from(n).ok()?));
+    let (anchor, offset) = anchor
+        .map(|a| (a, months(a, expires)))
+        .filter(|&(a, n)| after(a, n) == Some(expires))
+        .unwrap_or((expires, 0));
+    // The fewest cycles that reach today's month; one more if that lands
+    // earlier in the month than today.
+    let behind = months(expires, today);
+    let mut cycles = ((behind + step as i32 - 1) / step as i32).max(1);
+    let mut next = after(anchor, offset + cycles * step as i32)?;
+    if next < today {
+        cycles += 1;
+        next = after(anchor, offset + cycles * step as i32)?;
+    }
+    Some((next, anchor))
 }
 
 fn renew_online_nodes(app: &App) -> Result<()> {
@@ -662,16 +692,19 @@ fn renew_online_nodes(app: &App) -> Result<()> {
     let today = Local::now().date_naive();
     let online: Vec<i64> = app.agents.read().unwrap_or_else(|e| e.into_inner()).keys().copied().collect();
     let nodes = app.db.nodes()?;
+    let anchors = app.db.expiry_anchors()?;
     let mut rolled = Vec::new();
     for node in &nodes {
         if !online.contains(&node.id) {
             continue;
         }
-        let Some(expires) = node.expires_at.as_deref().and_then(|d| d.parse::<NaiveDate>().ok()) else {
+        let Some(stored) = node.expires_at.as_deref() else { continue };
+        let Ok(expires) = stored.parse::<NaiveDate>() else { continue };
+        let anchor = anchors.get(&node.id).and_then(|d| d.parse::<NaiveDate>().ok());
+        let Some((next, anchor)) = renewed(expires, anchor, &node.billing_cycle, today) else { continue };
+        if !app.db.roll_expiry(node.id, stored, &next.to_string(), &anchor.to_string())? {
             continue;
-        };
-        let Some(next) = renewed(expires, &node.billing_cycle, today) else { continue };
-        app.db.set_expiry(node.id, &next.to_string())?;
+        }
         info!("node {} is still up past {expires}, expiry rolled to {next}", node.name);
         rolled.push((node.name.as_str(), format!("{expires} → {next}")));
     }
@@ -787,13 +820,75 @@ mod tests {
     #[test]
     fn an_expired_node_that_is_still_up_rolls_forward_whole_cycles() {
         let d = |s: &str| s.parse::<NaiveDate>().unwrap();
+        let next = |expires: &str, cycle: &str, today: &str| renewed(d(expires), None, cycle, d(today));
         // One day past a monthly expiry: the next month, clamped to its end.
-        assert_eq!(renewed(d("2026-01-31"), "monthly", d("2026-02-01")), Some(d("2026-02-28")));
-        // Years overdue: cycles are added until the date is in the future.
-        assert_eq!(renewed(d("2024-03-10"), "yearly", d("2026-08-28")), Some(d("2027-03-10")));
+        assert_eq!(next("2026-01-31", "monthly", "2026-02-01"), Some((d("2026-02-28"), d("2026-01-31"))));
+        // Years overdue: one step to the first date on or after today.
+        assert_eq!(next("2024-03-10", "yearly", "2026-08-28"), Some((d("2027-03-10"), d("2024-03-10"))));
+        assert_eq!(next("2024-03-10", "yearly", "2026-03-10"), Some((d("2026-03-10"), d("2024-03-10"))));
         // Not yet due, and one-off billing: both left unchanged.
-        assert_eq!(renewed(d("2026-09-01"), "monthly", d("2026-08-28")), None);
-        assert_eq!(renewed(d("2020-01-01"), "once", d("2026-08-28")), None);
+        assert_eq!(next("2026-09-01", "monthly", "2026-08-28"), None);
+        assert_eq!(next("2026-08-28", "monthly", "2026-08-28"), None, "due today is not yet past");
+        assert_eq!(next("2020-01-01", "once", "2026-08-28"), None);
+    }
+
+    /// Each renewal starts from what the previous one stored, as the hourly
+    /// sweep does, and must land where counting from the anchor would.
+    #[test]
+    fn renewal_counts_from_the_anchor_so_a_month_end_stays_at_the_month_end() {
+        let d = |s: &str| s.parse::<NaiveDate>().unwrap();
+        let walk = |start: &str, cycle: &str, days: &[&str]| {
+            let (mut expires, mut anchor) = (d(start), Some(d(start)));
+            days.iter()
+                .map(|today| {
+                    if let Some((next, from)) = renewed(expires, anchor, cycle, d(today)) {
+                        (expires, anchor) = (next, Some(from));
+                    }
+                    expires.to_string()
+                })
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            walk("2026-01-31", "monthly", &["2026-02-01", "2026-03-01", "2026-04-01", "2026-05-01"]),
+            ["2026-02-28", "2026-03-31", "2026-04-30", "2026-05-31"]
+        );
+        // A leap-year February holds the 29th; due on the day is not yet past.
+        assert_eq!(
+            walk("2028-01-29", "monthly", &["2028-01-30", "2028-02-29", "2028-03-01"]),
+            ["2028-02-29", "2028-02-29", "2028-03-29"]
+        );
+        assert_eq!(
+            walk("2026-11-30", "quarterly", &["2026-12-01", "2027-03-01", "2027-06-01"]),
+            ["2027-02-28", "2027-05-30", "2027-08-30"]
+        );
+        assert_eq!(
+            walk("2024-02-29", "yearly", &["2024-03-01", "2025-03-01", "2027-06-01", "2028-03-01"]),
+            ["2025-02-28", "2026-02-28", "2028-02-29", "2029-02-28"]
+        );
+        // Offline for months: one call across several cycles.
+        assert_eq!(walk("2026-01-31", "monthly", &["2026-04-15"]), ["2026-04-30"]);
+        assert_eq!(walk("2026-01-31", "quarterly", &["2026-10-31"]), ["2026-10-31"]);
+        assert_eq!(walk("2026-01-31", "quarterly", &["2026-11-01"]), ["2027-01-31"]);
+    }
+
+    #[test]
+    fn an_anchor_the_stored_date_is_not_on_is_set_aside() {
+        let d = |s: &str| s.parse::<NaiveDate>().unwrap();
+        // A changed cycle keeps the anchor: the date is still whole months on.
+        assert_eq!(
+            renewed(d("2026-02-28"), Some(d("2026-01-31")), "quarterly", d("2026-03-01")),
+            Some((d("2026-05-31"), d("2026-01-31")))
+        );
+        // A date that is not whole months from the anchor, or before it,
+        // anchors itself rather than being moved onto the anchor's day.
+        assert_eq!(
+            renewed(d("2026-02-27"), Some(d("2026-01-31")), "monthly", d("2026-03-01")),
+            Some((d("2026-03-27"), d("2026-02-27")))
+        );
+        assert_eq!(
+            renewed(d("2026-02-28"), Some(d("2026-05-31")), "monthly", d("2026-03-01")),
+            Some((d("2026-03-28"), d("2026-02-28")))
+        );
     }
 
     #[tokio::test]

@@ -2090,6 +2090,39 @@ fn v2_upgrade_preserves_private_nodes_and_old_history() {
     std::fs::remove_file(copy).unwrap();
 }
 
+/// The expiry anchor follows every date an administrator enters, and only
+/// those: a renewal moves the date but not the anchor, and a renewal racing an
+/// administrator's edit leaves the edit in place.
+#[test]
+fn the_expiry_anchor_follows_the_administrator_not_the_renewal() {
+    let db = db();
+    let anchor = |id| db.expiry_anchors().unwrap().get(&id).cloned();
+    let set = |id, v| db.update_node(id, &serde_json::from_value::<NodePatch>(v).unwrap()).unwrap();
+    let id = db
+        .create_node(
+            &Node { name: "a".into(), expires_at: Some("2026-01-31".into()), ..Default::default() },
+            "a",
+        )
+        .unwrap();
+    assert_eq!(anchor(id).as_deref(), Some("2026-01-31"), "set on creation");
+    assert_eq!(anchor(db.create_node(&Node::default(), "b").unwrap()), None, "no date, no anchor");
+
+    assert!(db.roll_expiry(id, "2026-01-31", "2026-02-28", "2026-01-31").unwrap());
+    assert_eq!(db.node(id).unwrap().unwrap().expires_at.as_deref(), Some("2026-02-28"));
+    assert_eq!(anchor(id).as_deref(), Some("2026-01-31"), "a renewal keeps it");
+    assert!(!db.roll_expiry(id, "2026-01-31", "2026-03-31", "2026-01-31").unwrap(), "a stale renewal");
+    assert_eq!(db.node(id).unwrap().unwrap().expires_at.as_deref(), Some("2026-02-28"));
+
+    set(id, serde_json::json!({"remark": "x"}));
+    assert_eq!(anchor(id).as_deref(), Some("2026-01-31"), "an edit without a date");
+    set(id, serde_json::json!({"expires_at": "2026-02-28"}));
+    assert_eq!(anchor(id).as_deref(), Some("2026-01-31"), "the date it already has is no new date");
+    set(id, serde_json::json!({"expires_at": "2026-06-30"}));
+    assert_eq!(anchor(id).as_deref(), Some("2026-06-30"));
+    set(id, serde_json::json!({"expires_at": null}));
+    assert_eq!(anchor(id), None, "cleared with the date");
+}
+
 /// What a v0.2.0 hub leaves behind: schema 3, whose `node` has no anchor. Its
 /// DDL is the one this build declares minus that last column, so dropping it
 /// rebuilds the same file. The migration anchors each date where it stands; an
