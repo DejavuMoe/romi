@@ -196,6 +196,17 @@ class InstallerTests(unittest.TestCase):
             self.assertIn('systemd', result.stderr)
         self.assertFalse((self.prefix / 'opt').exists())
 
+    def test_hub_refuses_a_musl_release_target(self):
+        release = FixtureRelease(self.base, 'hub')
+        metadata = json.loads((release.root / 'release.json').read_text())
+        metadata['target'] = MUSL_TARGET
+        (release.root / 'release.json').write_text(json.dumps(metadata))
+        result = run('sh', str(release.install), '--root-prefix', str(self.prefix),
+                     '--site', 'https://hub.example.com', '--no-start')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f'unsupported Hub release target: {MUSL_TARGET}', result.stderr)
+        self.assertFalse((self.prefix / 'opt').exists())
+
     def test_agent_openrc_service_is_unprivileged_and_keeps_tokens_out_of_argv(self):
         binary = f'#!/bin/sh\necho "romi-agent {VERSION}"\n'.encode()
         agent_root = self.base / 'agent-host'
