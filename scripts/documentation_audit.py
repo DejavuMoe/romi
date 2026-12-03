@@ -11,7 +11,7 @@ from urllib.parse import unquote, urlsplit
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-ENTRY_DOCS = {"README.md", "AGENTS.md", "server/README.md", "agent/README.md", "web/README.md"}
+ENTRY_DOCS = {"README.md", "README.zh-CN.md", "README.zh-TW.md", "README.ja.md", "AGENTS.md", "server/README.md", "agent/README.md", "web/README.md"}
 REPORT = "docs/experiments/documentation.md"
 SOURCE = ("server/src/", "agent/src/", "admin/src/", "web/src/", "shared/", "styles/")
 
