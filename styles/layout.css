@@ -333,11 +333,6 @@ label:has(> input[type="checkbox"]) { min-height: 32px; }
 @media (forced-colors: active) {
   :where(input[type="checkbox"]) { appearance: auto; }
 }
-.recharts-tooltip-wrapper { max-width: calc(100vw - 32px); }
-.recharts-tooltip-item { white-space: normal; overflow-wrap: anywhere; }
-.recharts-brush-slide { fill: var(--accent-soft); fill-opacity: 1; }
-.recharts-brush-traveller line { stroke: var(--on-accent); }
-.recharts-brush-texts text { fill: var(--text); }
 [data-tone="normal"] { --usage-color: var(--ok-ink); }
 [data-tone="warning"] { --usage-color: var(--warn-ink); }
 [data-tone="critical"] { --usage-color: var(--bad-ink); }
