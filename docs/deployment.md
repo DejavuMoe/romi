@@ -303,6 +303,77 @@ capabilities 全部移除，no-new-privileges 开启，默认内存限制 64 MiB
 不需要 privileged 或 Docker socket。移除这些宿主视图后，采集结果不再代表完整的宿主机指标。
 Docker Desktop 的宿主视图是它的 Linux VM，不代表 Windows/macOS 的物理宿主。
 
+## 卸载
+
+romi 不提供卸载脚本。以下命令以 root 执行，逐项删除安装器创建的内容；同一台机器同时装了 Hub 与 Agent 时，
+两者共用的 `/opt/romi` 与 `/etc/romi` 留到最后一个组件卸载时再删除。
+
+### 卸载 Agent
+
+先在面板删除该节点：Hub 断开它的连接，删除节点记录（令牌随之失效）及该节点的指标、流量与探测历史。
+Agent 在节点上不保存数据，没有数据目录。
+
+systemd：
+
+```sh
+systemctl disable --now romi-agent.service
+rm -f /etc/systemd/system/romi-agent.service
+systemctl daemon-reload
+```
+
+OpenRC：
+
+```sh
+rc-service romi-agent stop
+rc-update del romi-agent default
+rm -f /etc/init.d/romi-agent /var/log/romi-agent.log
+```
+
+然后删除文件与账号：
+
+```sh
+rm -rf /opt/romi/agent            # 全部版本目录与 current
+rm -f /etc/romi/agent.env         # 地址、令牌与间隔
+userdel romi-agent                # Alpine：deluser romi-agent
+getent group romi-agent >/dev/null && groupdel romi-agent   # Alpine：delgroup romi-agent
+```
+
+账号的主目录 `/var/lib/romi-agent` 只是登记值，安装器不创建它。Docker 部署只需在 compose 目录执行 `docker compose down`，
+再删除该目录（含 `agent.env`）和镜像。
+
+### 卸载 Hub
+
+`/var/lib/romi` 存放数据库（`romi.duckdb` 及其 `.wal`、`.lock`）、可选的 Country 数据库、DuckDB 临时目录 `tmp/`、
+Agent 分发缓存 `distribution/` 和尚未删除的 `bootstrap-password`。需要保留历史时，先在面板「数据」页下载应用备份；
+保留数据库本身只能在停止 Hub 之后复制整个目录。
+
+```sh
+systemctl disable --now romi-hub.service
+rm -f /etc/systemd/system/romi-hub.service
+systemctl daemon-reload
+rm -rf /opt/romi/hub              # 全部版本目录（含随附的 romi-agent）与 current
+rm -f /etc/romi/hub.env
+rm -rf /var/lib/romi              # 数据：要保留时跳过本行及以下两行
+userdel romi
+getent group romi >/dev/null && groupdel romi
+```
+
+保留 `/var/lib/romi` 时也保留 `romi` 账号与组：数据库等文件属于该账号，重新安装只会把目录本身与新建的 `tmp` 改回 `romi`，
+不会修改已有文件的属主，换成新建的同名账号后 Hub 可能无法打开数据库。
+同时删掉反向代理中指向 Hub 的站点配置。
+
+### 共用目录
+
+两个组件都卸载后删除共用目录：
+
+```sh
+rmdir /opt/romi
+rm -rf /etc/romi
+```
+
+只卸载 Hub 而保留 Agent 时，`/etc/romi` 仍是 Hub 安装器设置的 `root:romi`、0750，可执行 `chown root:root /etc/romi`；
+Agent 由 root 读取 `agent.env`，不依赖该组。
+
 ## 资源
 
 建议 Hub 从 1 GiB RAM 起配置，并随历史规模、并发查询与备份/恢复实测调整；DuckDB 参数与默认值见[存储](storage.md)。
