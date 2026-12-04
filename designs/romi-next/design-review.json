@@ -3,64 +3,11 @@
   "assets": [
     {
       "path": "index.html",
-      "status": "approved",
-      "approvalEvidence": "Maintainer, 2026-12-04, asked whether the nine prototype changes at design commit af2a70c (previewed at http://127.0.0.1:4311/romi-next/index.html) are approved for production: \"批准，按原型实施\"; on the traffic alert line: \"后台统一，公开页不变\".",
-      "fingerprint": {
-        "algorithm": "sha256",
-        "files": {
-          "admin-nodes.jsx": "a0df195c23a8ac761c248739f81d4d52375e41d0cf7673f329aaa2d9622ae8b0",
-          "admin-sections.jsx": "7b3b92c0fa6701c6a56dabfae9b6040bafb4eeba0befeb482091f8a3863a63c4",
-          "admin.css": "44a7cc67517b909e325d2ffd4e93976f5f1b7e2e6cc331e393061ccad6fb8495",
-          "admin.jsx": "446269c32cfce2a479577aead8de1a92f824576f34260d3b039f4a39504b9e8b",
-          "atlas.jsx": "a98d4e3f276353924ba0f59b50e24b3a383cb5ec802dcbdac3ad9e41818410c8",
-          "charts.jsx": "7924a888d817be7c77475452bd4b45926406be856ae722a5d4aca1bcb2be043e",
-          "detail.jsx": "a94340a1624434f91718968d6577881da0cfe38a273b710f77690dda4713e515",
-          "fixtures.js": "31de8f0c87148454b3ce1b6ac0494cea8d9e41fd7225c22c1330ecb0826166f7",
-          "fleet.jsx": "e4cee319270da8fed667df57bd9d820653a200a4ccc82352a08cf58181a7b5a7",
-          "format.js": "ba0e5527f33fd377c21b902bc917d4ca18364be4a7a86590e73338c0af46053e",
-          "geo.js": "fc6a4a343e82c579568d3ae452c217f08aee6ea5fa92309c070c85667d74b93d",
-          "i18n.js": "32c18eb0409fa555ab40f070ce6f94a78e017e135968354ecc27d696cb421463",
-          "icons.js": "050f3f862469cc0b357baf443c833fa7f205e9ee5e6df4f7564c987631718198",
-          "index.html": "1055b3e240c43a0b80e90c11656af1b5f4675b8d250991a2878ba3fe6e46c753",
-          "land.js": "ba5569cf087442bb88420202c8ec1c653771e42ec414f496e0349403698d39f5",
-          "locale-en.js": "dd9c7935e678add16db5bca7b80d4fba9953e3ee51e8d5e1b61aed3642a09619",
-          "pages.css": "5fd2352c808ba0fd3c811a275d2817829422b30d2446fa93d32cca89c50239bb",
-          "palette.jsx": "316a567e263efe0af87cbc403e3d6869f439f53fe260e1af6fccd75089c5e3db",
-          "sim.js": "46cb73a5d54e14eca97bde8ef7d674473ad0f9628987fb07874c8d07d83953d0",
-          "styles.css": "a98bfe10bc0579cf52a3970948a01a56951be6970e6a279afe8f3ffdf22734b5",
-          "ui.jsx": "814fa7203e9b9e57643e90fa2f2bf953823ddc62f60f25d7f2e111623b4c1160"
-        },
-        "mapping": "4d4e7ed298ccc06c9fb5eb4ef939b88052ec30b5675d86c06e4ca0b0f2a8c2a9"
-      }
+      "status": "needs-review"
     },
     {
       "path": "public.html",
-      "status": "approved",
-      "approvalEvidence": "Maintainer, 2026-12-04, asked whether the nine prototype changes at design commit af2a70c (previewed at http://127.0.0.1:4311/romi-next/index.html) are approved for production: \"批准，按原型实施\"; on the traffic alert line: \"后台统一，公开页不变\".",
-      "fingerprint": {
-        "algorithm": "sha256",
-        "files": {
-          "atlas.jsx": "a98d4e3f276353924ba0f59b50e24b3a383cb5ec802dcbdac3ad9e41818410c8",
-          "charts.jsx": "7924a888d817be7c77475452bd4b45926406be856ae722a5d4aca1bcb2be043e",
-          "detail.jsx": "a94340a1624434f91718968d6577881da0cfe38a273b710f77690dda4713e515",
-          "fixtures.js": "31de8f0c87148454b3ce1b6ac0494cea8d9e41fd7225c22c1330ecb0826166f7",
-          "fleet.jsx": "e4cee319270da8fed667df57bd9d820653a200a4ccc82352a08cf58181a7b5a7",
-          "format.js": "ba0e5527f33fd377c21b902bc917d4ca18364be4a7a86590e73338c0af46053e",
-          "geo.js": "fc6a4a343e82c579568d3ae452c217f08aee6ea5fa92309c070c85667d74b93d",
-          "i18n.js": "32c18eb0409fa555ab40f070ce6f94a78e017e135968354ecc27d696cb421463",
-          "icons.js": "050f3f862469cc0b357baf443c833fa7f205e9ee5e6df4f7564c987631718198",
-          "land.js": "ba5569cf087442bb88420202c8ec1c653771e42ec414f496e0349403698d39f5",
-          "locale-en.js": "dd9c7935e678add16db5bca7b80d4fba9953e3ee51e8d5e1b61aed3642a09619",
-          "pages.css": "5fd2352c808ba0fd3c811a275d2817829422b30d2446fa93d32cca89c50239bb",
-          "palette.jsx": "316a567e263efe0af87cbc403e3d6869f439f53fe260e1af6fccd75089c5e3db",
-          "public.html": "99288820433788604eb6970f7725031ae9d445cde3cc21a7353e37e0986ffca2",
-          "public.jsx": "3f6418e2db92dcd0ee9a6e34bca2b5d18dbd07a0468e643eb2643a4672b5e586",
-          "sim.js": "46cb73a5d54e14eca97bde8ef7d674473ad0f9628987fb07874c8d07d83953d0",
-          "styles.css": "a98bfe10bc0579cf52a3970948a01a56951be6970e6a279afe8f3ffdf22734b5",
-          "ui.jsx": "814fa7203e9b9e57643e90fa2f2bf953823ddc62f60f25d7f2e111623b4c1160"
-        },
-        "mapping": "95aafc2aa2a8788ad8932c6a7dcebea8255cbaf8710c7674c319e3e63d1002c8"
-      }
+      "status": "needs-review"
     },
     {
       "path": "system.html",
