@@ -40,6 +40,20 @@ Credentials in the notification settings are returned only as a configured marke
 | Notifications / settings / security | Loading and configured values | Load retry, save / test errors | Secrets are masked; test is disabled while there are unsaved changes; changing the account/password requires the current password, and errors are shown in place | Saving / sending |
 | Data | Statistics, no details | Backup / restore / maintenance failures; on refresh failure the data already shown is kept and a retry is offered | Administrator permission; archives and chunks have size limits; restore is not possible without the current password or without ticking that the backup has been kept; the current password is verified first, and the upload happens only after it passes | Password verification and chunk progress, AbortController cancel (disabled during validation), restore confirmation |
 
+## Connection state, unsaved edits and confirmations
+
+- The live badge reads one of four ways: Live, Refreshing every 5 s, Data late, Disconnected. After the live connection drops, "Refreshing every 5 s" appears only once a poll has answered; until then the badge reads Disconnected. The notice says accordingly whether the page is polling or reconnecting.
+- A page hidden for 30 seconds closes its live connection and stops polling, and takes both up again when shown.
+- The search text and status filter of the public page and the admin Nodes page are kept across a visit to a node's detail page, and cleared when the page is reloaded.
+- Each of the inspector's four tabs keeps its unsaved input; a tab with edits is marked, and closing the inspector asks before discarding them.
+- Closing the add-node dialog at the step that shows the one-time token asks first; so does clearing the Telegram Bot Token.
+- The probe's node selection selects all, selects only online, or clears within the current filter result.
+- A failure toast stays until it is closed, and a success toast goes away by itself; a toast does not intercept clicks on the controls beneath it, only its close button takes them.
+- The retry button in an empty or error state stays busy until the request finishes. A node address opened directly on the public page shows an error with a retry when it cannot be read.
+- An offline alert switch shows the chosen state as soon as it is pressed and goes back if the Hub refuses; the switches of different nodes do not block each other.
+- The inspector and the node detail in the admin panel draw the traffic alert line at the traffic threshold from the notification settings; the public page draws it at a fixed 80%.
+- The registration window countdown runs on the Hub's clock and is not affected by a browser clock that is off.
+
 ## Interface mapping
 
 | Action | HTTP / WS | Failure semantics |
