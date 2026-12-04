@@ -224,6 +224,8 @@ After the installation completes:
 - the service injects the token through `EnvironmentFile`;
 - old version directories are kept.
 
+After the service starts, the installer checks the Agent log to see whether it reached the Hub: it prints `is active and connected to <Hub>` when it did, and a warning with the reason the Agent logged (a refused token or an unreachable address, for example) when it did not within 15 seconds. The Agent keeps retrying and the installer still exits with 0.
+
 Bulk registration window mode:
 
 ```sh
@@ -236,6 +238,8 @@ tmp=$(mktemp) && trap 'rm -f "$tmp"' EXIT \
 A registration key can be used by up to 100 nodes within the one-hour window, and each registration exchanges it for that node's own long-lived token. The short-lived key appears in automation commands and shell history; the long-lived token is written only to the
 protected env file and is not printed. The installer sends the local hostname with the registration request, but the Hub does not use it for naming: new nodes are public by default,
 and their name is a random `node-` followed by 6 lowercase letters or digits; the hostname is reported after the Agent connects and is shown only in the admin view.
+
+The key is exchanged only after every installation step on the host has succeeded, so a failure on the way leaves no node without a token on the Hub. When `agent.env` already holds a token for the same Hub, running with `--register-key` again keeps the existing node: the key is not used and no node is added. To register the host as a new node, delete `/etc/romi/agent.env` first.
 
 Updating is an explicit operational action: run the installer again and provide the node's permanent token again (interactively or with `--token-stdin`); the installer does not reuse the old token
 in `agent.env`. If the token is lost, rotate it in the panel; the old connection is dropped. Without `--interval`, the report interval returns to the default of 5 seconds, while `--iface` is kept.
@@ -314,6 +318,7 @@ Host network/PID/UTS and `/:/host:ro` are used to read the real metrics of the h
 all capabilities removed, no-new-privileges on, a default memory limit of 64 MiB and a PID limit of 32;
 it needs neither privileged mode nor the Docker socket. Once these host views are removed, the collected data no longer represents the complete host metrics.
 On Docker Desktop, the host view is its Linux VM, which does not represent the physical Windows/macOS host.
+Mounts added to or removed from the host after the container starts do not appear in the container's `/host`, so the disk total is then inaccurate; run `docker compose restart` after a mount change.
 
 ## Uninstall
 

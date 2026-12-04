@@ -224,6 +224,8 @@ glibc 更舊、偵測不到 glibc 或主機是 Alpine 時安裝靜態連結的 m
 - service 透過 `EnvironmentFile` 注入權杖；
 - 舊版本目錄保留。
 
+服務啟動後，安裝程式從 Agent 日誌確認它是否連上 Hub：連上時輸出 `is active and connected to <Hub>`；15 秒內沒有連上則輸出警告和 Agent 記錄的原因（例如權杖被拒絕、位址無法連線）。Agent 會繼續重試，安裝程式仍以 0 結束。
+
 批量註冊視窗模式：
 
 ```sh
@@ -236,6 +238,8 @@ tmp=$(mktemp) && trap 'rm -f "$tmp"' EXIT \
 註冊金鑰在一小時視窗內可供最多 100 台節點使用，每次註冊換取各自的長期權杖；短期 key 會出現在自動化指令和 shell 歷史中，長期權杖只寫入
 受保護的 env 檔案，不列印。安裝程式註冊時隨請求傳送本機主機名稱，Hub 不用它命名：新節點預設公開，
 名稱是隨機的 `node-` 加 6 位小寫字母或數字；主機名稱在 Agent 連線後回報，只在管理介面顯示。
+
+key 在本機的安裝步驟全部成功之後才交換，中途失敗不會在 Hub 留下沒有權杖的節點。`agent.env` 已有同一 Hub 的權杖時，再次以 `--register-key` 執行會保留現有節點：不消耗 key，也不新增節點；要把這台主機註冊為新節點，先刪除 `/etc/romi/agent.env`。
 
 更新是明確的維運操作：重新執行安裝程式，並再次提供該節點的永久權杖（互動輸入或 `--token-stdin`）；安裝程式不重用
 `agent.env` 中的舊權杖。權杖遺失時在面板輪換權杖，舊連線隨之中斷。未傳 `--interval` 時回報間隔恢復為預設的 5 秒，`--iface` 則會保留。
@@ -314,6 +318,7 @@ host network/PID/UTS 與 `/:/host:ro` 用於讀取宿主機真實指標。容器
 capabilities 全部移除，no-new-privileges 開啟，預設記憶體限制 64 MiB、PID 限制 32；
 不需要 privileged 或 Docker socket。移除這些宿主視圖後，採集結果不再代表完整的宿主機指標。
 Docker Desktop 的宿主視圖是它的 Linux VM，不代表 Windows/macOS 的實體宿主。
+容器啟動後宿主機新增或卸載的掛載不會出現在容器的 `/host` 中，磁碟合計因此不準確；掛載變化後執行 `docker compose restart`。
 
 ## 解除安裝
 
