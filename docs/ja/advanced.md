@@ -37,7 +37,7 @@ Agent は既定でインターフェースを自動選択し、ブリッジ、bo
 | --- | --- |
 | `--iface 'eth1'` | `eth1` のみ集計 |
 | `--iface 'eth0,eth1'` | この 2 つのインターフェースのみ集計 |
-| `--iface '-docker0'` | 既定の集合から `docker0` を除外 |
+| `--iface '-eth1'` | 既定の集合から `eth1` を除外 |
 | `--iface ''` | 自動判定に戻す |
 
 設定は `agent.env` の `ROMI_IFACE` に保存され、以後のアップグレードで `--iface` を指定しなかった場合は自動的に保持されます。Docker デプロイでは、`agent.env` に `ROMI_IFACE=eth1` の 1 行を追加します。
@@ -56,7 +56,8 @@ Agent は既定でインターフェースを自動選択し、ブリッジ、bo
 - **標準入力からトークンを渡す**：トークンはコマンドラインにも shell 履歴にも残りません。
 
   ```sh
-  printf '%s' "$ROMI_TOKEN" | sudo sh "$tmp" --server 'https://hub.example.com' --token-stdin
+  printf '%s
+' "$ROMI_TOKEN" | sudo sh "$tmp" --server 'https://hub.example.com' --token-stdin
   ```
 
 ## 多数のノードを接続する

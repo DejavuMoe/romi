@@ -37,7 +37,7 @@ Agent 默认自动选择接口，并避免重复统计网桥、bond、隧道等�
 | --- | --- |
 | `--iface 'eth1'` | 只统计 `eth1` |
 | `--iface 'eth0,eth1'` | 只统计这两个接口 |
-| `--iface '-docker0'` | 在默认集合中排除 `docker0` |
+| `--iface '-eth1'` | 在默认集合中排除 `eth1` |
 | `--iface ''` | 恢复自动识别 |
 
 设置保存在 `agent.env` 的 `ROMI_IFACE`，以后升级不带 `--iface` 时自动保留。Docker 部署在 `agent.env` 中加一行 `ROMI_IFACE=eth1`。
@@ -56,7 +56,8 @@ Agent 默认自动选择接口，并避免重复统计网桥、bond、隧道等�
 - **从标准输入传令牌**：令牌不进入命令行和 shell 历史。
 
   ```sh
-  printf '%s' "$ROMI_TOKEN" | sudo sh "$tmp" --server 'https://hub.example.com' --token-stdin
+  printf '%s
+' "$ROMI_TOKEN" | sudo sh "$tmp" --server 'https://hub.example.com' --token-stdin
   ```
 
 ## 接入很多节点
