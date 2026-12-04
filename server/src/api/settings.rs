@@ -199,12 +199,10 @@ pub async fn save_settings(
         if key == "admin_password" || key == "admin_username" {
             let changed = storage(&app, move |db| {
                 if key == "admin_password" {
-                    let h = hash_password(&value)?;
-                    db.set("admin_password_hash", &h)?;
+                    db.set_credential("admin_password_hash", &hash_password(&value)?)
                 } else {
-                    db.set("admin_username", &value)?;
+                    db.set_credential("admin_username", &value)
                 }
-                db.drop_all_sessions()
             })
             .await;
             let issued = match changed {
