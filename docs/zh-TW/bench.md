@@ -11,7 +11,6 @@
 | `scripts/design_baseline.py` | 對已驗證的基線發行版執行同一組端到端負載檢查 |
 | `scripts/rollup_ablation.py` | 分鐘明細與小時彙總的查詢比較，使用正式環境 schema/SQL；需要與引擎同版本的 Python duckdb 2.0.1 |
 | `scripts/check_live_capacity.py` | 以真實通訊端檢查即時連線席位與關閉後回收 |
-| `scripts/ci_ablation.py` | 在新 runner 上測量完整 CI 門檻與診斷消融 |
 | `scripts/frontend_ablation.mjs` | 目前格式化函式與本機基線版本的差分檢查 |
 | `server/src/bin/romi-bench.rs` | bench feature 下的資料產生與 SQL profile，不進入發行執行檔 |
 | `scripts/documentation_audit.py` | 文件規模與重複度、本機連結；文件消融時確認正式環境原始碼未變。不測執行效能，也不驗證文件與原始碼的語意一致 |

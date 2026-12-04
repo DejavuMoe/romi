@@ -10,11 +10,11 @@ Linux でロックされた依存関係をインストールし、完全なチ�
 make setup && make check-linux
 ```
 
-`make check-linux` には、2 つのフロントエンドのビルド、lint/ユニットテスト、Rust の fmt/Clippy/テスト、インストーラとリハーサルドライバーのオフラインチェック、
+`make check-linux` には、2 つのフロントエンドのビルド、lint/ユニットテスト、Rust の fmt/Clippy/テスト（`cargo nextest` が各テストを独立したプロセスで並列実行する。バージョンは `mise.toml` で固定）、インストーラとリハーサルドライバーのオフラインチェック、
 およびバージョンの同期（[検証状況](../readiness.md)にある現在のバージョンのセクションを含む）とサードパーティライセンス一覧の照合が含まれます。
 依存関係を変更したら `python3 scripts/third_party.py generate` を実行して `THIRD_PARTY_LICENSES.txt` を再生成してください。そうしないと `make check-licenses` が失敗します。
 Rust 依存関係のセキュリティアドバイザリ、ライセンス、禁止クレート（OpenSSL/native-tls）、取得元はルートの `deny.toml` で制約されています。
-ローカルでは `cargo deny --manifest-path server/Cargo.toml check`（`agent/` も同様）で確認します。Dependencies ワークフローは PR、master へのプッシュ、毎日の定期実行で動作しますが、必須チェックでもリリースゲートでもありません。
+ローカルでは `cargo deny --manifest-path server/Cargo.toml check`（`agent/` も同様）で確認します。Dependencies ワークフローは Rust の依存関係または `deny.toml` を変更する PR と master へのプッシュ、および毎日の定期実行で動作しますが、必須チェックでもリリースゲートでもありません。
 これには Git メタデータは不要です。`make check` は、一時的な Git リポジトリを変更するリリースチェック（`make check-release-scripts`）も実行するため、完全な Git チェックアウトまたは使い捨ての CI 環境が必要です。
 `documentation_audit.py check` は `git ls-files` を使って、`docs/`、ルートの README とその翻訳（`README.zh-CN.md`、`README.zh-TW.md`、`README.ja.md`）、AGENTS、コンポーネントの README、`THIRD_PARTY_NOTICES.md`、デザインの README のローカルリンクを検査します。
 これも Git メタデータのあるチェックアウトで実行する必要があります。
@@ -46,11 +46,11 @@ make live-capacity
 Hub のビルドには生成済みのフロントエンドページが必要です。Cargo を直接呼び出す前に `make frontend` を実行してください。
 各 E2E は独立した Hub、データベース、ループバックのランダムなポートを使い、既存のインスタンスや本番の資格情報は使いません。
 チャートの障害テストは指定したリクエストだけをインターセプトし、残りのリクエストは実際の Hub に流れます。Agent のレポートと履歴の計算は、それぞれ smoke と Rust テストがカバーします。
-`make live-capacity` は実際のソケットで、リアルタイム接続の各種の枠（数値は[アーキテクチャ](architecture.md)を参照）とクローズ後の枠の回収を検査します。CI はパッケージ化した成果物に対して同じスクリプトを実行するので、これらの上限を変更するときはローカルで先に実行してください。
+`make live-capacity` は実際のソケットで、リアルタイム接続の各種の枠（数値は[アーキテクチャ](architecture.md)を参照）とクローズ後の枠の回収を検査します。CI は x86_64 GNU のリリースビルドのバイナリに対して同じスクリプトを実行するので、これらの上限を変更するときはローカルで先に実行してください。
 
 重点は、セッション、匿名の分離、保存/更新、エラーからの復旧、詳細のナビゲーション、リソースの欠測、コピー、既定ビュー、モバイルナビゲーションです。
 デスクトップ/モバイルの Chromium エミュレーションは、実際の iOS/Safari、タッチハードウェア、スクリーンリーダーでの検証の代わりにはなりません。
-実際の HTTPS リバースプロキシと systemd は Release Rehearsal で検証し、Agent の OpenRC インストールは Linux platforms の OpenRC ジョブが GNU Hub に対して検証します。[リリース](release.md)を参照してください。
+実際の HTTPS リバースプロキシと systemd は Release Rehearsal で検証し、Agent の OpenRC インストールは CI の OpenRC ジョブが GNU Hub に対して検証します。[リリース](release.md)を参照してください。
 バックアップと復元は Rust のストレージテストと E2E がカバーします。バージョンをまたぐアップグレードには自動リハーサルがありません。
 
 失敗レポートは `playwright-report/` と `test-results/` に出力され、どちらもコミットしません。スクリーンショットとログに、資格情報、データベース、ブラウザの認証状態を含めてはいけません。

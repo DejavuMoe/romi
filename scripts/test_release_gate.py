@@ -50,7 +50,7 @@ class ReleaseGateTests(unittest.TestCase):
         for jobs in ([], [job, job], *[
             [dict(job, **{field: value})] for field, value in (
                 ("conclusion", "skipped"), ("conclusion", "failure"), ("status", "in_progress"),
-                ("name", "PR gate not run (ablation)"), ("head_sha", "b" * 40),
+                ("name", "Clippy and Rust tests"), ("head_sha", "b" * 40),
                 ("run_attempt", 1), ("run_id", 99),
             )
         ]):

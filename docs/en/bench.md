@@ -11,7 +11,6 @@ The tools below measure the cost of reporting, history queries and maintenance. 
 | `scripts/design_baseline.py` | Runs the same set of end-to-end load checks against a verified baseline release |
 | `scripts/rollup_ablation.py` | Query comparison of minute detail versus hourly rollups, using the production schema/SQL; needs Python duckdb 2.0.1 of the same version as the engine |
 | `scripts/check_live_capacity.py` | Real-socket check of live connection seats and their reclaiming after closing |
-| `scripts/ci_ablation.py` | Measures the full CI gate and diagnostic ablations on a fresh runner |
 | `scripts/frontend_ablation.mjs` | Differential check of the current formatting functions against the local baseline version |
 | `server/src/bin/romi-bench.rs` | Data generation and SQL profiles under the bench feature; not part of the release binaries |
 | `scripts/documentation_audit.py` | Documentation size and duplication, local links; confirms that production source is unchanged during documentation ablation. It does not measure runtime performance, and does not verify semantic consistency between the documentation and the source |

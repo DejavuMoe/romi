@@ -19,9 +19,30 @@ IMAGES = {
 }
 
 
+# Hosted runners have 4 CPUs and 16 GiB. Bundled DuckDB is hundreds of C++
+# translation units, so every CPU compiles; the memory cap leaves the host room.
+JOBS = str(os.cpu_count() or 2)
+
+
 def run(*command, **kwargs):
     print("+", " ".join(map(str, command)), flush=True)
     return subprocess.run(list(map(str, command)), check=True, cwd=ROOT, **kwargs)
+
+
+def in_builder(target, *command):
+    run("docker", "run", "--rm", "--init", "--cpus=" + JOBS, "--memory=12g",
+        "-v", str(ROOT) + ":/workspace", "-w", "/workspace",
+        "-e", "ROMI_SOURCE_SHA=" + os.environ.get("GITHUB_SHA", "working-tree"),
+        "-e", "CARGO_HOME=/workspace/target/platform/cargo-home",
+        "-e", "CARGO_TARGET_DIR=/workspace/target/platform/" + target + "/cargo",
+        "-e", "CARGO_BUILD_JOBS=" + JOBS, "-e", "RUSTUP_TOOLCHAIN=1.98.1",
+        "romi-builder:" + target, *command)
+
+
+def hourly_tests(target):
+    """Hourly backup semantics, release-built, on this native CPU and in the shipping image."""
+    in_builder(target, "cargo", "test", "--locked", "--release", "--manifest-path", "server/Cargo.toml",
+               "db::tests::hourly_", "--", "--test-threads=1")
 
 
 def build(target, inside):
@@ -34,14 +55,10 @@ def build(target, inside):
         builder = "romi-builder:" + target
         run("docker", "build", "--build-arg", "BUILD_IMAGE=" + image,
             "--build-arg", "LIBC=" + target.split("-")[-1], "-t", builder, ROOT / "deploy/build")
-        run("docker", "run", "--rm", "--init", "--cpus=2", "--memory=8g",
-            "-v", str(ROOT) + ":/workspace", "-w", "/workspace",
-            "-e", "ROMI_SOURCE_SHA=" + os.environ.get("GITHUB_SHA", "working-tree"),
-            "-e", "CARGO_HOME=/workspace/target/platform/cargo-home",
-            builder, "python3", "scripts/platform_build.py", "--target", target, "--inside")
+        in_builder(target, "python3", "scripts/platform_build.py", "--target", target, "--inside")
         return
     os.environ["CARGO_TARGET_DIR"] = str(out / "cargo")
-    os.environ["CARGO_BUILD_JOBS"] = "2"
+    os.environ["CARGO_BUILD_JOBS"] = JOBS
     os.environ["RUSTUP_TOOLCHAIN"] = "1.98.1"
     os.environ["ROMI_RELEASE_TARGET"] = target
     rustc = subprocess.check_output(["rustc", "-vV"], text=True)
@@ -91,5 +108,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", choices=IMAGES, required=True)
     parser.add_argument("--inside", action="store_true")
+    parser.add_argument("--hourly-tests", action="store_true", help="run after a build, in the same builder image")
     args = parser.parse_args()
-    build(args.target, args.inside)
+    if args.hourly_tests:
+        hourly_tests(args.target)
+    else:
+        build(args.target, args.inside)

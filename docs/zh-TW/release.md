@@ -28,11 +28,12 @@ Hub 封存檔包含受控分發所需的全部四個目標的 Agent；Agent 封�
 
 ## 一份工件貫穿驗收與發布
 
-1. CI 完成前端/Rust/指令碼、smoke 和 E2E。
-2. Linux platforms 在四個平台原生建置：GNU 執行 Hub/Agent smoke，musl 只建置 Agent 並核對靜態連結與版本；
+1. CI 完成前端/Rust/指令碼檢查，並在四個平台原生建置：GNU 執行 Hub/Agent smoke，musl 只建置 Agent 並核對靜態連結與版本。
+   只改 `docs/`、`.agents/` 與根目錄 Markdown 的提交只執行檢查與文件建置，不能作為發布候選。
+2. 同一次 CI 執行在 runner 上對 x86_64 GNU 二進位檔執行 smoke、live-capacity 與分三片平行的 E2E；
    再用 GNU Hub 驗證 musl Agent 的原生與 Docker 主機指標，以及從 Hub 分發安裝到 Alpine 的真實 OpenRC 演練，上傳已驗證的工件。
-3. 在最終 master SHA 手動執行 Release：用只存在於 runner 的暫時標籤組合相同 SHA 的平台工件，驗證發行形態，
-   並對 x86_64 GNU 套件執行 smoke、live-capacity 與 E2E。此步驟不發布。
+3. 在最終 master SHA 手動執行 Release：用只存在於 runner 的暫時標籤組合同一次 CI 執行的平台工件，驗證發行形態，
+   並對 x86_64 GNU 套件執行 smoke 與 live-capacity；E2E 已在第 2 步對相同位元組執行。此步驟不發布。
 4. Release Rehearsal 使用第 3 步的確定位元組，在 x86_64/aarch64 GNU 套件上驗證 systemd、Nginx/TLS、註冊、同版本重新安裝與重新啟動後的持久性；
    不含跨版本升級與備份還原。
 5. 授權後推送同一提交的版本標籤。工作流程核對門檻與摘要，重用已驗收的封存檔，不重新編譯。

@@ -1,193 +1,338 @@
 name: CI
 
+# One workflow carries every pre-release check for a commit. The native release
+# builds are the bytes that ship; the browser tests and the Agent rehearsals
+# run against them instead of against a second, local build.
+
 on:
   push:
     branches: [master]
   pull_request:
     branches: [master]
   workflow_dispatch:
-    inputs:
-      ablation:
-        description: 'Run CI timing ablations (diagnostic, does not replace the PR gate)'
-        type: boolean
-        default: false
-      paired:
-        description: 'Compare cold Rust gates on the same VM in both orders'
-        type: boolean
-        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ inputs.ablation && 'ablation' || inputs.paired && 'paired' || 'checks' }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  test:
-    if: ${{ !inputs.ablation && !inputs.paired }}
-    # A skipped experiment job must never satisfy the required PR check name.
-    name: ${{ (inputs.ablation || inputs.paired) && 'PR gate not run (ablation)' || 'Test and verify package' }}
+  changes:
+    name: Select the checks this change needs
     runs-on: ubuntu-24.04
-    # A cold runner builds bundled DuckDB for the quality gates and release.
-    timeout-minutes: 60
-    env:
-      # CI still executes debug assertions and every test; only debug symbols
-      # are omitted. Local developer and release profiles are unchanged.
-      CARGO_PROFILE_DEV_DEBUG: 0
-      CARGO_PROFILE_TEST_DEBUG: 0
+    timeout-minutes: 5
+    outputs:
+      full: ${{ steps.scope.outputs.full }}
     steps:
-      - name: Check out source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Skip builds only when every changed file is documentation
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          # Any doubt (a manual run, a new branch, a large or unreadable diff)
+          # runs everything. Documentation is still built by the checks job.
+          files=
+          case "$EVENT" in
+            push)
+              if [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
+                files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$GITHUB_SHA" \
+                  --jq 'if (.files | length) < 300 then .files[] | .filename, (.previous_filename // empty) else error("too many files") end') || files=
+              fi ;;
+            pull_request)
+              files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" \
+                --jq '.[] | .filename, (.previous_filename // empty)') || files= ;;
+          esac
+          full=true
+          if [ -n "$files" ] && ! printf '%s\n' "$files" | grep -Ev '^docs/|^\.agents/|^[^/]+\.md$' | grep -q .; then
+            full=false
+          fi
+          printf '%s\n' "$files"
+          echo "full=$full" | tee -a "$GITHUB_OUTPUT"
+
+  checks:
+    name: Scripts, frontends, docs and formatting
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - name: Set up development tools
-        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
+      - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
         with:
           version: 2026.9.7
           install_args: node pnpm python rust
-
-      - name: Ensure a C/C++ toolchain for DuckDB
-        # The image ships one; this states the requirement rather than assuming
-        # it, so a runner without it fails here instead of inside the crate build.
+      - name: Install locked dependencies and Chromium for the documentation checks
         run: |
-          cc --version
-          c++ --version
-
-      - name: Install locked dependencies
-        run: make setup
-
-      - name: Install Chromium and its Linux dependencies
-        run: pnpm exec playwright install --with-deps --only-shell chromium
-
+          make setup
+          pnpm exec playwright install --with-deps --only-shell chromium
       - name: Build frontends
         run: make frontend
-
-      - name: Check scripts, frontends and formatting
+      - name: Check scripts, frontends, documentation and formatting
         run: make check-scripts check-release-scripts check-licenses check-frontends check-docs check-format
 
+  rust:
+    name: Clippy and Rust tests
+    needs: changes
+    if: needs.changes.outputs.full == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      # Every test and debug assertion still runs; CI only skips debug symbols
+      # and incremental state, which a fresh runner never reuses.
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_PROFILE_TEST_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
+        with:
+          version: 2026.9.7
+          install_args: node pnpm python rust aqua:nextest-rs/nextest/cargo-nextest
+      - name: Build the frontends the Hub embeds
+        run: pnpm install --frozen-lockfile && make frontend
       - name: Identify the compiler image for caching
-        id: cache-image
+        id: image
         run: |
           echo "version=${ImageVersion:?}" >> "$GITHUB_OUTPUT"
-          lscpu | grep 'Model name'
           c++ --version | head -n 1
-
-      - name: Restore compatible Rust build output
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # One entry per lockfile and runner image, not per commit: dependencies
+      # (bundled DuckDB above all) are what is worth keeping, and a version
+      # bump restores the previous entry instead of compiling from nothing.
+      - name: Restore compiled dependencies
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: target
-          key: rust-ci-nd0-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.cache-image.outputs.version }}-${{ hashFiles('rust-toolchain.toml', 'server/Cargo.toml', 'server/Cargo.lock', 'agent/Cargo.toml', 'agent/Cargo.lock') }}-${{ github.sha }}
+          key: rust-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.version }}-${{ hashFiles('rust-toolchain.toml', 'server/Cargo.toml', 'server/Cargo.lock', 'agent/Cargo.toml', 'agent/Cargo.lock') }}
           restore-keys: |
-            rust-ci-nd0-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.cache-image.outputs.version }}-${{ hashFiles('rust-toolchain.toml', 'server/Cargo.toml', 'server/Cargo.lock', 'agent/Cargo.toml', 'agent/Cargo.lock') }}-
-
+            rust-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.version }}-
       - name: Run Clippy
         run: make check-clippy
-
-      - name: Run Rust tests
+      - name: Run Rust tests, each in its own process
         run: make check-rust-tests
+      - name: Keep compiled dependencies for the next commit
+        if: steps.cache.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: target
+          key: ${{ steps.cache.outputs.cache-primary-key }}
 
-      - name: Build and verify release package
+  # Each CPU builds on its own runner. The two architectures are separate jobs
+  # so the browser tests start once x86_64 is ready instead of waiting for ARM.
+  native-x86_64:
+    name: Native ${{ matrix.target }}
+    needs: changes
+    if: needs.changes.outputs.full == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [x86_64-unknown-linux-gnu, x86_64-unknown-linux-musl]
+    steps: &native-steps
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
+        with:
+          version: 2026.9.7
+          install_args: node pnpm python
+      - name: Build embedded frontends
+        run: pnpm install --frozen-lockfile && make frontend
+      - name: Restore native compiler output
+        id: native-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: target/platform
+          key: platform-v2-${{ matrix.target }}-${{ hashFiles('scripts/platform_build.py', 'deploy/build/Dockerfile', 'rust-toolchain.toml') }}-${{ hashFiles('server/Cargo.toml', 'server/Cargo.lock', 'agent/Cargo.toml', 'agent/Cargo.lock') }}
+          restore-keys: |
+            platform-v2-${{ matrix.target }}-${{ hashFiles('scripts/platform_build.py', 'deploy/build/Dockerfile', 'rust-toolchain.toml') }}-
+      - name: Compile and run native binaries
+        env:
+          TARGET: ${{ matrix.target }}
+        run: python3 scripts/platform_build.py --target "$TARGET"
+      - name: Run the static musl Agent outside its Alpine build image
+        if: endsWith(matrix.target, '-musl')
+        env:
+          TARGET: ${{ matrix.target }}
         run: |
-          make package
-          (cd dist && sha256sum --check ./*.sha256)
-          romi_unpack=$(mktemp -d)
-          tar -xzf dist/romi-*.tar.gz -C "$romi_unpack"
-          echo "ROMI_PACKAGE_BIN_DIR=$romi_unpack/bin" >> "$GITHUB_ENV"
+          agent="target/platform/$TARGET/bin/romi-agent"
+          if readelf -l "$agent" | grep -q 'Requesting program interpreter'; then
+            echo 'musl Agent must be static' >&2
+            exit 1
+          fi
+          test "$("$agent" --version)" = "romi-agent $(cat VERSION)"
+      - name: Native hourly backup semantics
+        if: endsWith(matrix.target, '-gnu')
+        env:
+          TARGET: ${{ matrix.target }}
+        run: python3 scripts/platform_build.py --target "$TARGET" --hourly-tests
+      - name: Identify completed compilation independently of runtime acceptance
+        if: always()
+        id: compiled
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          stamp="target/platform/$TARGET/compiled-source"
+          if test -f "$stamp" && test "$(cat "$stamp")" = "$GITHUB_SHA"; then
+            echo 'ready=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Cache compiler output; runtime failures still block acceptance
+        if: always() && steps.compiled.outputs.ready == 'true' && steps.native-cache.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: target/platform
+          key: ${{ steps.native-cache.outputs.cache-primary-key }}
+      - name: Preserve verified binaries and their source identity
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: platform-${{ matrix.target }}
+          path: target/platform/${{ matrix.target }}/bin/*
+          if-no-files-found: error
+          retention-days: 7
 
-      - name: Smoke-test extracted binaries
-        run: python3 scripts/smoke.py --bin-dir "$ROMI_PACKAGE_BIN_DIR"
+  native-aarch64:
+    name: Native ${{ matrix.target }}
+    needs: changes
+    if: needs.changes.outputs.full == 'true'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [aarch64-unknown-linux-gnu, aarch64-unknown-linux-musl]
+    steps: *native-steps
 
-      - name: Check live viewer resource boundaries
-        run: python3 scripts/check_live_capacity.py --bin-dir "$ROMI_PACKAGE_BIN_DIR"
-
-      - name: Run browser tests against extracted binaries
-        run: ROMI_E2E_BIN_DIR="$ROMI_PACKAGE_BIN_DIR" pnpm test:e2e
-
+  e2e:
+    name: Browser tests ${{ matrix.shard }}/3
+    needs: native-x86_64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    env:
+      SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
+        with:
+          version: 2026.9.7
+          install_args: node pnpm python
+      - name: Install locked dependencies and Chromium, and build the frontend references
+        # Smoke compares the pages the Hub serves with this checkout's build.
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps --only-shell chromium
+          make frontend
+      - name: Download the x86_64 binaries that ship
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: platform-x86_64-unknown-linux-gnu
+          path: target/acceptance/bin
+      - name: Smoke-test the binaries on the runner and check live viewer limits
+        if: matrix.shard == 1
+        run: |
+          chmod +x target/acceptance/bin/romi-*
+          python3 scripts/smoke.py --bin-dir target/acceptance/bin
+          python3 scripts/check_live_capacity.py --bin-dir target/acceptance/bin
+      - name: Run this share of the browser tests
+        run: |
+          chmod +x target/acceptance/bin/romi-*
+          ROMI_E2E_BIN_DIR="$PWD/target/acceptance/bin" pnpm test:e2e --shard="$SHARD/3"
       - name: Preserve browser failure diagnostics
         if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: browser-failures-${{ github.sha }}
+          name: browser-failures-${{ github.sha }}-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/
           if-no-files-found: ignore
           retention-days: 7
 
-  ablation:
-    if: ${{ inputs.ablation }}
-    name: Ablation ${{ matrix.variant }} / ${{ matrix.repeat }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
+  container:
+    name: Docker Agent ${{ matrix.arch }}
+    needs: [native-x86_64, native-aarch64]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
     strategy:
-      fail-fast: false
-      max-parallel: 6
       matrix:
-        variant: [baseline, no-clippy, no-dev-debug]
-        repeat: [1, 2]
-    env:
-      CARGO_BUILD_JOBS: 4
+        include:
+          - { arch: x86_64, runner: ubuntu-24.04 }
+          - { arch: aarch64, runner: ubuntu-24.04-arm }
     steps:
-      - name: Check out the same source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Set up locked tools
-        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
-          version: 2026.9.7
-          install_args: node pnpm python rust
-      - name: Install dependencies outside the measured build phases
+          pattern: platform-${{ matrix.arch }}-unknown-linux-*
+          path: target/platform-binaries
+      - name: Verify host metrics, restart and export the tested image
+        env:
+          ARCH: ${{ matrix.arch }}
         run: |
-          make setup
-          pnpm exec playwright install --with-deps --only-shell chromium
-      - name: Measure cold and warm gates
-        env:
-          VARIANT: ${{ matrix.variant }}
-        run: python3 scripts/ci_ablation.py --variant "$VARIANT"
-      - name: Preserve timing evidence
-        if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+          chmod +x target/platform-binaries/*/romi-*
+          python3 scripts/container_rehearsal.py \
+            --gnu "target/platform-binaries/platform-$ARCH-unknown-linux-gnu" \
+            --musl "target/platform-binaries/platform-$ARCH-unknown-linux-musl" \
+            --output target/container
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: ci-ablation-${{ matrix.variant }}-${{ matrix.repeat }}
-          path: target/ci-ablation/
+          name: container-${{ matrix.arch }}
+          path: target/container/*
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 7
 
-  paired:
-    if: ${{ inputs.paired }}
-    name: Paired Rust gates / ${{ matrix.order }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
+  openrc:
+    name: OpenRC Agent ${{ matrix.arch }}
+    needs: [native-x86_64, native-aarch64]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
     strategy:
-      fail-fast: false
       matrix:
-        order: [baseline-first, nodebug-first]
-    env:
-      CARGO_BUILD_JOBS: 4
+        include:
+          - { arch: x86_64, runner: ubuntu-24.04 }
+          - { arch: aarch64, runner: ubuntu-24.04-arm }
     steps:
-      - name: Check out the same source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Set up locked tools
-        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
-          version: 2026.9.7
-          install_args: node pnpm python rust
-      - name: Install dependencies
-        run: make setup
-      - name: Measure both variants on this runner
+          pattern: platform-${{ matrix.arch }}-unknown-linux-*
+          path: target/platform-binaries
+      - name: Install the musl Agent from the GNU Hub under real OpenRC
         env:
-          ORDER: ${{ matrix.order }}
-        run: python3 scripts/ci_ablation.py --paired "$ORDER"
-      - name: Preserve paired evidence
-        if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: ci-paired-${{ matrix.order }}
-          path: target/ci-ablation/
-          if-no-files-found: error
-          retention-days: 14
+          ARCH: ${{ matrix.arch }}
+        run: |
+          chmod +x target/platform-binaries/*/romi-*
+          python3 scripts/openrc_rehearsal.py \
+            --gnu "target/platform-binaries/platform-$ARCH-unknown-linux-gnu" \
+            --musl "target/platform-binaries/platform-$ARCH-unknown-linux-musl"
+
+  # The release gate reads this job. It exists only when the builds ran, so a
+  # documentation-only commit can never stand in for a release candidate.
+  accept:
+    name: Test and verify package
+    if: always() && needs.changes.outputs.full == 'true'
+    needs: [changes, checks, rust, native-x86_64, native-aarch64, e2e, container, openrc]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every check, build and rehearsal
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: python3 -c 'import json,os,sys; r=json.loads(os.environ["RESULTS"]); print(r); sys.exit(any(x != "success" for x in r))'

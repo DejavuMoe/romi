@@ -11,7 +11,6 @@
 | `scripts/design_baseline.py` | 对已验证的基线发行运行同一组端到端负载检查 |
 | `scripts/rollup_ablation.py` | 分钟明细与小时汇总的查询对比，使用生产 schema/SQL；需要与引擎同版本的 Python duckdb 2.0.1 |
 | `scripts/check_live_capacity.py` | 真实套接字检查实时连接席位与关闭后回收 |
-| `scripts/ci_ablation.py` | 在新 runner 上测量完整 CI 门禁与诊断消融 |
 | `scripts/frontend_ablation.mjs` | 当前格式化函数与本地基线版本的差分检查 |
 | `server/src/bin/romi-bench.rs` | bench feature 下的数据生成与 SQL profile，不进入发行二进制 |
 | `scripts/documentation_audit.py` | 文档规模与重复度、本地链接；文档消融时确认生产源码未变。不测运行性能，也不校验文档与源码的语义一致 |

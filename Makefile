@@ -101,7 +101,6 @@ check-linux: frontend
 # Component gates share the same commands with CI measurements. The entry point
 # above builds the frontend once and preserves the original serial gate order.
 check-scripts:
-	python3 scripts/ci_ablation.py --self-check
 	python3 scripts/test_bench_transport.py
 	python3 scripts/test_release_gate.py
 	python3 scripts/test_version.py
@@ -138,10 +137,11 @@ check-clippy:
 	cargo clippy --locked --manifest-path server/Cargo.toml --all-targets -- -D warnings
 	cargo clippy --locked --manifest-path agent/Cargo.toml --all-targets -- -D warnings
 
+# Hub tests share process-global fault-injection hooks; nextest gives every
+# test its own process, so they run in parallel without seeing each other.
 check-rust-tests:
-	# ponytail: tests still share process-global fault-injection/cache hooks; serialize until those are isolated.
-	cargo test --locked --manifest-path server/Cargo.toml -- --test-threads=1
-	cargo test --locked --manifest-path agent/Cargo.toml
+	cargo nextest run --locked --manifest-path server/Cargo.toml
+	cargo nextest run --locked --manifest-path agent/Cargo.toml
 
 # Release binaries, as CI uses: a debug Agent is larger than the Hub accepts
 # for distribution (16 MiB), so a debug smoke run would stop at Hub startup.

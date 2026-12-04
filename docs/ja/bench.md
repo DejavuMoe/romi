@@ -11,7 +11,6 @@
 | `scripts/design_baseline.py` | 検証済みのベースラインリリースに対して、同じエンドツーエンドの負荷チェックを実行する |
 | `scripts/rollup_ablation.py` | 分単位の明細と時間単位の集計のクエリ比較。本番のスキーマ/SQL を使う。エンジンと同じバージョンの Python duckdb 2.0.1 が必要 |
 | `scripts/check_live_capacity.py` | 実際のソケットで、リアルタイム接続の枠とクローズ後の回収を検査する |
-| `scripts/ci_ablation.py` | 新しい runner で、完全な CI ゲートと診断アブレーションを測定する |
 | `scripts/frontend_ablation.mjs` | 現在のフォーマット関数とローカルのベースライン版との差分検査 |
 | `server/src/bin/romi-bench.rs` | bench feature でのデータ生成と SQL プロファイル。リリースバイナリには含まれない |
 | `scripts/documentation_audit.py` | ドキュメントの規模と重複度、ローカルリンク。ドキュメントのアブレーションでは本番ソースが変更されていないことを確認する。実行性能は測定せず、ドキュメントとソースの意味的な一致も検証しない |

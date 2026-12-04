@@ -2,6 +2,8 @@
 node = "24.21.0"
 pnpm = "12.4.2"
 python = "3.14.7"
+# Runs each Rust test in its own process, so process-global test hooks stay isolated.
+"aqua:nextest-rs/nextest/cargo-nextest" = "0.9.152"
 
 [settings]
 # Keep Rust's version and components in rust-toolchain.toml.
