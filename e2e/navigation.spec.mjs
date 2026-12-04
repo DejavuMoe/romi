@@ -249,7 +249,8 @@ test('the panel stops calling itself live while its stream is down', async ({ pa
   await expect(page.locator('.table-card')).not.toHaveClass(/is-stale/)
 
   // Only the stream drops; /api/nodes keeps answering through the fallback poll.
-  for (const { ws } of [...streams]) await ws.close()
+  // A copy: a reconnect during the loop adds a stream that must stay open.
+  for (const { ws } of streams.slice()) await ws.close()
   const dropped = streams.length
   await expect(notice).toBeVisible()
   await expect(side).toHaveAttribute('data-live', 'false')

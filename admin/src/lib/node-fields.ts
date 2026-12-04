@@ -25,11 +25,10 @@ export function quotaBytes(text: string, unit: QuotaUnit): number {
 export function quotaText(bytes: number, unit: QuotaUnit): string {
   const amount = bytes / quotaScale(unit)
   if (!Number.isSafeInteger(bytes) || bytes < 0) return String(amount)
-  for (let digits = 0; digits < 40; digits++) {
+  for (let digits = 0; ; digits++) {
     const text = amount.toFixed(digits)
-    if (quotaBytes(text, unit) === bytes) return text
+    if (digits === 40 || quotaBytes(text, unit) === bytes) return text
   }
-  return amount.toFixed(40)
 }
 
 /** The quota text after a unit switch: the same bytes, or the text untouched when it has no exact byte count. */

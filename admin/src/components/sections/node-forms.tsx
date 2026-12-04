@@ -41,8 +41,9 @@ function BandwidthField({ label, value, onChange }: { label: string; value: numb
 // Tells the inspector whether a form holds edits, and stops telling it when
 // the form goes away.
 function useDirtyReport(dirty: boolean, onDirty: (dirty: boolean) => void) {
+  // The latest handler, kept for the effect below without re-running it.
   const report = useRef(onDirty)
-  report.current = onDirty
+  useEffect(() => { report.current = onDirty })
   useEffect(() => {
     report.current(dirty)
     return () => report.current(false)
@@ -326,7 +327,8 @@ export function useRegisterWindow(enabled = true) {
   const skew = useRef(0)
   const hubNow = () => Date.now() / 1000 + skew.current
   const sync = (stamp: unknown) => { if (Number(stamp) > 0) skew.current = Number(stamp) - Date.now() / 1000 }
-  const [now, setNow] = useState(hubNow)
+  // No answer yet, so no skew yet: this browser's clock until the first one.
+  const [now, setNow] = useState(() => Date.now() / 1000)
   useEffect(() => {
     if (!enabled) return
     const controller = new AbortController()
