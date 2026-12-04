@@ -16,7 +16,7 @@ license: MIT
 compatibility: Any file-capable agent. Optional Python 3.9+ (standard library) for checks and scaffolds, Git for product UI gates, and a browser or native runtime for rendered review.
 metadata:
   author: "DejavuMoe"
-  version: "4.0.0"
+  version: "5.0.0"
   standard: "agentskills.io"
 ---
 
@@ -64,7 +64,9 @@ case, go back to the principle; when two conflict, the earlier one wins.
 | **A product with no prototype, to keep in step from now on** | `adopt` a baseline that matches production, then change the prototype first |
 | **A change, or drift between prototype and code** | `prototype` the change, approve, `implement`, `verify`; `sync` on drift |
 
-Each path is spelled out in [workflow](references/workflow.md).
+[Workflow](references/workflow.md) routes each mode to a one-page playbook:
+what you own, the steps, a done condition that can be checked, the report.
+Open the one you are in; `pfui.py status` names it when a session starts cold.
 
 ## A new product or a redesign has four stops
 
@@ -111,8 +113,10 @@ edited in place and Git is its history: no folder per revision.
    or a rule, the spec page changes with it.
 5. **Refine** in order: states and press feedback; keyboard and touch; motion
    that passes the gate; then worst-case data, fixing what breaks.
-6. **Render and check.** Look at the rendered result before any tool output,
-   run `pfui.py check`, and go through the
+6. **Render and check.** Look at the rendered result before any tool output:
+   with Chrome or Edge, `pfui.py shots` captures every state and packs them
+   into a contact sheet, so read the sheet first and open only the screenshots
+   that look wrong. Then run `pfui.py check`, and go through the
    [critique](references/design-quality.md#critique-protocol): settle what has
    a yes-or-no answer yourself, and turn the rest into questions for the user.
    Never skip this.
@@ -152,8 +156,8 @@ make or break it.
    - A **design change** (anything a user would experience differently) touches
      only `designs/**` and `docs/ui/**` until the user explicitly approves the
      exact current deliverable. Praise and change requests are not approval, and
-     approval never carries over to a later edit. Record it in
-     `design-review.json`, commit the design separately, pass
+     approval never carries over to a later edit. Record it with
+     `pfui.py approve`, which fingerprints the reviewed files, pass
      `pfui.py gate implementation-gate`, then implement one slice.
    - A **defect repair** (production failing a standard with one correct
      answer: contrast, overflow, focus, names, target size, reduced motion,
@@ -198,13 +202,16 @@ Used when neither the user nor the project sets a stronger rule.
   size, radius, duration and curve is a token), motion that eases out, starts
   from its trigger and has a reduced form. A colour with a meaning keeps that
   meaning on every screen.
-- Nothing on screen is left as the browser drew it. Selects (the closed
+- By default nothing on screen is left as the browser drew it. Selects (the closed
   control and the open list), checkboxes, radios, ranges, progress bars, file
   and date inputs, scrollbars, text selection, autofill, link colours, `title`
   tooltips, validation bubbles and `alert()` or `confirm()` are all drawn from
   the tokens or replaced ([how](references/web-platform.md#native-behaviour-never-the-default-look)).
-  The focus ring is restyled, never removed.
-- Nothing keyboard-triggered or seen a hundred times a day animates.
+  The focus ring is restyled, never removed. A surface that must feel native
+  to its platform (principle 6) keeps the platform's own controls, and says
+  so in the direction.
+- By default nothing keyboard-triggered or seen a hundred times a day
+  animates.
 - Component source, in order: the project's own, a native element, a maintained
   headless component, hand-built.
 - The first view answers the user's question. A dashboard opens with one
@@ -231,11 +238,13 @@ Details in [tooling](references/tooling.md).
 
 | Command | Use |
 |---|---|
-| `pfui.py doctor` / `status` | What this machine can verify; each deliverable, its stop and next step |
+| `pfui.py doctor` / `status` | What this machine can verify; each deliverable, its stop, who acts next and the next command |
 | `pfui.py init system\|app\|site --name N [--platform ...] [--product]` | Starter system, or a prototype shell with states, data sets and its spec page |
 | `pfui.py serve [dir]` | Localhost review harness: `?state=`, `?variant=`, `?data=worst`, `&theme=dark`, `&motion=slow\|reduce` |
-| `pfui.py check [dir] [--final]` | Stops in order, review records, contracts, content, token contrast, design lint |
+| `pfui.py shots <project>` | Every state at phone and desktop width, per data set and theme, as named screenshots plus contact sheets |
+| `pfui.py check [dir] [--final]` | Stops in order, review records and stale approvals, contracts, content, token contrast, design lint |
 | `pfui.py compare <prototype-shots> <production-shots>` | Prototype and production screenshots as pairs, with the share of pixels that differ |
+| `pfui.py approve <project> --evidence "..."` | Record the user's approval and fingerprint the files it covers |
 | `pfui.py tokens ...` / `lint` / `content ...` / `gate ...` | Token builds; static rules; rendered-copy inventory; approval gates |
 
 Without Python, follow the same steps by hand. Without a browser, deliver a
@@ -250,7 +259,7 @@ Create only what the task needs; reuse existing paths and formats.
 |---|---|
 | `designs/system/` | Only when the project has no system: tokens, components, `foundations.md` |
 | `designs/<deliverable>/` | Prototype source, its spec page `system.html`, fixtures (`demo`, `worst`), `pfui.json` |
-| `design-review.json` | Status per file and real approval evidence ([contract](references/design-review.md)) |
+| `design-review.json` | Status per file, real approval evidence and the fingerprint of what was approved ([contract](references/design-review.md)) |
 | `ui-contract.json`, `content-inventory.json`, `docs/ui/capabilities.md` | Product UI: prototype-to-production mapping, classified copy, evidenced behavior |
 | `design-sources.json` | External inputs: role, trust, license |
 | `designs/taste.md` | What the reviewer chose and rejected, in their words ([template](assets/taste.template.md)) |
@@ -265,7 +274,8 @@ session logs or prompt archives.
 - **Repairs made directly**: each defect, its standard and the commit.
 - **Checked**: what ran and what it found (sizes, themes, states, data sets,
   motion slowed and reduced, `pfui.py check`, tests), as pass or fail with
-  evidence.
+  evidence, and who looked at the rendered result: a separate agent or the
+  one that built it ([a second look](references/harness-adaptation.md#a-second-look)).
 - **Not checked**: missing tools, platforms, devices, evidence or approvals.
 - **For you to judge**: the questions only the reviewer can answer.
 - **Next**: the choice or approval needed.

@@ -8,6 +8,7 @@ but cannot replace, visual inspection and semantic content review.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path, PurePosixPath, PureWindowsPath
 import re
@@ -209,6 +210,155 @@ def approved_asset(data: object, asset_path: str) -> Tuple[str, Dict[str, object
 
 
 REVIEW_STATUSES = {"draft", "needs-review", "changes-requested", "approved"}
+FINGERPRINT_ALGORITHM = "sha256"
+SPEC_PAGE = "system.html"
+HEX_DIGEST = re.compile(r"[0-9a-f]{64}")
+
+
+def content_hash(path: Path) -> str:
+    """SHA-256 of a file as reviewed. Text is hashed with LF line endings, so a
+    checkout that converts them (core.autocrlf) still matches the approval."""
+    data = path.read_bytes()
+    if b"\0" not in data:
+        data = data.replace(b"\r\n", b"\n")
+    return hashlib.sha256(data).hexdigest()
+
+
+def mapping_hash(prototype: object) -> str:
+    """Hash of a surface's prototype mapping.
+
+    The order of its file, state and id lists carries no meaning, and `run` says how to reach the
+    states (a port, a start command), not what was reviewed, so neither changes the hash.
+    """
+    if isinstance(prototype, dict):
+        prototype = {
+            key: sorted(value) if isinstance(value, list) and all(isinstance(item, str) for item in value) else value
+            for key, value in prototype.items()
+            if key != "run"
+        }
+    text = json.dumps(prototype, sort_keys=True, ensure_ascii=True, separators=(",", ":"))
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def surface_for_asset(contract: object, asset_path: str) -> Optional[Dict[str, object]]:
+    """The one contract surface whose prototype.assetPath is this asset, if any."""
+    if not isinstance(contract, dict) or not isinstance(contract.get("surfaces"), list):
+        return None
+    matches = [
+        surface
+        for surface in contract["surfaces"]
+        if isinstance(surface, dict)
+        and isinstance(surface.get("prototype"), dict)
+        and surface["prototype"].get("assetPath") == asset_path
+    ]
+    return matches[0] if len(matches) == 1 else None
+
+
+def reviewed_files(project: Path, asset_path: str, contract: object) -> Tuple[List[str], Optional[str]]:
+    """Files an approval of this asset covers, and the hash of its prototype mapping."""
+    surface = surface_for_asset(contract, asset_path)
+    if surface is None:
+        files = {asset_path}
+        if asset_path == SPEC_PAGE:
+            # The language is the page plus the system styles it reads its values from.
+            try:
+                config = json.loads((project / "pfui.json").read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                config = None
+            system = config.get("system") if isinstance(config, dict) else None
+            if isinstance(system, dict) and isinstance(system.get("files"), list):
+                files.update(str(safe_relative(value, "pfui.json system.files entry")) for value in system["files"])
+        return sorted(files), None
+    prototype = surface["prototype"]
+    assert isinstance(prototype, dict)
+    files = ensure_string_list(prototype.get("files"), "prototype.files", allow_empty=False)
+    normalized = {str(safe_relative(value, "prototype.files entry")) for value in files}
+    return sorted(normalized | {asset_path}), mapping_hash(prototype)
+
+
+def reviewed_file(project: Path, relative: str) -> Path:
+    target = project / relative
+    if target.is_symlink():
+        raise ValueError("Prototype dependency must be a regular file: %s" % relative)
+    if not target.is_file():
+        raise ValueError("Prototype dependency missing: %s" % relative)
+    if project.resolve() not in target.resolve().parents:
+        raise ValueError("Prototype dependency is outside the design project: %s" % relative)
+    return target
+
+
+def build_fingerprint(project: Path, asset_path: str, contract: object) -> Dict[str, object]:
+    """Content hashes of everything an approval covers. Raises ValueError when a file cannot be frozen."""
+    files, mapping = reviewed_files(project, asset_path, contract)
+    return {
+        "algorithm": FINGERPRINT_ALGORITHM,
+        "files": {relative: content_hash(reviewed_file(project, relative)) for relative in files},
+        "mapping": mapping,
+    }
+
+
+def fingerprint_shape_errors(value: object) -> List[str]:
+    if not isinstance(value, dict):
+        return ["fingerprint must be an object written by `pfui.py approve`"]
+    errors: List[str] = []
+    if value.get("algorithm") != FINGERPRINT_ALGORITHM:
+        errors.append("fingerprint.algorithm must be %s" % FINGERPRINT_ALGORITHM)
+    files = value.get("files")
+    if not isinstance(files, dict) or not files:
+        errors.append("fingerprint.files must map each reviewed file to its hash")
+    else:
+        for relative, digest in files.items():
+            try:
+                safe_relative(relative, "fingerprint.files path")
+            except ValueError as exc:
+                errors.append(str(exc))
+            if not isinstance(digest, str) or not HEX_DIGEST.fullmatch(digest):
+                errors.append("fingerprint.files[%r] is not a SHA-256 hex digest" % relative)
+    mapping = value.get("mapping")
+    if mapping is not None and (not isinstance(mapping, str) or not HEX_DIGEST.fullmatch(mapping)):
+        errors.append("fingerprint.mapping must be null or a SHA-256 hex digest")
+    return errors
+
+
+def verify_fingerprint(project: Path, asset_path: str, fingerprint: object, contract: object) -> List[str]:
+    """Why the files on disk are no longer the deliverable that was approved; empty when they are."""
+    errors = fingerprint_shape_errors(fingerprint)
+    if errors:
+        return errors
+    assert isinstance(fingerprint, dict)
+    recorded: Dict[str, str] = fingerprint["files"]
+    if asset_path not in recorded:
+        return ["fingerprint does not cover the approved asset %s" % asset_path]
+    try:
+        files, mapping = reviewed_files(project, asset_path, contract)
+    except ValueError as exc:
+        return [str(exc)]
+    added = sorted(set(files) - set(recorded))
+    removed = sorted(set(recorded) - set(files))
+    if added or removed:
+        detail = "; ".join(
+            part
+            for part in (
+                "added %s" % ", ".join(added) if added else "",
+                "removed %s" % ", ".join(removed) if removed else "",
+            )
+            if part
+        )
+        errors.append("Prototype mapping changed after approval (%s); approve the current deliverable" % detail)
+    elif mapping != fingerprint.get("mapping"):
+        errors.append("Prototype mapping changed after approval; approve the current deliverable")
+    for relative in sorted(recorded):
+        try:
+            current = content_hash(reviewed_file(project, relative))
+        except ValueError as exc:
+            errors.append(str(exc))
+            continue
+        if current != recorded[relative]:
+            if relative == asset_path:
+                errors.append("Approved asset changed after approval: %s; approve the current deliverable" % relative)
+            else:
+                errors.append("Prototype dependency changed after approval: %s" % relative)
+    return errors
 
 
 def validate_review(data: object, project: Path, *, check_files: bool = True) -> List[str]:
@@ -242,6 +392,8 @@ def validate_review(data: object, project: Path, *, check_files: bool = True) ->
             errors.append("%s (%s): approved assets need approvalEvidence" % (label, path))
         if status != "approved" and evidence not in (None, ""):
             errors.append("%s (%s): approvalEvidence must be cleared unless status is approved" % (label, path))
+        if status == "approved" and asset.get("fingerprint") is not None:
+            errors.extend("%s (%s): %s" % (label, path, message) for message in fingerprint_shape_errors(asset["fingerprint"]))
         if check_files and not (project / path).is_file():
             errors.append("%s: reviewed file does not exist: %s" % (label, path))
     return errors
@@ -400,6 +552,7 @@ def validate_contract(
                     "%s.prototype.states" % surface_id,
                     allow_empty=phase == "draft",
                 )
+                errors.extend(validate_run(prototype.get("run"), "%s.prototype.run" % surface_id))
                 stable_ids = ensure_string_list(prototype.get("stableIds"), "%s.prototype.stableIds" % surface_id)
                 for value in stable_ids:
                     if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", value):
@@ -419,6 +572,7 @@ def validate_contract(
         if not isinstance(production, dict):
             errors.append("%s: missing production mapping" % surface_id)
         else:
+            errors.extend(validate_run(production.get("run"), "%s.production.run" % surface_id))
             route = production.get("routeOrWindow")
             if route is not None and (not isinstance(route, str) or not route.strip()):
                 errors.append("%s.production.routeOrWindow must be null or non-empty string" % surface_id)
@@ -440,6 +594,34 @@ def validate_contract(
             "target asset %r must map to exactly one ui-contract surface; found %d"
             % (target_asset, matching_target)
         )
+    return errors
+
+
+RUN_STATE = re.compile(r"[a-z0-9][a-z0-9_-]{0,79}")
+
+
+def validate_run(value: object, label: str) -> List[str]:
+    """`run`: how one side of a surface is started and the URL of each state, so a capture can be repeated."""
+    if value is None:
+        return []
+    if not isinstance(value, dict):
+        return ["%s must be null or an object with baseUrl and states" % label]
+    errors: List[str] = []
+    base = value.get("baseUrl")
+    if not isinstance(base, str) or not re.fullmatch(r"https?://[^\s/?#]+(?:/[^\s?#]*)?", base):
+        errors.append("%s.baseUrl must be an http(s) URL without a query, such as http://127.0.0.1:5173" % label)
+    states = value.get("states")
+    if not isinstance(states, dict) or not states:
+        errors.append("%s.states must map each state to its path" % label)
+    else:
+        for name, path in states.items():
+            if not isinstance(name, str) or not RUN_STATE.fullmatch(name):
+                errors.append("%s.states key %r must be a screenshot name such as ready or ready_worst" % (label, name))
+            if not isinstance(path, str) or not path.startswith("/") or re.search(r"\s", path):
+                errors.append("%s.states[%r] must be a path that starts with /" % (label, name))
+    for key in ("start", "notes"):
+        if value.get(key) is not None and (not isinstance(value[key], str) or not value[key].strip()):
+            errors.append("%s.%s must be null or a non-empty string" % (label, key))
     return errors
 
 
@@ -615,9 +797,61 @@ def git_file_id(repo: Path, commit: str, path: str) -> str:
     return object_id
 
 
+def index_symlinks(repo: Path, paths: Iterable[str]) -> List[str]:
+    """Paths Git tracks as symlinks. A checkout without symlink support writes them as regular files."""
+    found: List[str] = []
+    for path in paths:
+        try:
+            result = run_git(repo, "ls-files", "-s", "--", ":(literal)" + path)
+        except OSError:
+            return found
+        if result.returncode == 0 and result.stdout.startswith("120000 "):
+            found.append(path)
+    return found
+
+
+def fingerprint_gate(
+    args: argparse.Namespace, repo: Path, project_rel: str, asset_path: str, record: Dict[str, object]
+) -> Tuple[List[str], List[str]]:
+    """The files on disk are the approved deliverable, and its records are ready for implementation."""
+    project = repo / project_rel
+    warnings: List[str] = []
+    try:
+        contract = load_json(project / "ui-contract.json")
+        errors = verify_fingerprint(project, asset_path, record.get("fingerprint"), contract)
+        if errors:
+            return errors, warnings
+        fingerprint = record["fingerprint"]
+        assert isinstance(fingerprint, dict)
+        tracked = ["%s/%s" % (project_rel, relative) for relative in fingerprint["files"]]
+        errors.extend("Prototype dependency must be a regular file: %s" % path for path in index_symlinks(repo, tracked))
+        errors.extend(validate_contract(contract, project, "approved", target_asset=asset_path))
+        if errors:
+            return errors, warnings
+        assert isinstance(contract, dict)
+        content = contract.get("content")
+        inventory_relative = safe_relative(content.get("inventory") if isinstance(content, dict) else None, "content.inventory")
+        assert inventory_relative is not None
+        inventory_errors, inventory_warnings = validate_inventory(
+            load_json(project / inventory_relative),
+            allow_static=False,
+            fail_on_soft_flags=args.fail_on_content_warnings,
+        )
+        errors.extend("content inventory: %s" % value for value in inventory_errors)
+        warnings.extend(inventory_warnings)
+        if contract.get("designSources") is not None:
+            sources_relative = safe_relative(contract["designSources"], "designSources")
+            assert sources_relative is not None
+            errors.extend(
+                "design sources: %s" % value for value in validate_sources(load_json(project / sources_relative), project)
+            )
+    except (AssertionError, ValueError) as exc:
+        return [str(exc)], warnings
+    return errors, warnings
+
+
 def cmd_implementation_gate(args: argparse.Namespace) -> int:
     repo = Path(args.repo).resolve()
-    require_git(repo)
     project = Path(args.project_dir)
     project_rel = project.as_posix().strip("/") if not project.is_absolute() else None
     if project_rel is None:
@@ -628,19 +862,57 @@ def cmd_implementation_gate(args: argparse.Namespace) -> int:
             return 1
     try:
         asset_path = safe_relative(args.asset_path, "asset path")
+        assert asset_path is not None
+        _, record = approved_asset(load_json(repo / project_rel / "design-review.json"), asset_path)
     except ValueError as exc:
         print("ERROR: %s" % exc, file=sys.stderr)
         return 1
-    assert asset_path is not None
 
+    has_fingerprint = record.get("fingerprint") is not None
+    if not has_fingerprint and not args.design_commit:
+        print(
+            "ERROR: %s is approved without a fingerprint, so nothing ties the approval to these files. "
+            'Record one with `pfui.py approve %s --asset %s --evidence "..."`, or pass --design-commit <sha> '
+            "to check against the commit that approved it." % (asset_path, project_rel, asset_path),
+            file=sys.stderr,
+        )
+        return 1
+
+    warnings: List[str] = []
+    if has_fingerprint:
+        errors, warnings = fingerprint_gate(args, repo, project_rel, asset_path, record)
+        if errors:
+            for error in errors:
+                print("ERROR: %s" % error, file=sys.stderr)
+            return 1
+    if args.design_commit:
+        code, commit_warnings = commit_gate(args, repo, project_rel, asset_path)
+        if code != 0:
+            return code
+        warnings = warnings or commit_warnings
+
+    for warning in warnings:
+        print("WARNING: content inventory: %s" % warning, file=sys.stderr)
+    basis = " and ".join(
+        part
+        for part in ("fingerprint" if has_fingerprint else "", "commit=%s" % args.design_commit if args.design_commit else "")
+        if part
+    )
+    print("Implementation gate passed: %s asset=%s (%d content warnings)" % (basis, asset_path, len(warnings)))
+    return 0
+
+
+def commit_gate(args: argparse.Namespace, repo: Path, project_rel: str, asset_path: str) -> Tuple[int, List[str]]:
+    """The stricter convention: the approval was committed alone and nothing reviewed has changed since."""
+    require_git(repo)
     commit_check = run_git(repo, "cat-file", "-e", "%s^{commit}" % args.design_commit)
     if commit_check.returncode != 0:
         print("ERROR: Unknown design commit %s" % args.design_commit, file=sys.stderr)
-        return 1
+        return 1, []
     ancestor = run_git(repo, "merge-base", "--is-ancestor", args.design_commit, "HEAD")
     if ancestor.returncode != 0:
         print("ERROR: Design commit is not an ancestor of HEAD", file=sys.stderr)
-        return 1
+        return 1, []
 
     try:
         parents = commit_parent_count(repo, args.design_commit)
@@ -651,7 +923,7 @@ def cmd_implementation_gate(args: argparse.Namespace) -> int:
         paths = commit_paths(repo, args.design_commit)
     except ValueError as exc:
         print("ERROR: %s" % exc, file=sys.stderr)
-        return 1
+        return 1, []
     violations = [path for path in paths if not allowed_approval_commit_path(path, project_rel)]
     if violations:
         print(
@@ -660,7 +932,7 @@ def cmd_implementation_gate(args: argparse.Namespace) -> int:
         )
         for path in violations:
             print("  - %s" % path, file=sys.stderr)
-        return 1
+        return 1, []
 
     meta_rel = "%s/design-review.json" % project_rel
     contract_rel = "%s/ui-contract.json" % project_rel
@@ -752,7 +1024,7 @@ def cmd_implementation_gate(args: argparse.Namespace) -> int:
                 raise ValueError("design sources: " + "; ".join(source_errors))
     except (AssertionError, ValueError) as exc:
         print("ERROR: %s" % exc, file=sys.stderr)
-        return 1
+        return 1, []
 
     if not args.allow_dirty_design:
         dirty = [
@@ -766,15 +1038,9 @@ def cmd_implementation_gate(args: argparse.Namespace) -> int:
             print("ERROR: Uncommitted design/audit changes exist after the approved commit:", file=sys.stderr)
             for path in sorted(dirty):
                 print("  - %s" % path, file=sys.stderr)
-            return 1
+            return 1, []
 
-    for warning in warnings:
-        print("WARNING: content inventory: %s" % warning, file=sys.stderr)
-    print(
-        "Implementation gate passed: commit=%s asset=%s (%d content warnings)"
-        % (args.design_commit, asset_path, len(warnings))
-    )
-    return 0
+    return 0, warnings
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -817,8 +1083,12 @@ def build_parser() -> argparse.ArgumentParser:
     gate.add_argument("--repo", default=".")
     gate.add_argument("--project-dir", required=True)
     gate.add_argument("--asset-path", required=True)
-    gate.add_argument("--design-commit", required=True)
-    gate.add_argument("--allow-dirty-design", action="store_true")
+    gate.add_argument(
+        "--design-commit",
+        help="Also require this approval commit: an ancestor of HEAD that touches only the design project and "
+        "docs/ui, with every reviewed file unchanged since. Required when the approval has no fingerprint.",
+    )
+    gate.add_argument("--allow-dirty-design", action="store_true", help="With --design-commit: accept uncommitted design changes")
     gate.add_argument("--fail-on-content-warnings", action="store_true")
     gate.set_defaults(func=cmd_implementation_gate)
     return parser
