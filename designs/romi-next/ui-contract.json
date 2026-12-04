@@ -185,7 +185,7 @@
           "interface": "POST /api/auth/login"
         }
       ],
-      "status": "needs-review"
+      "status": "approved"
     },
     {
       "id": "public-status",
@@ -273,7 +273,7 @@
           "interface": "GET /api/nodes/{id}/metrics"
         }
       ],
-      "status": "needs-review"
+      "status": "approved"
     },
     {
       "id": "design-system",
