@@ -196,6 +196,12 @@ fn valid_expiry(value: &str) -> bool {
         .is_ok_and(|date| value.len() == 10 && !value.starts_with("0000") && date.to_string() == value)
 }
 
+/// The billing cycles the hourly renewal understands. Anything else would be
+/// stored, shown back by the panel, and silently never renew.
+fn valid_cycle(cycle: &str) -> bool {
+    matches!(cycle, "monthly" | "quarterly" | "semiannual" | "yearly" | "biennial" | "triennial" | "once")
+}
+
 fn node_limits(reset_day: Option<u32>, price: Option<f64>, limit: Option<i64>) -> Option<&'static str> {
     if reset_day.is_some_and(|d| !(1..=31).contains(&d)) {
         return Some("reset day must be from 1 to 31");
@@ -242,6 +248,9 @@ pub async fn create_node(
     if !matches!(node.traffic_unit.as_str(), "GB" | "TB") {
         return bad("invalid traffic unit");
     }
+    if !valid_cycle(&node.billing_cycle) {
+        return bad("invalid billing cycle");
+    }
     if node.expires_at.as_deref().is_some_and(|date| !valid_expiry(date)) {
         return bad("expiry must be a valid YYYY-MM-DD date");
     }
@@ -280,6 +289,9 @@ pub async fn update_node(
     }
     if node.traffic_unit.as_deref().is_some_and(|s| !matches!(s, "GB" | "TB")) {
         return bad("invalid traffic unit");
+    }
+    if node.billing_cycle.as_deref().is_some_and(|cycle| !valid_cycle(cycle)) {
+        return bad("invalid billing cycle");
     }
     if let Some(message) = metadata_error(node.priority, node.bandwidth_up, node.bandwidth_down) {
         return bad(message);
@@ -692,6 +704,30 @@ mod tests {
         assert_eq!(live["swap_total"], 0, "swapoff means zero, not the gigabyte that was there at connect");
         assert_eq!(live["disk_total"], live["metrics"]["disk_total"], "one number, not two");
         assert_eq!(app.db.node(id).unwrap().unwrap().disk_total, 30i64 << 30, "and no extra write to get it");
+    }
+
+    /// A cycle the hourly renewal does not know never renews, exactly like
+    /// `once`, while the panel shows whatever was stored. It is refused where it
+    /// arrives, on both routes that can store one.
+    #[tokio::test]
+    async fn an_unknown_billing_cycle_is_refused() {
+        let app = std::sync::Arc::new(app());
+        let id = app.db.create_node(&crate::db::Node::default(), "cycle-token").unwrap();
+        let patch = |cycle: &'static str| {
+            let app = app.clone();
+            async move {
+                let body =
+                    Ok(Json(serde_json::from_value::<NodePatch>(json!({"billing_cycle": cycle})).unwrap()));
+                update_node(Admin, State(app), Path(id), body).await.status()
+            }
+        };
+        for bad in ["Monthly", "weekly", "", "constructor"] {
+            assert_eq!(patch(bad).await, StatusCode::BAD_REQUEST, "{bad:?}");
+        }
+        for good in ["monthly", "quarterly", "semiannual", "yearly", "biennial", "triennial", "once"] {
+            assert_eq!(patch(good).await, StatusCode::OK, "{good}");
+        }
+        assert_eq!(app.db.node(id).unwrap().unwrap().billing_cycle, "once");
     }
 
     /// A patch aimed at a node that is gone is refused, not acknowledged: the

@@ -54,6 +54,18 @@ pub(crate) const HISTORY_SLOTS: usize = 4;
 /// request with "try again", which is exactly when the charts are wanted.
 pub(crate) const ADMIN_HISTORY_SLOTS: usize = 2;
 
+/// Which halves of a history window were asked for, as `(metrics, ping)`; both
+/// when none is named. `None` for a name that is neither: answering that with
+/// two empty halves reads exactly like a window in which nothing was recorded.
+fn wanted(series: Option<&str>) -> Option<(bool, bool)> {
+    match series {
+        None => Some((true, true)),
+        Some("metrics") => Some((true, false)),
+        Some("ping") => Some((false, true)),
+        Some(_) => None,
+    }
+}
+
 pub async fn metrics(
     State(app): State<Shared>,
     headers: HeaderMap,
@@ -73,8 +85,9 @@ pub async fn metrics(
     let hours = w.hours.clamp(1, if full { ADMIN_HOURS } else { PUBLIC_HOURS });
     let since = clock::now() - hours * 3_600;
     let step = sample_step(hours, w.points);
-    let wants = |name: &str| w.series.as_deref().is_none_or(|s| s == name);
-    let (want_metrics, want_ping) = (wants("metrics"), wants("ping"));
+    let Some((want_metrics, want_ping)) = wanted(w.series.as_deref()) else {
+        return (StatusCode::BAD_REQUEST, "series must be metrics or ping").into_response();
+    };
     // Off the runtime, for the reason given in `db_stats`: this reads every
     // probe result the node has retained within the window and can occupy a
     // reader-pool slot for the duration. That route is behind `Admin` and cheaper
@@ -178,6 +191,16 @@ mod tests {
                 nodes,
             })
             .unwrap()
+    }
+
+    #[test]
+    fn an_unknown_series_is_refused_rather_than_answered_empty() {
+        assert_eq!(wanted(None), Some((true, true)));
+        assert_eq!(wanted(Some("metrics")), Some((true, false)));
+        assert_eq!(wanted(Some("ping")), Some((false, true)));
+        for unknown in ["Metrics", "cpu", "", "metrics,ping"] {
+            assert_eq!(wanted(Some(unknown)), None, "{unknown:?}");
+        }
     }
 
     /// A chart request costs roughly the same whatever it spans. This path

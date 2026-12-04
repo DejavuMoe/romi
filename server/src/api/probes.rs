@@ -38,7 +38,16 @@ fn valid_target(target: &str) -> bool {
             _ => return false,
         },
     };
-    !host.is_empty() && port.parse::<u16>().is_ok_and(|p| p > 0)
+    // Brackets hold an IPv6 address and nothing else: a name or a scoped address
+    // inside them reaches the resolver brackets and all, and never resolves.
+    let host_ok = if target.starts_with('[') {
+        host.parse::<std::net::Ipv6Addr>().is_ok()
+    } else {
+        !host.is_empty()
+            && !host.chars().any(|c| c.is_whitespace() || c.is_control() || matches!(c, '[' | ']'))
+    };
+    // Digits only: `u16::from_str` also accepts a leading `+`.
+    host_ok && port.bytes().all(|b| b.is_ascii_digit()) && port.parse::<u16>().is_ok_and(|p| p > 0)
 }
 
 pub async fn save_ping_task(_: Admin, State(app): State<Shared>, Json(mut task): Json<PingTask>) -> Response {
@@ -118,6 +127,31 @@ mod tests {
     /// reaches the agent is the stored value, and `lookup_host` rejects
     /// `"1.1.1.1:443 "` outright -- the permanent -1 `valid_target` exists to
     /// prevent, reachable through a check that passed.
+    /// Brackets are for an IPv6 address and nothing else, a host has no white
+    /// space, and a port is digits. Each of these was stored and then probed at
+    /// 100% loss for good.
+    #[test]
+    fn a_probe_target_the_agent_cannot_resolve_is_refused() {
+        for bad in [
+            "[example.com]:443",
+            "[]]:1",
+            "[1.1.1.1]:80",
+            "[fe80::1%eth0]:22",
+            "a b:80",
+            "exa	mple.com:80",
+            "[example.com:80",
+            "example.com]:80",
+            "1.1.1.1:+443",
+            "1.1.1.1: 443",
+        ] {
+            assert!(!valid_target(bad), "{bad:?}");
+        }
+        for good in ["db-1.internal_net:5432", "xn--fsq.example:443", "[::ffff:1.2.3.4]:443", "1.1.1.1:65535"]
+        {
+            assert!(valid_target(good), "{good:?}");
+        }
+    }
+
     #[tokio::test]
     async fn a_probe_target_is_stored_as_the_string_that_was_checked() {
         let app = std::sync::Arc::new(app());
