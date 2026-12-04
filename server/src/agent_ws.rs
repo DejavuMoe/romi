@@ -294,6 +294,9 @@ async fn serve(app: Shared, node_id: i64, token: String, ip: String, mut socket:
     // otherwise for a whole interval would describe the hub's bookkeeping rather
     // than the machine.
     activate_off_runtime(app.clone(), node_id, token, session, tx).await?;
+    // From here every way out of this function takes the node offline, the
+    // early returns of a failed send and a cancelled connection included.
+    let _online = Online { app: app.clone(), node_id, session };
     info!("node {node_id} connected from {ip}");
 
     // Send the probe list before the first report arrives.
@@ -377,10 +380,25 @@ async fn serve(app: Shared, node_id: i64, token: String, ip: String, mut socket:
         }
     };
 
-    if release(&app, node_id, session) {
-        info!("node {node_id} went offline");
-    }
     outcome
+}
+
+/// Holds a session's place in the online map for as long as its connection is
+/// served, and gives it up when that ends however it ends. A session left behind
+/// reads online with frozen metrics, raises no offline alert and keeps having its
+/// expiry renewed until the agent reconnects or the hub restarts.
+struct Online {
+    app: Shared,
+    node_id: i64,
+    session: u64,
+}
+
+impl Drop for Online {
+    fn drop(&mut self) {
+        if release(&self.app, self.node_id, self.session) {
+            info!("node {} went offline", self.node_id);
+        }
+    }
 }
 
 /// Drops a node's connection state, but only while `session` is still the one
@@ -1279,6 +1297,81 @@ mod tests {
 
         reconnect.await.unwrap().unwrap();
         assert_eq!(agent(&app, id).session, 2, "the replacement session is installed");
+    }
+
+    /// A masked WebSocket text frame as a client sends it. The mask is zero, which
+    /// leaves the payload as written.
+    fn client_frame(text: &str) -> Vec<u8> {
+        let mut frame = vec![0x81];
+        match text.len() {
+            n if n < 126 => frame.push(0x80 | n as u8),
+            n => {
+                frame.push(0x80 | 126);
+                frame.extend_from_slice(&(n as u16).to_be_bytes());
+            }
+        }
+        frame.extend_from_slice(&[0; 4]);
+        frame.extend_from_slice(text.as_bytes());
+        frame
+    }
+
+    /// While a report waits on the writer the socket is not read, so an agent that
+    /// goes away is noticed only when a write to it fails. That exit has to take
+    /// the node offline like every other: a session left in the map reads online
+    /// with frozen metrics, raises no offline alert and keeps being renewed.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_failed_send_takes_the_node_offline() {
+        use std::io::{Read, Write};
+
+        let app = std::sync::Arc::new(app());
+        let id = node(&app);
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let router = axum::Router::new().route("/ws", axum::routing::get(handler)).with_state(app.clone());
+        tokio::spawn(async move {
+            axum::serve(listener, router.into_make_service_with_connect_info::<std::net::SocketAddr>())
+                .await
+                .unwrap();
+        });
+
+        let probe = app.clone();
+        let client = tokio::task::spawn_blocking(move || {
+            let mut socket = std::net::TcpStream::connect(address).unwrap();
+            socket
+                .write_all(
+                    b"GET /ws HTTP/1.1\r\nHost: hub\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\
+                      Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\
+                      Authorization: Bearer tok\r\n\r\n",
+                )
+                .unwrap();
+            let mut head = Vec::new();
+            let mut byte = [0u8; 1];
+            while !head.ends_with(b"\r\n\r\n") {
+                socket.read_exact(&mut byte).unwrap();
+                head.push(byte[0]);
+            }
+            assert!(head.starts_with(b"HTTP/1.1 101"), "the hub upgrades the connection");
+            wait_until(|| probe.agents.read().unwrap().contains_key(&id), "the session to be installed");
+
+            // The report parks behind this lock, as it would behind a busy writer.
+            let session = agent(&probe, id);
+            let state = session.lock_state();
+            socket.write_all(&client_frame(&report_json("boot", 1, 1))).unwrap();
+            std::thread::sleep(Duration::from_millis(300));
+            drop(socket);
+
+            // The first write after the close can still reach the kernel; the
+            // reset it provokes fails a later one.
+            let deadline = Instant::now() + Duration::from_secs(5);
+            while probe.agents.read().unwrap().contains_key(&id) && Instant::now() < deadline {
+                let _ = session.tx.try_send("{}".into());
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            let online = probe.agents.read().unwrap().contains_key(&id);
+            drop(state);
+            online
+        });
+        assert!(!client.await.unwrap(), "the node is offline once a send to its agent has failed");
     }
 
     /// Restore retires every session before the file switch, so an old report
