@@ -45,7 +45,7 @@ pub async fn agent_register(
     ConnectInfo(peer): ConnectInfo<std::net::SocketAddr>,
     headers: HeaderMap,
     // Preserve the plain-text registration protocol for shell clients. The
-    // Agent installer exchanges this one-time key for a permanent token.
+    // Agent installer exchanges the open window's key for a permanent token.
     _hostname: String,
 ) -> Response {
     if !provisioning_allowed(&app, &headers) {

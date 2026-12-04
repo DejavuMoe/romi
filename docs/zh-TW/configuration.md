@@ -22,8 +22,8 @@
 | --- | --- | --- |
 | `--site URL` | 必填 | 使用者存取面板的位址：`https://` 加網域，可帶連接埠；不能是 IP、localhost，不能帶路徑 |
 | `--port PORT` | `28080` | 迴環監聽連接埠；升級時需重複填寫，並同步反向代理 |
-| `--no-start` | 關 | 只安裝並切換版本，不啟動服務 |
-| `--root-prefix DIR` | 無 | 測試用：安裝到指定目錄，不建立帳號和服務 |
+| `--no-start` | 關 | 安裝並切換版本，不啟動服務；已在執行的 Hub 會先被停止 |
+| `--root-prefix DIR` | 無 | 測試用：安裝到指定目錄，寫入服務檔但不建立帳號、不啟動服務 |
 | `--require-systemd` | 關 | 找不到 `systemctl` 時失敗，包括 `--root-prefix` 模式 |
 
 ### 啟動參數 `romi-hub`
@@ -64,8 +64,8 @@
 | `--iface LIST` | 自動識別 | 統計流量的介面，以逗號分隔；`-名稱` 表示從預設集合排除 |
 | `--init SYSTEM` | `auto` | `auto`、`systemd` 或 `openrc` |
 | `--libc LIBC` | `auto` | `auto`、`gnu` 或 `musl`；自動模式只在 glibc 2.36+ 上選 GNU 建置 |
-| `--no-start` | 關 | 只安裝檔案，不啟動服務 |
-| `--root-prefix DIR` | 無 | 測試用：安裝到指定目錄，不建立帳號和服務 |
+| `--no-start` | 關 | 安裝並切換版本，不啟動也不重新啟動服務；已在執行的 Agent 繼續使用舊版本 |
+| `--root-prefix DIR` | 無 | 測試用：安裝到指定目錄，寫入服務檔但不建立帳號、不啟動服務 |
 | `--require-systemd` | 關 | 找不到 `systemctl` 時失敗 |
 
 ### 啟動參數與環境變數 `romi-agent`

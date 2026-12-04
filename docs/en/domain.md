@@ -105,6 +105,13 @@ This traffic is estimated from history: a minute row is its average rate over ab
 
 Reference: [Linux ZRAM](https://www.kernel.org/doc/html/latest/admin-guide/blockdev/zram.html).
 
+## Disk
+
+- The total covers mounts on local storage only: block devices, ZFS and btrfs. Network filesystems, FUSE and pseudo filesystems are left out, and a device is counted once.
+- A ZFS pool is the sum of what its mounted datasets hold plus the free space of the pool, with the free space counted once.
+- Used is the total minus free, as `df` reports it.
+- A mount point the Agent cannot read is left out of the total, and the Agent log says so once per mount point.
+
 ## Billing and renewal
 
 | Item | Rule |
@@ -126,6 +133,7 @@ An online node that has expired has its expiry date rolled forward by whole cycl
 - Task edits are pushed to online Agents, and unchanged tasks keep their timers.
 - Results are bound to the probe task. Offline does not mean latency 0, and a failed sample must not be treated as normal low latency.
 - The Agent's handshake timeout is 900 ms; the Hub records a negative latency, or one above 1000 ms, as a timeout.
+- A hostname target is resolved once per round. A round whose resolution takes more than 900 ms produces no sample and is not counted as loss; a task never has two resolutions running at once.
 
 ## Alerts {#alerts}
 

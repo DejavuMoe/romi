@@ -224,6 +224,8 @@ glibc 更旧、检测不到 glibc 或主机是 Alpine 时安装静态链接的 m
 - service 通过 `EnvironmentFile` 注入令牌；
 - 旧版本目录保留。
 
+服务启动后，安装器从 Agent 日志确认它是否连上 Hub：连上时输出 `is active and connected to <Hub>`；15 秒内没有连上则输出警告和 Agent 记录的原因（例如令牌被拒绝、地址不可达）。Agent 会继续重试，安装器仍以 0 退出。
+
 批量注册窗口模式：
 
 ```sh
@@ -236,6 +238,8 @@ tmp=$(mktemp) && trap 'rm -f "$tmp"' EXIT \
 注册密钥在一小时窗口内可供最多 100 台节点使用，每次注册换取各自的长期令牌；短期 key 会出现在自动化命令和 shell 历史中，长期令牌只写入
 受保护 env 文件，不打印。安装器注册时随请求发送本机主机名，Hub 不用它命名：新节点默认公开，
 名称是随机的 `node-` 加 6 位小写字母或数字；主机名在 Agent 连接后上报，只在管理态显示。
+
+key 在本机的安装步骤全部成功之后才交换，中途失败不会在 Hub 留下没有令牌的节点。`agent.env` 已有同一 Hub 的令牌时，再次用 `--register-key` 运行会保留现有节点：不消耗 key，也不新增节点；要把这台主机注册为新节点，先删除 `/etc/romi/agent.env`。
 
 更新是显式的运维操作：重新运行安装器，并再次提供该节点的永久令牌（交互输入或 `--token-stdin`）；安装器不复用
 `agent.env` 中的旧令牌。令牌遗失时在面板轮换令牌，旧连接随之断开。未传 `--interval` 时上报间隔恢复为默认的 5 秒，`--iface` 则会保留。
@@ -314,6 +318,7 @@ host network/PID/UTS 与 `/:/host:ro` 用于读取宿主机真实指标。容器
 capabilities 全部移除，no-new-privileges 开启，默认内存限制 64 MiB、PID 限制 32；
 不需要 privileged 或 Docker socket。移除这些宿主视图后，采集结果不再代表完整的宿主机指标。
 Docker Desktop 的宿主视图是它的 Linux VM，不代表 Windows/macOS 的物理宿主。
+容器启动后宿主机新增或卸载的挂载不会出现在容器的 `/host` 中，磁盘合计因此不准确；挂载变化后执行 `docker compose restart`。
 
 ## 卸载
 

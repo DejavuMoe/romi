@@ -22,8 +22,8 @@ Every install rewrites `hub.env` and the service files from the parameters of th
 | --- | --- | --- |
 | `--site URL` | Required | The address users open the panel at: `https://` plus a domain, optionally with a port; it cannot be an IP or localhost, and cannot have a path |
 | `--port PORT` | `28080` | Loopback listen port; repeat it when upgrading, and update the reverse proxy to match |
-| `--no-start` | Off | Install and switch the version only, without starting the service |
-| `--root-prefix DIR` | None | For tests: install into the given directory, without creating accounts or services |
+| `--no-start` | Off | Install and switch the version without starting the service; a running Hub is stopped first |
+| `--root-prefix DIR` | None | For tests: install into the given directory and write the service file, without creating accounts or starting anything |
 | `--require-systemd` | Off | Fail when `systemctl` cannot be found, including in `--root-prefix` mode |
 
 ### Startup arguments `romi-hub`
@@ -64,8 +64,8 @@ Downloaded from your Hub; the panel gives the complete command.
 | `--iface LIST` | Auto-detected | Interfaces counted for traffic, comma-separated; `-name` excludes an interface from the default set |
 | `--init SYSTEM` | `auto` | `auto`, `systemd` or `openrc` |
 | `--libc LIBC` | `auto` | `auto`, `gnu` or `musl`; automatic mode picks the GNU build only on glibc 2.36+ |
-| `--no-start` | Off | Install the files only, without starting the service |
-| `--root-prefix DIR` | None | For tests: install into the given directory, without creating accounts or services |
+| `--no-start` | Off | Install and switch the version without starting or restarting the service; a running Agent stays on the old version |
+| `--root-prefix DIR` | None | For tests: install into the given directory and write the service file, without creating accounts or starting anything |
 | `--require-systemd` | Off | Fail when `systemctl` cannot be found |
 
 ### Startup arguments and environment variables `romi-agent`
