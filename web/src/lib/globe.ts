@@ -595,8 +595,10 @@ export function createGlobe(canvas: HTMLCanvasElement, host: HTMLElement, opts: 
       ctx.globalAlpha = fade * (0.26 + 0.2 * L)
       ctx.fillStyle = halo
       ctx.beginPath(); ctx.arc(x, y, reach, 0, TAU); ctx.fill()
-      // A push just arrived.
-      const since = now - S.beatAt
+      // A push just arrived. It is stamped when it comes in, the frame with when
+      // it was due, so on a busy page a push can be newer than the frame drawing
+      // it; a negative age would give the ring a negative radius, which throws.
+      const since = Math.max(0, now - S.beatAt)
       if (motion && g.status === "online" && since < 1600) {
         const q = since / 1600
         ctx.strokeStyle = color
