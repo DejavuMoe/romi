@@ -1,7 +1,7 @@
 import {
   Children, cloneElement, forwardRef, isValidElement, useEffect, useId, useLayoutEffect, useRef, useState,
   type AriaAttributes, type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type KeyboardEvent,
-  type ReactElement, type ReactNode, type TextareaHTMLAttributes,
+  type ReactElement, type ReactNode,
 } from "react"
 
 import { T } from "../../../../shared/i18n.ts"
@@ -127,10 +127,6 @@ export function PasswordInput(props: InputHTMLAttributes<HTMLInputElement>) {
       </button>
     </span>
   )
-}
-
-export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={cx("input", "textarea", className)} {...rest} />
 }
 
 type SelectOption = { value: string; label: ReactNode }

@@ -98,6 +98,3 @@ export function subscribe(fn: (next: Locale) => void) {
     listeners.delete(fn)
   }
 }
-
-/** Whether a catalog holds a source text, for the completeness check. */
-export const has = (lang: Exclude<Locale, "zh-CN">, source: string) => Object.hasOwn(catalogs[lang], source)

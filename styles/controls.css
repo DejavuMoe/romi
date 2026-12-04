@@ -691,7 +691,6 @@
   animation: dialog-in var(--t-slow) var(--ease-out);
 }
 .dialog-sm { max-width: 440px; }
-.dialog-lg { max-width: 720px; }
 .dialog-palette { max-width: 640px; }
 @keyframes dialog-in {
   from { opacity: 0; transform: translateY(10px) scale(0.985); }
@@ -772,9 +771,6 @@
   padding: 14px 24px;
   border-top: 1px solid var(--line);
   background: var(--surface);
-}
-.dialog-foot .spacer {
-  flex: 1;
 }
 .confirm-detail {
   color: var(--text-2);
@@ -1736,7 +1732,6 @@ button.legend-item:hover {
   .tabs [role="tab"],
   button.legend-item,
   .copy-button,
-  .chip,
   .placeholder {
     min-height: 44px;
   }
@@ -1751,10 +1746,6 @@ button.legend-item:hover {
   }
   .segmented-sm button {
     min-height: 44px;
-  }
-  .chip {
-    height: 44px;
-    padding: 0 14px;
   }
 }
 

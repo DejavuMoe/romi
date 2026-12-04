@@ -123,8 +123,7 @@ pub(super) static TEST_BACKUP_HOLD_NANOS: AtomicU64 = AtomicU64::new(0);
 #[cfg(test)]
 pub(super) static TEST_BACKUP_ACTIVE: AtomicBool = AtomicBool::new(false);
 
-/// What a backup holds. Returned to the panel after a backup or a restore, and
-/// used by `check_backup`.
+/// What a backup holds. Returned to the panel after a backup or a restore.
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct BackupReport {
     pub format: i64,
@@ -145,12 +144,6 @@ pub struct BackupReport {
 /// the file it is looking at.
 fn restorable_by_default() -> bool {
     true
-}
-
-impl BackupReport {
-    pub fn total_rows(&self) -> i64 {
-        self.rows.values().sum()
-    }
 }
 
 /// What one maintenance run did.
@@ -328,7 +321,10 @@ fn write_archive_inner(conn: &Connection, dest: &str, work: &str) -> Result<Back
     Ok(report)
 }
 
-/// Validates an archive without touching anything.
+/// Validates an archive without touching anything. Restore validates through
+/// `extract_and_validate_with` on its way to building a database; this is the
+/// same validation on its own, for the tests of what an archive may contain.
+#[cfg(test)]
 pub fn inspect(src: &str) -> Result<BackupReport> {
     let work = scratch_dir(src, "inspect")?;
     let outcome = extract_and_validate_with(src, &work, DEFAULT_ARCHIVE_LIMITS).map(|(report, _)| report);

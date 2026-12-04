@@ -200,16 +200,6 @@ export function AnimatedNumber({ value, format = (v) => String(Math.round(v)), d
   return <span className={cx("num", className)}>{figure == null || !Number.isFinite(figure) ? "—" : format(figure)}</span>
 }
 
-/** A value and its unit set as one: the unit smaller and quieter, same line. */
-export function Quantity({ value, unit, className, animate = true, parts }: { value: number | string; unit?: string; className?: string; animate?: boolean; parts?: (v: number) => string }) {
-  return (
-    <span className={cx("qty", className)}>
-      {animate && typeof value === "number" ? <AnimatedNumber value={value} format={parts} /> : <span className="num">{value}</span>}
-      {unit && <span className="unit">{unit}</span>}
-    </span>
-  )
-}
-
 /**
  * One live figure. Every tile ends in the same 30px slot: the last three
  * minutes, or a meter where the figure is a level. A percentage trace keeps the

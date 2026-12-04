@@ -21,7 +21,6 @@
   --fs-3xl: 32px;
   --fs-4xl: 48px;
   --fs-display: 64px;
-  --lh-tight: 1;
   --lh-snug: 1.25;
   --lh-base: 1.5;
   --lh-loose: 1.7;
@@ -96,13 +95,11 @@
   --shadow-1: 0 1px 2px rgba(24, 22, 40, 0.05);
   --shadow-2: 0 12px 32px -14px rgba(34, 28, 70, 0.24), 0 2px 6px -2px rgba(34, 28, 70, 0.08);
   --shadow-3: 0 28px 70px -20px rgba(34, 28, 70, 0.4), 0 8px 20px -8px rgba(34, 28, 70, 0.14);
-  --inset: inset 0 1px 0 rgba(255, 255, 255, 0.9);
 
   --series-1: #2a78d6;
   --series-2: #eb6834;
   --series-3: #199e70;
   --series-4: #c27c0e;
-  --series-5: #e87ba4;
 
   --map-day: 150, 144, 128;
   --map-day-alpha: 0.62;
@@ -110,7 +107,6 @@
   --map-night-alpha: 0.5;
   --map-dusk: 236, 124, 54;
   --map-glow: 255, 196, 120;
-  --map-glow-alpha: 0.22;
   --map-sun: 232, 142, 36;
   /* The flat map: shade over the night side, tint over the day side. */
   --map-shade-night: rgba(64, 70, 92, 0.07);
@@ -175,13 +171,11 @@
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-2: 0 18px 44px -16px rgba(0, 0, 0, 0.75), 0 2px 8px -2px rgba(0, 0, 0, 0.5);
   --shadow-3: 0 34px 90px -24px rgba(0, 0, 0, 0.9), 0 8px 24px -8px rgba(0, 0, 0, 0.6);
-  --inset: inset 0 1px 0 rgba(255, 255, 255, 0.035);
 
   --series-1: #3987e5;
   --series-2: #d95926;
   --series-3: #199e70;
   --series-4: #c98500;
-  --series-5: #d55181;
 
   --map-day: 196, 206, 226;
   --map-day-alpha: 0.62;
@@ -189,7 +183,6 @@
   --map-night-alpha: 0.5;
   --map-dusk: 255, 158, 92;
   --map-glow: 255, 214, 160;
-  --map-glow-alpha: 0.075;
   --map-sun: 255, 206, 122;
   --map-shade-night: rgba(0, 0, 0, 0);
   --map-shade-day: rgba(255, 214, 160, 0.08);
@@ -342,8 +335,7 @@ textarea::-webkit-resizer {
   font-size: 0.92em;
   letter-spacing: -0.01em;
 }
-.num,
-.tnum {
+.num {
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1, "lnum" 1;
 }
