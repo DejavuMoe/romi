@@ -221,15 +221,18 @@ mod tests {
         // for a window rather than about how much history exists; the fixture only
         // has to be longer than the widest window that divides evenly.
         const PROBES: i64 = 2;
-        for _ in 0..PROBES {
-            task(&app, vec![id]);
-        }
-        for i in 0..2 * 1440 {
-            app.db.insert_metric(id, now - i * 60, &json!({"cpu": 1.0})).unwrap();
-            for task in 1..=PROBES {
-                app.db.insert_ping(id, task, now - i * 20, 42).unwrap();
-            }
-        }
+        let tasks: Vec<String> = (0..PROBES).map(|_| task(&app, vec![id]).to_string()).collect();
+        // In one statement each: the assertions are about reading, and 8,640
+        // single-row commits made this the slowest test by minutes.
+        app.db
+            .exec(&format!(
+                "INSERT INTO metric (node_id, ts, cpu, mem_used, swap_used, disk_used, net_rx, net_tx, tcp, udp, procs)
+                   SELECT {id}, {now} - i * 60, 1.0, 0, 0, 0, 0, 0, 0, 0, 0 FROM range(2 * 1440) t(i);
+                 INSERT INTO ping_record (node_id, task_id, ts, latency)
+                   SELECT {id}, task, {now} - i * 20, 42 FROM range(2 * 1440) t(i), unnest([{}]) p(task);",
+                tasks.join(",")
+            ))
+            .unwrap();
 
         // Including windows that do not divide evenly, which are where a step
         // rounded the wrong way overruns.
