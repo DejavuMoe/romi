@@ -2009,6 +2009,7 @@ fn a_snapshot_export_does_not_refuse_telemetry_and_reads_one_mvcc_snapshot() {
 
     let before = db.queue_stats();
     let refused_before = before["refused_ops_total"].as_u64().unwrap();
+    let _turn = EXPORT_HOOKS.lock().unwrap_or_else(|e| e.into_inner());
     let _reset = ResetTestHooks;
     crate::db::backup::TEST_BACKUP_HOLD_NANOS.store(400_000_000, Ordering::Relaxed);
 
@@ -2064,6 +2065,7 @@ fn a_failed_backup_rolls_back_and_leaves_the_pool_reusable() {
     let copy = scratch.copy(".copy");
     let db = Db::open(&scratch.0).unwrap();
     let id = node(&db, 1);
+    let _turn = EXPORT_HOOKS.lock().unwrap_or_else(|e| e.into_inner());
     let _reset = ResetTestHooks;
     // Fail when the first table has been exported and the next begins: that is
     // unambiguously inside the transaction.
@@ -3121,4 +3123,232 @@ fn any_mix_of_failing_jobs_leaves_exactly_the_others_committed() {
             .unwrap();
         assert_eq!(stored as u64, ok, "round {round}: {fails:?}");
     }
+}
+
+// ---- reads beside an export, the reopen, and the memory budget ----
+
+/// The export hooks are process-wide, so the tests that set them take turns.
+static EXPORT_HOOKS: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// A read that finds every connection busy takes whichever is returned first.
+/// Queued behind one named connection, it would wait out the slowest query in
+/// the pool -- a backup export -- while the others stood idle.
+#[test]
+fn a_waiting_read_takes_the_first_connection_returned() {
+    let db = db();
+    let (entered, all_in) = std::sync::mpsc::channel();
+    let holders: Vec<_> = (0..READERS)
+        .map(|_| {
+            let (release, held) = std::sync::mpsc::channel::<()>();
+            let (db, entered) = (db.clone(), entered.clone());
+            let thread = std::thread::spawn(move || {
+                db.read(|_| {
+                    entered.send(()).unwrap();
+                    held.recv().unwrap();
+                    Ok(())
+                })
+                .unwrap()
+            });
+            (release, thread)
+        })
+        .collect();
+    for _ in 0..READERS {
+        all_in.recv_timeout(Duration::from_secs(5)).unwrap();
+    }
+
+    let (answered, answer) = std::sync::mpsc::channel();
+    let waiter = {
+        let db = db.clone();
+        std::thread::spawn(move || answered.send(db.scalar("SELECT 41 + 1").unwrap()).unwrap())
+    };
+    assert!(answer.recv_timeout(Duration::from_millis(100)).is_err(), "every connection is busy");
+
+    // Whichever connection the waiter would once have been queued behind, at
+    // least one of the first two is not it; the first release must be enough.
+    holders[0].0.send(()).unwrap();
+    assert_eq!(answer.recv_timeout(Duration::from_secs(5)).unwrap(), 42);
+    holders[1].0.send(()).unwrap();
+    holders[2].0.send(()).unwrap();
+    for (_, thread) in holders {
+        thread.join().unwrap();
+    }
+    waiter.join().unwrap();
+}
+
+/// A file switch that arrives while a backup is being exported waits for it
+/// without stopping anyone else. Waiting on the gate itself, it stood ahead of
+/// every new read for the rest of the export: logins, agent handshakes and the
+/// health check all stalled behind a download.
+#[test]
+fn a_file_switch_waiting_for_an_export_leaves_reads_running() {
+    let _turn = EXPORT_HOOKS.lock().unwrap_or_else(|e| e.into_inner());
+    let scratch = Scratch::new();
+    let copy = scratch.copy(".copy");
+    let db = Db::open(&scratch.0).unwrap();
+    let id = db.create_node(&Node::default(), "token-during-export").unwrap();
+    let _reset = ResetTestHooks;
+    crate::db::backup::TEST_BACKUP_HOLD_NANOS.store(600_000_000, Ordering::Relaxed);
+
+    let exporting = {
+        let (db, copy) = (db.clone(), copy.clone());
+        std::thread::spawn(move || db.backup_into(&copy))
+    };
+    wait_until(
+        || crate::db::backup::TEST_BACKUP_ACTIVE.load(Ordering::SeqCst),
+        "the export to reach its hold",
+    );
+    let switched = Instant::now();
+    let switching = {
+        let db = db.clone();
+        std::thread::spawn(move || {
+            let inner = db.inner_handle();
+            db.write_reopen(move |ex| backup::recycle(ex, &inner))
+        })
+    };
+
+    // Long enough for the switch to be waiting, short of the export's end.
+    std::thread::sleep(Duration::from_millis(150));
+    let asked = Instant::now();
+    assert_eq!(db.node_by_token("token-during-export").unwrap(), Some(id));
+    assert!(asked.elapsed() < Duration::from_millis(200), "a read waited {:?}", asked.elapsed());
+    assert!(crate::db::backup::TEST_BACKUP_ACTIVE.load(Ordering::SeqCst), "the export was still running");
+
+    exporting.join().unwrap().unwrap();
+    switching.join().unwrap().unwrap();
+    assert!(switched.elapsed() >= Duration::from_millis(400), "the switch waited for the export");
+    assert_eq!(db.node_by_token("token-during-export").unwrap(), Some(id));
+    let _ = std::fs::remove_file(&copy);
+}
+
+/// Reopening the file is not a replacement: the rows are the same, a write
+/// accepted before it is applied after it, and nothing is told it was
+/// superseded.
+#[test]
+fn reopening_the_database_keeps_its_contents_and_its_queue() {
+    let scratch = Scratch::new();
+    let db = Db::open(&scratch.0).unwrap();
+    let id = node(&db, 1);
+    db.insert_metric(id, 60, &serde_json::json!({"cpu": 1.0})).unwrap();
+    let before = db.queue_stats();
+    let generation = db.0.generation.load(Ordering::SeqCst);
+    // Something only this instance holds, to prove a new one answers afterwards.
+    db.exec("SET memory_limit='900MiB'").unwrap();
+
+    let inner = db.inner_handle();
+    db.write_reopen(move |ex| backup::recycle(ex, &inner)).unwrap();
+
+    assert_eq!(db.0.generation.load(Ordering::SeqCst), generation, "the generation stands");
+    db.insert_metric(id, 120, &serde_json::json!({"cpu": 2.0})).unwrap();
+    assert_eq!(db.scalar("SELECT COUNT(*) FROM metric").unwrap(), 2);
+    assert_eq!(db.queue_stats()["refused_ops_total"], before["refused_ops_total"]);
+    let limit = db
+        .read(|conn| {
+            Ok(conn.query_row(
+                "SELECT CAST(value AS VARCHAR) FROM duckdb_settings() WHERE name='memory_limit'",
+                [],
+                |r| r.get::<_, String>(0),
+            )?)
+        })
+        .unwrap();
+    assert_ne!(limit, "900.0 MiB", "the reopened instance starts from the configured ceiling");
+}
+
+/// A node deletion that had to raise the memory ceiling, and could not lower it
+/// again, reopens the database instead of leaving the hub above its configured
+/// limit until the next restart.
+#[test]
+fn a_node_deletion_that_cannot_lower_its_ceiling_reopens_the_database() {
+    struct Unstick;
+    impl Drop for Unstick {
+        fn drop(&mut self) {
+            backup::TEST_LIMIT_STUCK.store(false, Ordering::SeqCst);
+        }
+    }
+    let scratch = Scratch::new();
+    // 600 k indexed rows need about 174 MiB, above this hub's 128 MB.
+    let options = Options { memory_limit: "128MB".into(), threads: 2, ..Default::default() };
+    let db = Db::open_with(&scratch.0, options).unwrap();
+    let (gone, kept) = (node(&db, 1), node(&db, 1));
+    for id in [gone, kept] {
+        db.exec(&format!(
+            "INSERT INTO metric (node_id, ts, cpu, mem_used, swap_used, disk_used, net_rx, net_tx, tcp, udp, procs)
+             SELECT {id}, 1000000000 + i * 60, 1, i, i, i, i, i, 1, 1, 1 FROM range(0, 300000) r(i)"
+        ))
+        .unwrap();
+    }
+    let setting = |db: &Db, name: &str| {
+        let sql = format!("SELECT CAST(value AS VARCHAR) FROM duckdb_settings() WHERE name='{name}'");
+        db.read(move |conn| Ok(conn.query_row(&sql, [], |r| r.get::<_, String>(0))?)).unwrap()
+    };
+    let configured = setting(&db, "memory_limit");
+    // A setting the open does not make: it survives on this instance only.
+    db.exec("SET preserve_insertion_order=false").unwrap();
+    assert_eq!(setting(&db, "preserve_insertion_order"), "false");
+
+    let _unstick = Unstick;
+    backup::TEST_LIMIT_STUCK.store(true, Ordering::SeqCst);
+    db.delete_node(gone).unwrap();
+
+    assert_eq!(setting(&db, "memory_limit"), configured);
+    assert_eq!(setting(&db, "preserve_insertion_order"), "true", "a new instance is answering");
+    assert!(db.node(gone).unwrap().is_none());
+    assert_eq!(db.scalar(&format!("SELECT COUNT(*) FROM metric WHERE node_id={kept}")).unwrap(), 300_000);
+    db.insert_metric(kept, 2_000_000_000, &serde_json::json!({"cpu": 1.0})).unwrap();
+    db.read(backup::verify_relationships).unwrap();
+}
+
+/// A restore builds a second database beside the one in service, so its budget
+/// is what the host allows less what that one may already hold.
+#[test]
+fn the_restore_budget_leaves_room_for_the_database_in_service() {
+    let limit = |configured: &str, rows: i64, host: Option<u64>| {
+        backup::staging_memory_limit(configured, rows, host).map_err(|e| format!("{e:#}"))
+    };
+    // 18 M indexed rows need 256 MiB + 64 B/row, about 1,354 MiB. Three quarters
+    // of a 2 GiB host is 1,536 MiB, and the hub in service keeps 512 of them.
+    let refused = limit("512MiB", 18_000_000, Some(2 << 30)).unwrap_err();
+    assert!(refused.contains("1354 MiB") && refused.contains("1024 MiB"), "{refused}");
+    // The same archive fits a 4 GiB host.
+    assert_eq!(limit("512MiB", 18_000_000, Some(4 << 30)).unwrap(), "1354MiB");
+    // An archive within the configured ceiling is accepted on any host.
+    assert_eq!(limit("512MiB", 1_000_000, Some(256 << 20)).unwrap(), "512MiB");
+    // No host figure: the estimate alone decides.
+    assert_eq!(limit("512MiB", 18_000_000, None).unwrap(), "1354MiB");
+}
+
+/// The host figure is the least of what applies to this process, not the size
+/// of the machine it runs on.
+#[test]
+fn the_memory_ceiling_reads_cgroup_limits_on_every_ancestor() {
+    let root = std::env::temp_dir().join(format!("romi-cgroup-{}", crate::auth::random_token()));
+    let write = |path: &str, text: &str| {
+        let file = root.join(path);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, text).unwrap();
+    };
+    // Version 2: the unit has no limit of its own, the slice above it has.
+    write("system.slice/romi-hub.service/memory.max", "max\n");
+    write("system.slice/memory.max", "1073741824\n");
+    assert_eq!(backup::cgroup_memory_limit("0::/system.slice/romi-hub.service\n", &root), Some(1 << 30));
+    // The tighter of two limits on the same path.
+    write("system.slice/romi-hub.service/memory.max", "536870912\n");
+    assert_eq!(backup::cgroup_memory_limit("0::/system.slice/romi-hub.service\n", &root), Some(512 << 20));
+    // A cgroup namespace shows the process at the root of its own mount.
+    write("memory.max", "268435456\n");
+    assert_eq!(backup::cgroup_memory_limit("0::/\n", &root), Some(256 << 20));
+    // Version 1 keeps the memory controller in its own directory, and other
+    // controllers say nothing about memory.
+    write("memory/docker/abc/memory.limit_in_bytes", "134217728\n");
+    assert_eq!(
+        backup::cgroup_memory_limit("12:cpu,cpuacct:/docker/abc\n7:memory:/docker/abc\n", &root),
+        Some(128 << 20)
+    );
+    // Nothing readable, a path that climbs out of the mount, a malformed line.
+    assert_eq!(backup::cgroup_memory_limit("0::/absent\n", &root.join("nowhere")), None);
+    assert_eq!(backup::cgroup_memory_limit("0::/../../etc\n", &root.join("system.slice")), None);
+    assert_eq!(backup::cgroup_memory_limit("garbage\n", &root), None);
+    let _ = std::fs::remove_dir_all(&root);
+
+    assert_eq!(backup::meminfo_total("MemTotal:        2027768 kB\nMemFree: 1 kB\n"), Some(2_027_768 * 1024));
+    assert_eq!(backup::meminfo_total("MemFree: 1 kB\n"), None);
 }

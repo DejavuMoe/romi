@@ -111,8 +111,10 @@ impl Db {
     /// read barrier it holds only prevents the file from being replaced while
     /// the multi-table export is in progress.
     pub fn backup_into(&self, dest: &str) -> Result<BackupReport> {
-        let dest = dest.to_owned();
-        self.read(move |conn| backup::write_archive(conn, &dest))
+        backup::write_archive(dest, |work| {
+            let _exporting = self.0.exporting.lock().unwrap_or_else(|e| e.into_inner());
+            self.read(|conn| backup::export_tables(conn, work))
+        })
     }
 
     /// Validates an archive and reports what it holds, without building or

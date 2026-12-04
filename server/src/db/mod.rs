@@ -18,8 +18,9 @@
 //!   queries. A reader never waits for the writer's transaction, and a long
 //!   history query cannot park every other reader behind one connection lock.
 //!   DuckDB's MVCC gives each query a consistent snapshot. A backup export also
-//!   runs here: [a multi-table read transaction](backup::write_archive) sees one
-//!   committed snapshot without refusing or replacing queued telemetry.
+//!   runs here: [a multi-table read transaction](backup::export_tables) sees one
+//!   committed snapshot without refusing or replacing queued telemetry, and
+//!   gives the connection back before the archive is packed.
 //! * **A replacement barrier** (`RwLock`) excludes readers while the database
 //!   file is renamed, and the writer thread drains and refuses everything
 //!   already queued at that point. Only operations that really replace the file
@@ -206,6 +207,10 @@ enum Kind {
     /// Replaces the database file. Runs with readers excluded, drains queued
     /// writes and advances the database generation.
     Replace,
+    /// Closes the database file and opens it again. Readers are excluded for
+    /// the moment that takes, as for [`Kind::Replace`], but the contents are
+    /// the same: queued writes stay queued and the generation stands.
+    Reopen,
 }
 
 struct Job {
@@ -231,7 +236,21 @@ struct Reader {
 
 struct ReaderPool {
     readers: Vec<Reader>,
-    cursor: AtomicU64,
+    /// The connections nobody is using, by index.
+    free: Mutex<Vec<usize>>,
+    /// Signalled each time one comes back.
+    returned: std::sync::Condvar,
+}
+
+/// One connection taken out of the pool, handed back when dropped -- also when
+/// the query on it panicked.
+struct Lease<'a>(&'a ReaderPool, usize);
+
+impl Drop for Lease<'_> {
+    fn drop(&mut self) {
+        self.0.free.lock().unwrap_or_else(|e| e.into_inner()).push(self.1);
+        self.0.returned.notify_one();
+    }
 }
 
 impl ReaderPool {
@@ -242,36 +261,39 @@ impl ReaderPool {
             let interrupt = conn.interrupt_handle();
             readers.push(Reader { conn: Mutex::new(conn), interrupt });
         }
-        Ok(Self { readers, cursor: AtomicU64::new(0) })
+        Ok(Self { readers, free: Mutex::new((0..READERS).collect()), returned: std::sync::Condvar::new() })
     }
 
     /// A pool with no connections, held for the moment a maintenance operation
     /// has the database closed and is renaming files. Nothing can reach it: the
     /// gate is held exclusively for that whole window.
     fn empty() -> Self {
-        Self { readers: Vec::new(), cursor: AtomicU64::new(0) }
+        Self { readers: Vec::new(), free: Mutex::new(Vec::new()), returned: std::sync::Condvar::new() }
     }
 
-    /// Runs `f` on a free connection, waiting only if every one is busy.
+    /// Runs `f` on a free connection, waiting only if every one is busy, and
+    /// then for whichever is returned first: a caller queued behind one named
+    /// connection would sit out a backup export while the other two stood idle.
     ///
     /// `timeout` bounds the work itself rather than the wait: the connection is
     /// interrupted if `f` has not returned by then, so a caller that gave up
     /// cannot leave a scan running for the rest of the day.
     fn query<T>(&self, timeout: Option<Duration>, f: impl FnOnce(&Connection) -> Result<T>) -> Result<T> {
-        let n = self.readers.len();
-        if n == 0 {
+        if self.readers.is_empty() {
             anyhow::bail!("数据库正在切换文件，请稍后重试");
         }
-        let start = self.cursor.fetch_add(1, Ordering::Relaxed) as usize % n;
-        for offset in 0..n {
-            let idx = (start + offset) % n;
-            if let Ok(guard) = self.readers[idx].conn.try_lock() {
-                return Self::run(&self.readers[idx], &guard, timeout, f);
+        let lease = {
+            let mut free = self.free.lock().unwrap_or_else(|e| e.into_inner());
+            loop {
+                if let Some(idx) = free.pop() {
+                    break Lease(self, idx);
+                }
+                free = self.returned.wait(free).unwrap_or_else(|e| e.into_inner());
             }
-        }
-        let idx = start;
-        let guard = self.readers[idx].conn.lock().unwrap_or_else(|e| e.into_inner());
-        Self::run(&self.readers[idx], &guard, timeout, f)
+        };
+        let reader = &self.readers[lease.1];
+        let guard = reader.conn.lock().unwrap_or_else(|e| e.into_inner());
+        Self::run(reader, &guard, timeout, f)
     }
 
     fn run<T>(
@@ -423,6 +445,12 @@ pub(crate) struct Inner {
     readers: RwLock<Arc<ReaderPool>>,
     /// Excludes readers while the file is replaced.
     gate: RwLock<()>,
+    /// Held by a backup export while it reads, and taken by a file switch
+    /// before it asks for the gate. A switch waiting on the gate itself stops
+    /// every new read until the export ahead of it is done -- logins, agent
+    /// handshakes and the health check included -- so it waits here instead,
+    /// where nothing queues behind it.
+    exporting: Mutex<()>,
     /// Advanced by every operation that replaces the file.
     generation: AtomicU64,
     /// Set when graceful shutdown starts. New reads and writes are refused
@@ -652,6 +680,7 @@ impl Db {
             prototype: Mutex::new(Some(conn.try_clone()?)),
             readers: RwLock::new(Arc::new(ReaderPool::new(&conn)?)),
             gate: RwLock::new(()),
+            exporting: Mutex::new(()),
             generation: AtomicU64::new(0),
             closed: AtomicBool::new(false),
             writer_alive: AtomicBool::new(true),
@@ -824,6 +853,26 @@ impl Db {
         self.submit(job, rx)
     }
 
+    /// Queues a close-and-reopen of the same file; see [`Kind::Reopen`].
+    fn write_reopen<T: Send + 'static>(
+        &self,
+        f: impl FnOnce(&mut Exclusive<'_>) -> Result<T> + Send + 'static,
+    ) -> Result<T> {
+        let (reply, rx) = sync_channel(1);
+        let job = Job {
+            kind: Kind::Reopen,
+            generation: self.0.generation.load(Ordering::SeqCst),
+            enqueued: Instant::now(),
+            run: Box::new(move |target| match target {
+                Target::Replace(ex) => Ok(Box::new(f(ex)?) as Payload),
+                Target::Conn(_) => unreachable!("a reopening job is never run on a writer connection"),
+            }),
+            replay: None,
+            reply,
+        };
+        self.submit(job, rx)
+    }
+
     /// The shared cache of relationships the ingest path is guarded by.
     fn guard(&self) -> Arc<Mutex<Guard>> {
         // `Arc<Inner>` is already shared; this returns a second handle to the
@@ -948,6 +997,22 @@ impl Db {
         });
         let _ = ready.recv();
         release
+    }
+
+    /// Occupies the writer thread until `release` is sent to or dropped, and
+    /// says on `entered` when it has it. Test-only: it stands in for a
+    /// compaction, which holds the writer for as long as the history is large.
+    #[cfg(test)]
+    pub(crate) fn hold_writer(
+        &self,
+        entered: std::sync::mpsc::Sender<()>,
+        release: std::sync::mpsc::Receiver<()>,
+    ) -> Result<()> {
+        self.write(Kind::Solo, move |_| {
+            let _ = entered.send(());
+            let _ = release.recv();
+            Ok(())
+        })
     }
 
     /// The shared state, for the test that drives a failed file switch.

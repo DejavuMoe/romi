@@ -126,7 +126,7 @@ The replace fence covers only the file swap itself. Building the restore staging
 and during these two phases read-only requests (session validation, Agent token authentication, page and history reads) are not affected;
 but they occupy the only writer, so any write (including creating a session at sign-in) waits in the queue
 and, after the replacement completes, is rejected because the generation has advanced and has to be retried. This waiting happens on the blocking thread pool and does not occupy Tokio worker threads;
-the exceptions are creating a session at sign-in and re-issuing a session after a restore completes, which still wait inside the request handler. Only the rename-and-reopen step needs to exclude readers.
+the exception is re-issuing a session after a restore completes, which still waits inside the request handler. Only the rename-and-reopen step needs to exclude readers.
 A restore also retires all Agent sessions at its start: during the restore nodes show as offline, reports are discarded instead of queued, and when it completes the connections are closed and Agents reconnect.
 
 ## Reads and snapshots
@@ -137,10 +137,10 @@ The live view reads the copy of metrics most recently published by the Agent and
 token revocation are protected by a per-session state lock. Every statement is prepared each time: `prepare_cached` in `duckdb` 1.10505.0
 returns stale results after another connection commits; 1.20001.0 no longer reproduces this (`server/tests/duckdb_engine.rs` records the behavior), and whether to switch to statement caching is left for a separate measurement.
 
-The three reader connections share one pool. History queries run on the connection pool with a 30-second interrupt limit;
+The three reader connections share one pool; when all are busy, a waiting query takes whichever is returned first. History queries carry a 30-second interrupt limit;
 a slow query does not block the writer. A backup export likewise uses a reader connection and a single read-only transaction,
-so several tables come from the same MVCC snapshot, and during the export it holds only the read side of the file replacement fence,
-so it does not hold the writer up.
+so several tables come from the same MVCC snapshot. The connection and the read side of the file replacement fence are held only while the tables are written out as Parquet; packing and compressing happen after both are returned.
+A file switch that arrives while an export is reading waits for the read to finish before it asks for the fence, so no other read queues behind it.
 
 ## Identity and relational integrity {#identity-and-relational-integrity}
 
@@ -152,8 +152,8 @@ and the ids of nodes created after the backup exist only in this counter. A dele
 so a new object neither gets an old id nor inherits old history.
 
 Deleting a node has to remove all of its keys from the primary key indexes of the history tables, which loads those indexes into memory. The memory needed is estimated in the same way as for maintenance compaction (see [Maintenance](#maintenance)):
-when it exceeds `--db-memory`, `memory_limit` is raised temporarily before the delete; the loaded indexes stay in memory, the configured value often cannot be restored immediately,
-and the raised limit stays until the next Hub start, during which the process RSS is correspondingly higher. When the estimate exceeds the host's memory budget the delete is refused, and the node and its history stay as they were.
+when it exceeds `--db-memory`, `memory_limit` is raised temporarily before the delete and set back to the configured value after it. The loaded indexes stay in memory, and sometimes the configured value cannot be restored;
+the Hub then closes and reopens the database file, which returns both the limit and that memory. Reads wait briefly while it does, and queued writes run as usual. When the estimate exceeds the host's memory budget the delete is refused, and the node and its history stay as they were.
 
 DuckDB foreign keys do not support cascading deletes, and their check cannot see child-row deletions executed earlier in the same transaction.
 romi therefore maintains the relationships explicitly inside the application transaction: deleting a node clears that node's traffic, metric, metric_hour,
@@ -188,7 +188,7 @@ A restore runs in the following order, placing the work that can fail before the
 `metric`, `metric_hour`, `ping_record` and `ping_hour` primary keys and bulk loaded, and then the ART indexes are built through
 `ALTER TABLE ... ADD PRIMARY KEY`; this avoids DuckDB maintaining
 large indexes row by row and exceeding the memory limit of normal service. A restore temporarily raises the staging
-DuckDB memory limit according to the archive row counts, and returns an explicit error when the host's memory budget is insufficient, instead of letting the process be OOM killed:
+DuckDB memory limit according to the archive row counts, and returns an explicit error when the host's memory budget is insufficient, instead of letting the process be OOM killed. The budget is 3/4 of the usable memory less `--db-memory` (the instance in service keeps it throughout the restore), and never below `--db-memory`; usable memory is the smallest of physical memory, `MemTotal` in `/proc/meminfo`, and the memory limits of every cgroup the process is in:
 
 1. Validate the archive (members, paths, count, expanded size, type, digests).
 2. Build the complete new database in a scratch file, importing table by table and checking the row counts, column names and types.
@@ -212,7 +212,7 @@ and every step that can fail is completed before `COMMIT`.
 4. Only when the reusable space is at least 4 MiB, copy to a new file and switch (Replace semantics). The copy rebuilds the primary key indexes of the history tables in the new file,
    and the memory needed is estimated as 128 MiB plus 80 bytes per row (about 1.1 GiB for 100 nodes and 30 days, roughly 13 million rows). When the estimate exceeds `--db-memory`,
    the `memory_limit` of the whole engine is raised temporarily to the estimate during the copy and restored to the configured value after the switch; the Hub process RSS rises correspondingly during this time.
-   When the estimate exceeds 3/4 of host memory (and exceeds `--db-memory`) no copy is made and an error is returned stating the required and available memory; the cleanup and CHECKPOINT already done are kept and the database stays in use as usual.
+   When the estimate exceeds 3/4 of usable memory (measured as for the restore budget, and exceeds `--db-memory`) no copy is made and an error is returned stating the required and available memory; the cleanup and CHECKPOINT already done are kept and the database stays in use as usual.
 5. Report the number of rows cleaned `pruned`, the measured `freed` (disk byte difference), `reusable`, `compacted` and the file size.
 
 ## History queries
