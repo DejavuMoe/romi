@@ -12,11 +12,10 @@ use axum::extract::{ConnectInfo, State};
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
-use chrono::Utc;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
-use crate::App;
+use crate::{clock, App};
 
 pub const COOKIE: &str = "monitor_session";
 const SESSION_DAYS: i64 = 14;
@@ -268,7 +267,7 @@ pub fn issued_at(expires_at: i64) -> i64 {
 /// see `App::secure_cookies`.
 pub fn issue_session(app: &App, headers: &HeaderMap) -> Result<String> {
     let token = random_token();
-    app.db.create_session(&sha256(&token), Utc::now().timestamp() + SESSION_DAYS * 86_400)?;
+    app.db.create_session(&sha256(&token), clock::now() + SESSION_DAYS * 86_400)?;
     Ok(set_cookie(COOKIE, &token, SESSION_DAYS * 86_400, app.secure_cookies(headers)))
 }
 

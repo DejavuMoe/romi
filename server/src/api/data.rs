@@ -4,11 +4,11 @@ use axum::extract::{ConnectInfo, Query, State};
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
-use chrono::Local;
 use serde::Deserialize;
 use serde_json::json;
 
 use crate::auth::{client_ip, issue_session, random_token, with_cookies};
+use crate::clock;
 use crate::{App, Shared};
 
 use super::{bad, fail, invalidate_snapshot, Admin};
@@ -182,7 +182,7 @@ pub async fn db_backup(_: Admin, State(app): State<Shared>) -> Response {
                 (header::CACHE_CONTROL, "no-store".to_owned()),
                 (
                     header::CONTENT_DISPOSITION,
-                    format!("attachment; filename=\"romi-{}.tar.gz\"", Local::now().format("%Y%m%d-%H%M%S")),
+                    format!("attachment; filename=\"romi-{}.tar.gz\"", clock::local_now().compact()),
                 ),
             ],
             axum::body::Body::from_stream(tokio_util::io::ReaderStream::new(tokio::fs::File::from_std(file))),

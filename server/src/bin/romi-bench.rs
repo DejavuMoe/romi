@@ -16,6 +16,9 @@
 //! * time-major (default), node-major, or unspecified physical insertion order;
 //! * bulk `INSERT ... SELECT` chunks, so no large in-memory structures are built.
 
+#[allow(dead_code)]
+#[path = "../clock.rs"]
+mod clock;
 #[path = "../db/queries.rs"]
 mod queries;
 #[allow(dead_code)]
@@ -140,7 +143,7 @@ fn parse_seed(args: &[String]) -> Result<SeedArgs> {
         seed: 1,
         traffic_gb_per_day: 10.0,
         order: Order::Time,
-        end_ts: chrono::Utc::now().timestamp(),
+        end_ts: clock::now(),
         dry_run: false,
         force: false,
         chunk_rows: 2_000_000,
@@ -776,7 +779,7 @@ fn explain(conn: &Connection, sql: &str) -> Result<Vec<String>> {
 
 fn run_profile(args: &ProfileArgs) -> Result<serde_json::Value> {
     let conn = open_read_only(&args.db, &args.memory, args.threads, &args.temp)?;
-    let now = chrono::Utc::now().timestamp();
+    let now = clock::now();
     let mut windows = Vec::new();
     for &hours in &args.windows {
         let since = now - hours * 3_600;

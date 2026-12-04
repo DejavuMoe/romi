@@ -3,8 +3,9 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
-use chrono::Utc;
 use duckdb::{params, Connection};
+
+use crate::clock;
 
 use super::{queries, Db, Kind, PRUNE_SLICE};
 
@@ -100,7 +101,7 @@ impl Db {
     /// Drops history beyond the retention window. Traffic totals live in their
     /// own table precisely so history can be pruned freely.
     pub fn prune(&self, keep_days: i64) -> Result<usize> {
-        let now = Utc::now().timestamp();
+        let now = clock::now();
         let cutoff = (now - keep_days.clamp(0, 3650) * 86_400) / 3600 * 3600;
         let oldest = (now - 365 * 86_400) / 3600 * 3600;
         self.write(Kind::Solo, move |conn| {

@@ -16,6 +16,7 @@ Agent 通过 WebSocket 上报；Hub 将实时状态保存在内存，持久数�
 | `server/src/frontend.rs` | 内嵌页面、静态资源缓存与安全响应头 |
 | `server/src/db/` | DuckDB schema、单 writer、历史查询、备份恢复与维护 |
 | `server/src/notify.rs`、`geo.rs`、`distribution.rs` | 通知、本地国家库、已验证 Agent 分发 |
+| `server/src/clock.rs` | 系统时钟、公历日期运算、Hub 本地时区（经 libc 读取 `TZ` 与 `/etc/localtime`） |
 | `admin/`、`web/`、`shared/`、`styles/` | 后台、公开页、共享客户端契约、文案翻译与样式 |
 
 Hub 的 `App` 持有数据库、连接中的 Agent、按公开/管理受众分开的快照、查询准入、通知队列与 GeoLite 状态。`agents` 和浏览器快照是进程内状态；节点配置、历史、累计流量与设置在 DuckDB 中。Hub 重启后 Agent 重连并重新提供实时数据，已提交的累计量不依赖内存快照。
@@ -118,5 +119,6 @@ ID 分配规则见[存储](storage.md#标识与关系完整性)，`a_deleted_id_
 | API 权限、节点、认证 | `server/src/main.rs`、`server/src/api/`（`mod.rs` 管理员提取器与共用助手，`origin.rs` 来源与 HTTPS 域名入口检查，`nodes.rs`、`register.rs`、`history.rs`、`live.rs`、`probes.rs`、`settings.rs`、`data.rs`、`site.rs`）、`server/src/auth.rs`、`server/src/frontend.rs`；对应模块测试 |
 | 累计、查询、schema、备份 | `server/src/db/mod.rs`（句柄、打开、写入队列、引擎配置）、`writer.rs`（写入线程）、`nodes.rs`、`traffic.rs`、`history.rs`、`ping.rs`、`settings.rs`、`sessions.rs`、`file.rs`、`model.rs`、`schema.rs`、`queries.rs`、`backup.rs`；`server/src/db/tests.rs`、`server/tests/duckdb_engine.rs` |
 | 通知、国家库、分发 | `server/src/notify.rs`、`geo.rs`、`distribution.rs`；对应模块测试与 `deploy/agent/install.sh` |
+| 日期、月份运算、本地时区 | `server/src/clock.rs`；`server/tests/clock.rs` 以 chrono（仅测试依赖）逐日对照，时区部分按 `TZ` 逐个子进程运行 |
 
 审查时特别区分三个边界：**在线连接状态**与**告警离线判定**使用不同宽限；**实时速率**与**账期累计**来自不同计算；**API 支持的字段**不必然有后台操作入口。

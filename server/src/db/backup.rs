@@ -265,7 +265,7 @@ fn write_archive_inner(conn: &Connection, dest: &str, work: &str) -> Result<Back
         kind: KIND.to_owned(),
         schema: schema::SCHEMA_VERSION,
         engine: super::ENGINE_VERSION.to_owned(),
-        created_at: chrono::Utc::now().timestamp(),
+        created_at: crate::clock::now(),
         bytes: 0,
         rows,
         // Set once the archive exists and its size is known.

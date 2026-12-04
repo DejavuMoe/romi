@@ -3,9 +3,10 @@
 use std::collections::{HashMap, HashSet};
 
 use anyhow::{anyhow, Result};
-use chrono::{Local, NaiveDate, Utc};
 use duckdb::{params, OptionalExt};
 use tracing::warn;
+
+use crate::clock::{self, Date};
 
 use super::traffic::rebase_period;
 use super::{alloc_id, backup, Db, Kind, Node, NodePatch, REGISTRATION_FULL};
@@ -81,7 +82,7 @@ impl Db {
                     n.traffic_limit,
                     n.traffic_mode,
                     n.traffic_reset_day as i64,
-                    Utc::now().timestamp()
+                    clock::now()
                 ],
             )?;
             tx.execute("INSERT INTO traffic (node_id) VALUES (?1)", [id])?;
@@ -103,12 +104,12 @@ impl Db {
     /// Whether a node with this id existed. The row count is the answer rather
     /// than a lookup beforehand, which a concurrent delete could overtake.
     pub fn update_node(&self, id: i64, n: &NodePatch) -> Result<bool> {
-        self.update_node_on(id, n, Local::now().date_naive())
+        self.update_node_on(id, n, Date::today())
     }
 
     /// [`Db::update_node`] as of `today`, the date a changed reset day moves the
     /// current period on from.
-    pub(super) fn update_node_on(&self, id: i64, n: &NodePatch, today: NaiveDate) -> Result<bool> {
+    pub(super) fn update_node_on(&self, id: i64, n: &NodePatch, today: Date) -> Result<bool> {
         // `expires_at` is a triple, not an option: omitted leaves the column
         // alone, an explicit null clears it. The flag is what carries the
         // difference into SQL.
