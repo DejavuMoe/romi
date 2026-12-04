@@ -182,6 +182,7 @@ it is not a reservation, and the actual write errors still decide the outcome.
 
 The account and password after a restore are those in the backup, so before accepting an upload the current password is verified to obtain a restore ticket (see [Security boundaries](security-baseline.md));
 chunks without a valid ticket are rejected before anything is written, and cannot start, truncate, resume or complete an upload.
+A ticket expires after 15 idle minutes; an upload file without a valid ticket is removed by the hourly housekeeping, which also clears one left behind when the Hub starts.
 
 A restore runs in the following order, placing the work that can fail before the old database is permanently discarded. The staging database is first created without the
 `metric`, `metric_hour`, `ping_record` and `ping_hour` primary keys and bulk loaded, and then the ART indexes are built through

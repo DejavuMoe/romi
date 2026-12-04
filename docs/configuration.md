@@ -121,7 +121,7 @@ Webhook 以 `POST` 发送，`Content-Type` 为 `application/json`。请求头每
 | <code v-pre>{{node}}</code> | 相关节点名称 |
 | <code v-pre>{{title}}</code> | 标题 |
 | <code v-pre>{{message}}</code> | 正文，可能有多行 |
-| <code v-pre>{{site}}</code> | 站点名称；未设置时为 `Monitor` |
+| <code v-pre>{{site}}</code> | 站点名称；未设置时为 `romi` |
 | <code v-pre>{{time}}</code> | 事件时间（Hub 本地时间） |
 
 已保存的令牌和地址不回显；留空表示保留，模板留空保存则恢复默认。

@@ -121,7 +121,7 @@ Webhook は `POST` で送信され、`Content-Type` は `application/json` で�
 | <code v-pre>{{node}}</code> | 関連するノードの名前 |
 | <code v-pre>{{title}}</code> | タイトル |
 | <code v-pre>{{message}}</code> | 本文。複数行になることがある |
-| <code v-pre>{{site}}</code> | サイト名。未設定の場合は `Monitor` |
+| <code v-pre>{{site}}</code> | サイト名。未設定の場合は `romi` |
 | <code v-pre>{{time}}</code> | イベントの時刻（Hub のローカル時刻） |
 
 保存済みのトークンとアドレスは再表示されません。空欄のままにすると保持され、テンプレートを空欄で保存すると既定に戻ります。
