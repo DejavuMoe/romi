@@ -7,7 +7,7 @@ import { T } from "../../../shared/i18n.ts"
 import { CONNECTION, connection, nodeMatches, STATUS_ORDER, statusCounts, type Connection } from "../../../shared/nodes.ts"
 import { spark, type Node } from "../lib/api"
 import { bytes, bytesParts, clock, continuousUptime, expiry, monthUsage, osName, pair, percent, price, quotaPair, rateParts, tone, uptime } from "../lib/format"
-import { cx } from "../lib/hooks"
+import { cx, plainClick } from "../lib/hooks"
 import { QuotaBar, Sparkline } from "./charts"
 import { FleetGlobe } from "./Globe"
 import { SearchField, Segmented } from "./ui/controls"
@@ -39,7 +39,7 @@ export function outage(node: Node): { tone: "bad" | "warn"; text: string } | nul
 
 /** A plain click opens the page in place; a modified one is left to the browser. */
 export function openNode(e: MouseEvent, node: Node, onOpen: (node: Node) => void) {
-  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+  if (!plainClick(e)) return
   e.preventDefault()
   onOpen(node)
 }

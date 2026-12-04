@@ -165,7 +165,11 @@ export function Data() {
   const [info, setInfo] = useState<DbInfo | null>(null)
   const [dbError, setDbError] = useState("")
   const [reload, setReload] = useState(0)
-  const [busy, setBusy] = useState("")
+  // Two operations, two states: a schedule save finishing must not hand the
+  // maintenance button back while a run is still in flight.
+  const [running, setRunning] = useState(false)
+  const inFlight = useRef(false)
+  const [saving, setSaving] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const [file, setFile] = useState<File | null>(null)
   const [drag, setDrag] = useState(false)
@@ -196,7 +200,9 @@ export function Data() {
   }
 
   async function runMaintenance() {
-    setBusy("maintenance")
+    if (inFlight.current) return
+    inFlight.current = true
+    setRunning(true)
     try {
       const { pruned, freed, compacted, reusable } = await api<{
         pruned: number
@@ -211,7 +217,8 @@ export function Data() {
     } catch (e) {
       toast(T((e as Error).message), "bad")
     } finally {
-      setBusy("")
+      inFlight.current = false
+      setRunning(false)
       setConfirm(false)
     }
   }
@@ -219,9 +226,9 @@ export function Data() {
   async function saveSchedule(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (maintenanceValue === savedMaintenance) return
-    setBusy("schedule")
+    setSaving(true)
     const failure = await maintenance.save({ maintenance_days: maintenanceValue }, { success: T("已保存") })
-    setBusy("")
+    setSaving(false)
     if (!failure) setMaint("")
   }
 
@@ -330,7 +337,7 @@ export function Data() {
                 <p className="danger-title">{T("立即维护")}</p>
                 <p className="muted small">{T("维护期间写入可能短暂等待。")}</p>
               </div>
-              <Button icon="wrench" busy={busy === "maintenance"} onClick={() => setConfirm(true)}>{T("运行维护")}</Button>
+              <Button icon="wrench" busy={running} onClick={() => setConfirm(true)}>{T("运行维护")}</Button>
             </div>
           </div>
           <div className="divider"></div>
@@ -348,13 +355,13 @@ export function Data() {
                 ))}
               </Select>
             </Field>
-            <SaveRow dirty={maintenanceValue !== savedMaintenance} busy={busy === "schedule"} onDiscard={() => setMaint("")} />
+            <SaveRow dirty={maintenanceValue !== savedMaintenance} busy={saving} onDiscard={() => setMaint("")} />
           </form>
         </SectionCard>
       </div>
       {confirm && (
         <ConfirmMaintenance
-          busy={busy === "maintenance"}
+          busy={running}
           onClose={() => setConfirm(false)}
           onConfirm={() => void runMaintenance()}
         />

@@ -12,9 +12,28 @@ export function bytes(n: number, digits?: number): string {
   // `< 1` rather than `< 0`: a fraction of a byte puts `unitOf` at -1 and prints
   // "512 undefined".
   if (!n || n < 1) return "0 B"
-  const i = unitOf(n)
-  const v = n / 1024 ** i
-  return `${v.toFixed(i === 0 ? 0 : (digits ?? (v >= 100 ? 0 : v >= 10 ? 1 : 2)))} ${UNITS[i]}`
+  let i = unitOf(n)
+  const text = () => {
+    const v = n / 1024 ** i
+    return i === 0 ? v.toFixed(0) : digits === undefined ? significant(v) : v.toFixed(digits)
+  }
+  let shown = text()
+  // Rounded up to a whole next unit: "1024 KiB" is written "1.00 MiB".
+  if (Number(shown) >= 1024 && i < UNITS.length - 1) {
+    i++
+    shown = text()
+  }
+  return `${shown} ${UNITS[i]}`
+}
+
+/**
+ * Three significant digits, three decimals at most. The decimals follow the
+ * rounded value rather than the raw one: 99.96 is "100", not "100.0".
+ */
+export function significant(v: number): string {
+  const decimals = v >= 100 ? 0 : v >= 10 ? 1 : v >= 1 ? 2 : 3
+  const text = v.toFixed(decimals)
+  return decimals > 0 && Number(text) >= 10 ** (3 - decimals) ? v.toFixed(decimals - 1) : text
 }
 
 export function uptime(seconds: number): string {

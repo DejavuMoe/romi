@@ -5,6 +5,7 @@ import { Icon, type IconName } from "../../../web/src/components/ui/icon"
 import { IconButton } from "../../../web/src/components/ui/controls"
 import { LiveBadge } from "../../../web/src/components/ui/status"
 import { Dialog } from "../../../web/src/components/ui/overlay"
+import { plainClick } from "../../../web/src/lib/hooks"
 
 export const SECTIONS = [
   { path: "/admin/nodes", label: "节点", title: "节点", icon: "server" },
@@ -32,7 +33,7 @@ function Links({ path, go, count }: Pick<NavigationProps, "path" | "go" | "count
   return <nav className="side-nav" aria-label={T("后台导航")}>
     {SECTIONS.map(section => <a key={section.path} href={section.path}
       aria-current={path === section.path || (section.path === "/admin/nodes" && path.startsWith("/admin/node/")) ? "page" : undefined}
-      onClick={e => { e.preventDefault(); go(section.path, location.pathname !== section.path) }}>
+      onClick={e => { if (!plainClick(e)) return; e.preventDefault(); go(section.path, location.pathname !== section.path) }}>
       <Icon name={section.icon} /><span>{T(section.label)}</span>
       {section.path === "/admin/nodes" && <span className="nav-count num">{count}</span>}
     </a>)}
@@ -42,7 +43,7 @@ function Links({ path, go, count }: Pick<NavigationProps, "path" | "go" | "count
 export function Sidebar(props: NavigationProps) {
   const { siteName, account, connected, updated, tone, beat, onLogout } = props
   return <div className="sidebar-inner">
-    <a className="brand" href="/admin/nodes" onClick={e => { e.preventDefault(); props.go("/admin/nodes") }}>
+    <a className="brand" href="/admin/nodes" onClick={e => { if (!plainClick(e)) return; e.preventDefault(); props.go("/admin/nodes") }}>
       <Brand name={siteName} tone={tone} beat={connected ? beat : undefined} version={__ROMI_VERSION__} />
     </a>
     <Links {...props} />

@@ -1,4 +1,4 @@
-import { bytes, CYCLES, money, monthUsage, UNITS, unitOf } from "../../../shared/format.ts"
+import { bytes, CYCLES, money, monthUsage, significant, UNITS, unitOf } from "../../../shared/format.ts"
 import { getLocale, intl, T } from "../../../shared/i18n.ts"
 import type { Node } from "../../../shared/nodes.ts"
 export { continuousUptime, bytes, uptime, FOREVER, money, CYCLES, monthUsage } from "../../../shared/format.ts"
@@ -12,8 +12,10 @@ export { usageTone as tone } from "../../../shared/usage.ts"
  */
 export function pair(used: number, total: number): string {
   if (used > 0 && total > 0 && unitOf(used) === unitOf(total)) {
-    const i = unitOf(total)
+    let i = unitOf(total)
     const f = (n: number) => (n / 1024 ** i).toFixed(i === 0 ? 0 : 2)
+    // A side that rounds up to a whole next unit takes the pair there with it.
+    if (i < UNITS.length - 1 && Math.max(Number(f(used)), Number(f(total))) >= 1024) i++
     return `${f(used)} / ${f(total)} ${UNITS[i]}`
   }
   return `${bytes(used)} / ${bytes(total)}`
@@ -27,7 +29,7 @@ export function pair(used: number, total: number): string {
 export function quotaPair(used: number | null | undefined, limit: number, unit?: string): string {
   const i = unit === "TB" ? 4 : 3
   const v = (used || 0) / 1024 ** i
-  const u = used == null ? "—" : !v ? "0" : v.toFixed(v >= 100 ? 0 : v >= 10 ? 1 : v >= 1 ? 2 : 3)
+  const u = used == null ? "—" : !v ? "0" : significant(v)
   return `${u} / ${Number((limit / 1024 ** i).toFixed(2))} ${UNITS[i]}`
 }
 

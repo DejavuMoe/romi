@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { T } from "../../../../shared/i18n.ts"
 import { numericError } from "../../../../shared/validate.ts"
-import { agentCommand, api, changes, DEFAULT_REPORT_INTERVAL, GIB, registrationCommand, trafficCorrection, type Node } from "@/lib/api"
+import { agentCommand, api, changes, DEFAULT_REPORT_INTERVAL, GIB, pendingEdits, registrationCommand, trafficCorrection, type Node } from "@/lib/api"
 import { parseDate } from "@/lib/calendar"
 import { bandwidthError, bandwidthMbps, quotaBytes, quotaText, switchBandwidthUnit, switchQuotaUnit, type QuotaUnit } from "@/lib/node-fields"
 import { type Settings } from "./common"
-import { nodeFacts, MeterRow, systemLine } from "../../../../web/src/components/Fleet"
+import { nodeFacts, MeterRow, openNode, systemLine } from "../../../../web/src/components/Fleet"
 import { QuotaBar, Ring } from "../../../../web/src/components/charts"
 import { Button, Check, Field, Input, Segmented, Select, Switch, Tabs, UnitInput } from "../../../../web/src/components/ui/controls"
 import { CodeBlock, CopyValue, Notice, toast } from "../../../../web/src/components/ui/feedback"
@@ -108,7 +108,7 @@ function BillingForm({ node, onSaved }: { node: Node; onSaved: () => void }) {
     limit: numericError(v.limit, { step: "any", required: true }), reset: numericError(v.reset, { min: 1, max: 31, required: true }),
     ...Object.fromEntries(COUNTERS.map(key => [key, numericError(v[key], { step: "any" })])) } as Record<string, string>
   const invalid = Object.values(errors).some(Boolean)
-  const dirty = Object.keys(changes(base, v)).length > 0
+  const dirty = pendingEdits(base, v, COUNTERS)
   async function save(e: FormEvent) {
     e.preventDefault()
     if (invalid || !dirty || busy) return
@@ -231,7 +231,7 @@ export function NodeInspector({ node, beat, initialTab = "overview", onClose, on
   }}
     head={<div className="inspector-head"><div className="inspector-where"><Region code={node.country} full />{!node.public && <span className="tag"><Icon name="lock" size={12} />{T("私有")}</span>}</div>
       <DialogTitle>{node.name}</DialogTitle><div className="inspector-line"><StatusBadge node={node} beat={beat} /><span className="muted">{systemLine(node)}</span></div>
-      <a className="link-button inspector-open" href={"/admin/node/" + node.id} onClick={e => { e.preventDefault(); onOpen(node) }}>{T("查看详情与历史")} <Icon name="arrow-up-right" size={14} /></a></div>}
+      <a className="link-button inspector-open" href={"/admin/node/" + node.id} onClick={e => openNode(e, node, onOpen)}>{T("查看详情与历史")} <Icon name="arrow-up-right" size={14} /></a></div>}
     bar={<Tabs label={T("节点管理")} idPrefix="inspect" value={tab} onChange={changeTab} tabs={[
       { value: "overview", label: T("概览") }, { value: "settings", label: T("设置") }, { value: "billing", label: T("账单与流量") }, { value: "install", label: T("安装") },
     ]} />}>

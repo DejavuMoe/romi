@@ -11,7 +11,7 @@ import { IconButton, Kbd } from "@/components/ui/controls"
 import { Empty, Skeleton, toast, Toasts } from "@/components/ui/feedback"
 import { Icon } from "@/components/ui/icon"
 import { api, useNodes, type Node } from "@/lib/api"
-import { transition, useHotkey, useLocale, useTheme } from "@/lib/hooks"
+import { plainClick, transition, useHotkey, useLocale, useTheme } from "@/lib/hooks"
 
 type Me = { authed: boolean; site_name: string; public_page: boolean; public_default_view: "cards" | "list" }
 
@@ -33,7 +33,9 @@ function useNodeRoute() {
     id,
     (next: number | null) =>
       transition(() => {
-        history.pushState({}, "", next === null ? "/" : `/node/${next}`)
+        const to = next === null ? "/" : `/node/${next}`
+        // The page already shown is not a new entry to go back through.
+        if (to !== location.pathname) history.pushState({}, "", to)
         setId(next)
         scrollTo({ top: 0 })
       }),
@@ -62,15 +64,12 @@ export default function App() {
       .catch((e: Error) => setMeError(e.message || T("网络错误")))
   }, [])
 
+  // At load, and again whenever the status page is closed or reopened while this
+  // tab is open. `me` holds whatever it last reported, so it is re-queried and
+  // the page turns to the sign-in notice rather than a list that stopped
+  // updating -- and back to the list once the nodes arrive again.
   useEffect(() => {
-    loadMe()
-  }, [loadMe])
-
-  // The status page was closed while this tab was open. `me` holds whatever it
-  // reported at load, so it is re-queried and the page turns to the sign-in
-  // notice rather than a list that stopped updating.
-  useEffect(() => {
-    if (closed) void loadMe()
+    void loadMe()
   }, [closed, loadMe])
 
   const sorted = [...(nodes ?? [])].sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0) || a.sort - b.sort || a.id - b.id)
@@ -144,7 +143,7 @@ export default function App() {
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById("main")?.focus() }}>{T("跳到主要内容")}</a>
       <header className="topbar">
         <div className="topbar-inner">
-          <a className="brand" href="/" onClick={(e) => { e.preventDefault(); go(null) }}>
+          <a className="brand" href="/" onClick={(e) => { if (!plainClick(e)) return; e.preventDefault(); go(null) }}>
             <Brand name={siteName} tone={tone} beat={tone === "idle" ? undefined : tick} />
           </a>
           <div className="topbar-actions">

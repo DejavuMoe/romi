@@ -8,6 +8,13 @@ export const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)")
 
 export const cx = (...parts: unknown[]) => parts.filter(Boolean).join(" ")
 
+/**
+ * A plain primary click, the only one a link may handle in place. With a
+ * modifier, or any other button, the browser opens the link its own way.
+ */
+export const plainClick = (e: { button: number; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }) =>
+  e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey
+
 /** The page language, re-rendering its caller when it changes. */
 export function useLocale() {
   const [locale, setLocale] = useState(getLocale)

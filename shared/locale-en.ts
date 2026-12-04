@@ -440,6 +440,8 @@ export const en: Record<string, Entry> = {
   "上传中 {pct}%": "Uploading {pct}%",
   "校验归档与关系，完成后替换数据库": "Checks the archive and its relations, then replaces the database",
   "请选择 .tar.gz 备份文件": "Choose a .tar.gz backup file",
+  "文件是空的": "The file is empty",
+  "反向代理拒收了 4 MiB 的分片，把 nginx 的 client_max_body_size 调到 8m": "The reverse proxy refused a 4 MiB chunk. Raise nginx's client_max_body_size to 8m",
   "已恢复，正在重新加载": "Restored; reloading",
   "已取消，数据库没有改动": "Cancelled; the database was not changed",
   "已清理 {n} 行，重写文件后实际回收 {size}": "Removed {n} rows; rewrote the file and reclaimed {size}",

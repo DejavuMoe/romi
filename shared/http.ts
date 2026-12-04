@@ -32,6 +32,16 @@ export class ApiError extends Error {
   }
 }
 
+/** The error for a request that never got an answer. */
+export const unreachable = (e: unknown) => new ApiError(0, String((e as Error)?.message ?? e), "无法连接到服务")
+
+/** The error for an answer that is not a success, worded as above. */
+export async function refusal(res: Response): Promise<ApiError> {
+  const raw = await res.text()
+  const plain = (res.headers.get("content-type") ?? "text/plain").startsWith("text/plain")
+  return new ApiError(res.status, raw, wording(res.status, raw, plain))
+}
+
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response
   try {
@@ -42,12 +52,8 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   } catch (e) {
     // A request the caller aborted is not a failure to report.
     if (init?.signal?.aborted || (e as Error)?.name === "AbortError") throw e
-    throw new ApiError(0, String((e as Error)?.message ?? e), "无法连接到服务")
+    throw unreachable(e)
   }
-  if (!res.ok) {
-    const raw = await res.text()
-    const plain = (res.headers.get("content-type") ?? "text/plain").startsWith("text/plain")
-    throw new ApiError(res.status, raw, wording(res.status, raw, plain))
-  }
+  if (!res.ok) throw await refusal(res)
   return res.status === 204 ? (undefined as T) : res.json()
 }
