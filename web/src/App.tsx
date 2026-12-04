@@ -47,7 +47,7 @@ export default function App() {
   const locale = useLocale()
   const [me, setMe] = useState<Me | null>(null)
   const [meError, setMeError] = useState("")
-  const siteName = me?.site_name?.trim() && me.site_name !== "Monitor" ? me.site_name.trim() : "romi"
+  const siteName = me?.site_name?.trim() || "romi"
   const { nodes, error, closed, tick, updated, connected, retry } = useNodes()
   const [open, go] = useNodeRoute()
   const [view, setView] = useState<"cards" | "list" | null>(null)

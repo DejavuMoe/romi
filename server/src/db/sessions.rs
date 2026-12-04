@@ -65,25 +65,6 @@ impl Db {
         })
     }
 
-    /// Stores a changed sign-in credential and ends every login in the same
-    /// transaction. As two writes, a database replacement queued between them
-    /// refused the second: the password was changed and every old session
-    /// stayed valid, with the request reporting a failure.
-    pub fn set_credential(&self, key: &str, value: &str) -> Result<()> {
-        let (key, value) = (key.to_owned(), value.to_owned());
-        self.write(Kind::Solo, move |conn| {
-            let tx = conn.unchecked_transaction()?;
-            tx.execute(
-                "INSERT INTO setting (key, value) VALUES (?1, ?2)
-                 ON CONFLICT (key) DO UPDATE SET value = excluded.value",
-                params![key, value],
-            )?;
-            tx.execute("DELETE FROM session", [])?;
-            tx.commit()?;
-            Ok(())
-        })
-    }
-
     pub fn expire_sessions(&self) -> Result<()> {
         self.write(Kind::Solo, move |conn| {
             conn.execute("DELETE FROM session WHERE expires_at <= ?1", [clock::now()])?;

@@ -144,6 +144,23 @@ const SUPERSEDED: &str = "数据库已被恢复或重建，这次写入没有执
 /// Matched by the API so the caller is told 403 rather than 500.
 pub const REGISTRATION_FULL: &str = "this window has registered enough nodes";
 
+/// Reason a registration was refused because its window was closed, or replaced
+/// by a new one, after its key had been checked. Matched by the API as above.
+pub const REGISTRATION_CLOSED: &str = "registration is closed";
+
+/// The registration window a node is created under. Checked inside the insert's
+/// transaction: that is the only place the key, the node budget and the insert
+/// are one decision.
+pub struct RegistrationWindow {
+    /// The key the caller presented.
+    pub key: String,
+    /// When the window it belongs to ends, in unix seconds.
+    pub until: i64,
+    /// Nodes created at or after this moment count toward `limit`.
+    pub since: i64,
+    pub limit: i64,
+}
+
 // ---- the writer queue ----
 
 type Payload = Box<dyn Any + Send>;

@@ -77,6 +77,9 @@ pub async fn settings(_: Admin, State(app): State<Shared>) -> Json<Value> {
     // `retention_days()` already holds the default `prune` and the data page read,
     // so it answers here as well.
     out.insert("retention_days".into(), json!(app.db.retention_days().to_string()));
+    // As every page and notification shows it, so the form starts from the name
+    // in use rather than from an empty field.
+    out.insert("site_name".into(), json!(app.db.site_name()));
     // Read-only here. A window is opened and closed through its own route, so the
     // key is always one the hub generated, and `save_settings` continues to refuse
     // these names.
@@ -186,48 +189,39 @@ pub async fn save_settings(
         .filter(|(key, _)| key.as_str() != CURRENT_PASSWORD)
         .map(|(key, value)| (key.clone(), value.as_str().unwrap_or_default().to_owned()))
         .collect();
+    // The whole patch is one write. A changed credential ends every existing
+    // session in it, and the caller receives a replacement below.
+    let credential = entries.iter().any(|(key, _)| CREDENTIAL_SETTINGS.contains(&key.as_str()));
+    let stored = storage(&app, move |db| {
+        let mut rows = Vec::with_capacity(entries.len());
+        for (key, value) in entries {
+            // The password is stored as its hash, under the hash's own key.
+            if key == "admin_password" {
+                rows.push(("admin_password_hash".to_owned(), hash_password(&value)?));
+            } else {
+                rows.push((key, value));
+            }
+        }
+        db.set_all(rows, credential, clock::now())
+    })
+    .await;
+    if let Err(e) = stored {
+        return fail(e);
+    }
     let mut reissued = String::new();
-    for (key, value) in entries {
-        if key == "maintenance_days" {
-            let now = clock::now().to_string();
-            if let Err(e) = storage(&app, move |db| db.set("maintenance_last", &now)).await {
-                return fail(e);
+    if credential {
+        let (issue_app, issue_headers) = (app.clone(), headers.clone());
+        let issued = tokio::task::spawn_blocking(move || issue_session(&issue_app, &issue_headers))
+            .await
+            .unwrap_or_else(|e| Err(anyhow::anyhow!("数据库任务失败：{e}")));
+        match issued {
+            Ok(cookie) => {
+                // The operator has chosen a credential; the one-time bootstrap
+                // file has served its purpose and must not remain on disk.
+                app.discard_bootstrap_credential();
+                reissued = cookie;
             }
-        }
-        // Changing the password logs out every existing session; the caller
-        // receives a replacement.
-        if key == "admin_password" || key == "admin_username" {
-            let changed = storage(&app, move |db| {
-                if key == "admin_password" {
-                    db.set_credential("admin_password_hash", &hash_password(&value)?)
-                } else {
-                    db.set_credential("admin_username", &value)
-                }
-            })
-            .await;
-            let issued = match changed {
-                Ok(()) => {
-                    let (issue_app, issue_headers) = (app.clone(), headers.clone());
-                    tokio::task::spawn_blocking(move || issue_session(&issue_app, &issue_headers))
-                        .await
-                        .unwrap_or_else(|e| Err(anyhow::anyhow!("数据库任务失败：{e}")))
-                }
-                Err(e) => Err(e),
-            };
-            match issued {
-                Ok(cookie) => {
-                    // The operator has chosen a password; the one-time
-                    // bootstrap file has served its purpose and must not
-                    // remain on disk.
-                    app.discard_bootstrap_credential();
-                    reissued = cookie;
-                }
-                Err(e) => return fail(e),
-            }
-            continue;
-        }
-        if let Err(e) = storage(&app, move |db| db.set(&key, &value)).await {
-            return fail(e);
+            Err(e) => return fail(e),
         }
     }
     invalidate_snapshot(&app);
@@ -545,5 +539,47 @@ mod tests {
         for secret in ["bot-secret", "url-secret", "header-secret"] {
             assert!(!body.to_string().contains(secret), "{secret}");
         }
+    }
+
+    /// A site with no name of its own is `romi` wherever the name is shown. An
+    /// empty or blank name is no name, and neither is `Monitor`: the settings
+    /// form used to fill that in by itself and save it with every other change.
+    #[tokio::test]
+    async fn a_site_without_a_name_is_romi_wherever_it_is_shown() {
+        let app = std::sync::Arc::new(app());
+        for stored in [None, Some(""), Some("   "), Some("Monitor")] {
+            if let Some(value) = stored {
+                app.db.set("site_name", value).unwrap();
+            }
+            let Json(seen) = me(State(app.clone()), HeaderMap::new()).await;
+            assert_eq!(seen["site_name"], "romi", "the page, with {stored:?} stored");
+            let Json(form) = settings(Admin, State(app.clone())).await;
+            assert_eq!(form["site_name"], "romi", "the settings form, with {stored:?} stored");
+            assert_eq!(app.db.site_name(), "romi", "notifications, with {stored:?} stored");
+        }
+        app.db.set("site_name", " Tokyo fleet ").unwrap();
+        let Json(seen) = me(State(app.clone()), HeaderMap::new()).await;
+        assert_eq!(seen["site_name"], "Tokyo fleet");
+    }
+
+    /// The maintenance schedule counts from when it was chosen. Saving the form
+    /// again with the same period is not choosing it again: a hub whose settings
+    /// are saved often would otherwise never reach its maintenance.
+    #[tokio::test]
+    async fn saving_the_same_maintenance_period_does_not_restart_its_clock() {
+        let app = std::sync::Arc::new(app());
+        let save =
+            |body: Value| save_settings(Admin, State(app.clone()), peer(), HeaderMap::new(), Json(body));
+        let last = || app.db.get("maintenance_last");
+
+        assert_eq!(save(json!({"maintenance_days": "30"})).await.status(), StatusCode::OK);
+        assert!(last().is_some(), "a schedule that was just chosen starts counting");
+
+        app.db.set("maintenance_last", "1000").unwrap();
+        assert_eq!(save(json!({"maintenance_days": "30", "site_name": "x"})).await.status(), StatusCode::OK);
+        assert_eq!(last().as_deref(), Some("1000"), "the same period keeps its clock");
+
+        assert_eq!(save(json!({"maintenance_days": "7"})).await.status(), StatusCode::OK);
+        assert_ne!(last().as_deref(), Some("1000"), "a changed period starts over");
     }
 }

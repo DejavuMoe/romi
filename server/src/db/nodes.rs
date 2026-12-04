@@ -9,7 +9,9 @@ use tracing::warn;
 use crate::clock::{self, Date};
 
 use super::traffic::rebase_period;
-use super::{alloc_id, backup, Db, Kind, Node, NodePatch, REGISTRATION_FULL};
+use super::{
+    alloc_id, backup, Db, Kind, Node, NodePatch, RegistrationWindow, REGISTRATION_CLOSED, REGISTRATION_FULL,
+};
 
 impl Db {
     // ---- nodes ----
@@ -42,24 +44,39 @@ impl Db {
         self.create_node_within(n, token, None)
     }
 
-    /// Creates a node, refusing once `cap` nodes already exist with a
-    /// `created_at` at or after its timestamp.
+    /// Creates a node under a registration window, refusing when the window is
+    /// no longer the open one or has already registered its budget of nodes.
     ///
-    /// The count runs inside the insert's own transaction because that is the
-    /// only place the two are atomic. Checked beforehand on a read connection,
-    /// a hundred scripts starting together each saw a count below the ceiling
-    /// and every one of them inserted.
-    pub fn create_node_within(&self, n: &Node, token: &str, cap: Option<(i64, i64)>) -> Result<i64> {
+    /// Both checks run inside the insert's own transaction because that is the
+    /// only place they are atomic with it. Checked beforehand on a read
+    /// connection, a hundred scripts starting together each saw a count below
+    /// the ceiling and every one of them inserted, and a key accepted a moment
+    /// before the window was closed still created its node.
+    pub fn create_node_within(
+        &self,
+        n: &Node,
+        token: &str,
+        window: Option<RegistrationWindow>,
+    ) -> Result<i64> {
         let n = n.clone();
         let token = token.to_owned();
         let guard = self.guard();
         self.write(Kind::Solo, move |conn| {
             let tx = conn.unchecked_transaction()?;
-            if let Some((since, limit)) = cap {
+            if let Some(window) = &window {
+                let held = |key: &str| -> Result<Option<String>> {
+                    Ok(tx.query_row("SELECT value FROM setting WHERE key = ?1", [key], |r| r.get(0)).optional()?)
+                };
+                anyhow::ensure!(
+                    held("register_key")?.as_deref() == Some(window.key.as_str())
+                        && held("register_until")? == Some(window.until.to_string())
+                        && clock::now() < window.until,
+                    "{REGISTRATION_CLOSED}"
+                );
                 let made: i64 = tx
                     .prepare("SELECT COUNT(*) FROM node WHERE created_at >= ?1")?
-                    .query_row([since], |r| r.get(0))?;
-                anyhow::ensure!(made < limit, "{REGISTRATION_FULL}");
+                    .query_row([window.since], |r| r.get(0))?;
+                anyhow::ensure!(made < window.limit, "{REGISTRATION_FULL}");
             }
             let id = alloc_id(&tx, "node")?;
             // A new node belongs at the end. The caller sends sort 0, which would
