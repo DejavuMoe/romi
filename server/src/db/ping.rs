@@ -153,18 +153,25 @@ impl Db {
     /// Probe names keyed by id, for labelling one node's latency chart. Names
     /// only: targets and node assignments remain behind `Admin`, and only probes
     /// assigned to that node are named.
-    pub fn ping_task_names(&self, node_id: i64) -> Result<serde_json::Value> {
+    ///
+    /// The second map is how often each runs, in seconds. A chart needs it to
+    /// tell a probe that was not due from one that did not report: the rows say
+    /// when results arrived, not when they were expected.
+    pub fn ping_task_names(&self, node_id: i64) -> Result<(serde_json::Value, serde_json::Value)> {
         self.read_short(move |conn| {
             let mut stmt = conn.prepare(
-                "SELECT id, name FROM ping_task WHERE id IN (SELECT task_id FROM ping_node WHERE node_id=?1) ORDER BY id",
+                "SELECT id, name, interval FROM ping_task WHERE id IN (SELECT task_id FROM ping_node WHERE node_id=?1) ORDER BY id",
             )?;
-            let rows = stmt.query_map([node_id], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))?;
-            let mut names = serde_json::Map::new();
+            let rows = stmt.query_map([node_id], |r| {
+                Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)?))
+            })?;
+            let (mut names, mut intervals) = (serde_json::Map::new(), serde_json::Map::new());
             for row in rows {
-                let (id, name) = row?;
+                let (id, name, interval) = row?;
                 names.insert(id.to_string(), serde_json::json!(name));
+                intervals.insert(id.to_string(), serde_json::json!(interval));
             }
-            Ok(serde_json::Value::Object(names))
+            Ok((serde_json::Value::Object(names), serde_json::Value::Object(intervals)))
         })
     }
 }

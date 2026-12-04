@@ -1250,10 +1250,12 @@ fn a_probe_taken_off_a_node_stops_appearing_in_its_history() {
     assign(vec![id], task);
     assert_eq!(db.ping_records(id, 0, 60).unwrap().0.len(), 1, "and it comes back with its history");
 
-    assert_eq!(db.ping_task_names(id).unwrap()[&task.to_string()], "cm");
+    let (names, intervals) = db.ping_task_names(id).unwrap();
+    assert_eq!(names[&task.to_string()], "cm");
+    assert!(intervals[&task.to_string()].as_i64().is_some_and(|s| s > 0), "with how often it runs");
     let other = node(&db, 1);
     assert!(
-        db.ping_task_names(other).unwrap().as_object().is_some_and(|m| m.is_empty()),
+        db.ping_task_names(other).unwrap().0.as_object().is_some_and(|m| m.is_empty()),
         "a node the probe was never assigned to must not learn its name"
     );
 }

@@ -88,6 +88,17 @@ export function expiryLine(node: Pick<Node, "expires_at">): string {
   return `${date(node.expires_at)} · ${days > 0 ? T("{n} 天后", { n: days }) : text}`
 }
 
+/**
+ * The widest spacing two consecutive results of one probe can have with none
+ * missing, given the bucket width they were grouped into and how often the
+ * probe runs. A probe every 90 seconds fills minute buckets alternately one and
+ * two apart, and one every 61 seconds skips a bucket once an hour: neither is a
+ * gap. Without the interval, the bucket width is all there is to go on.
+ */
+export function probeStep(bucket: number, interval?: number): number {
+  return interval && interval > bucket ? Math.ceil(interval / bucket) * bucket : bucket
+}
+
 /** The length of one history bucket. */
 export function bucket(seconds: number): string {
   return seconds < 60 ? T("{n} 秒", { n: Math.round(seconds) })

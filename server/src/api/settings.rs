@@ -86,6 +86,10 @@ pub async fn settings(_: Admin, State(app): State<Shared>) -> Json<Value> {
     for key in ["register_key", "register_until", "register_since_id"] {
         out.insert(key.into(), json!(app.db.get(key).unwrap_or_default()));
     }
+    // What `register_until` is measured against. The panel counts the window
+    // down, and a browser clock a few minutes off would otherwise show it open
+    // after it closed, or closed while it still accepts nodes.
+    out.insert("now".into(), json!(crate::clock::now().to_string()));
     crate::notify::settings(&app, &mut out);
     Json(Value::Object(out))
 }

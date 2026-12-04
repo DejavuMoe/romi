@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 import { place } from "../../../shared/geo.ts"
 import { T } from "../../../shared/i18n.ts"
 import { api, spark, type Node } from "../lib/api"
-import { bandwidth, bytes, continuousUptime, date, dateTime, expiry, MODES, osName, pair, price, tone, uptime } from "../lib/format"
+import { bandwidth, bytes, continuousUptime, date, dateTime, expiry, MODES, osName, pair, price, probeStep, tone, uptime } from "../lib/format"
 import { cx, plainClick, useNow } from "../lib/hooks"
 import { HistoryChart, HistoryTable, QuotaBar, Ring, type ChartKind, type ChartSeries, type ColumnKind } from "./charts"
 import { nodeFacts, outage, systemLine } from "./Fleet"
@@ -42,6 +42,8 @@ type History = {
   ping: PingPoint[]
   /** Probe names by id, sent alongside the samples they label. */
   probes: Record<string, string>
+  /** How often each probe runs, in seconds, by id. */
+  intervals?: Record<string, number>
   /**
    * Proportion of the whole window each probe lost, by id, absent for probes
    * that lost nothing. Sent because it cannot be derived here: every bucket's
@@ -97,7 +99,8 @@ function stepOf(ts: number[], fallback = 60) {
 }
 
 /**
- * The node's history for one window. The first answer replaces nothing; a
+ * The node's history for one window. The first answer replaces nothing, or
+ * another range of the same series; a
  * later refresh keeps what is on screen until it lands, and a failed one keeps
  * it too, with the error beside it. The next refresh is scheduled a minute
  * after the previous one completes, so a slow query never overlaps itself.
@@ -139,9 +142,13 @@ function useHistory(id: number, hours: number, series: "metrics" | "ping") {
       again.current = () => {}
     }
   }, [id, hours, series, key])
-  // Another window's answer is none of this one's.
+  // Another node's answer, or another series', is none of this one's. Another
+  // range of the same series is the same charts over a different span, so it
+  // stays on screen, dimmed, until the range asked for arrives.
   const current = state.key === key
-  return { data: current ? state.data : null, error: current ? state.error : "", busy: !current || state.busy, retry: () => again.current() }
+  const [shownId, , shownSeries] = state.key.split("/")
+  const related = shownId === String(id) && shownSeries === series
+  return { data: current || related ? state.data : null, error: current ? state.error : "", busy: !current || state.busy, retry: () => again.current() }
 }
 
 const CYCLE_DAYS: Record<string, number> = { monthly: 30, quarterly: 91, semiannual: 182, yearly: 365, biennial: 730, triennial: 1095 }
@@ -289,12 +296,17 @@ function HistorySection({ node, admin }: { node: Node; admin: boolean }) {
   // half its packets as an unbroken line.
   const probes = [...new Set(ping.map((p) => p.task_id))].map((id) => {
     const rows = ping.filter((p) => p.task_id === id)
-    return { id, name: data?.probes?.[id] ?? T("探测 {id}", { id }), rows, loss: data?.loss?.[id] ?? 0 }
+    return { id, name: data?.probes?.[id] ?? T("探测 {id}", { id }), rows, loss: data?.loss?.[id] ?? 0, interval: data?.intervals?.[id] }
   })
 
   const inWindow = (t: number) => t >= domain[0] && t <= domain[1]
-  // Transfer inside the visible window, from the bucket rates.
-  const moved = (k: "net_rx" | "net_tx") => metrics.reduce((t, p) => (inWindow(p.ts) ? t + (p[k] ?? 0) * (p.step ?? step) : t), 0)
+  // Transfer inside the visible window, from the bucket rates. A bucket counts
+  // for the part of it the window covers: the one still being filled has not
+  // lasted a whole step, and the one the window opens in started before it.
+  const moved = (k: "net_rx" | "net_tx") => metrics.reduce((t, p) => {
+    const covered = Math.min(p.ts + (p.step ?? step), domain[1]) - Math.max(p.ts, domain[0])
+    return covered > 0 ? t + (p[k] ?? 0) * covered : t
+  }, 0)
   const peak = (values: (number | null | undefined)[]) => Math.max(0, ...values.filter((v, i): v is number => v != null && inWindow(ts[i])))
   // An odd count would leave the last row half empty, so the first chart takes
   // the whole row and the rest pair up.
@@ -377,7 +389,7 @@ function HistorySection({ node, admin }: { node: Node; admin: boolean }) {
               summary={T("中位 {ms} ms · 丢包 {loss}%", { ms: med ? Math.round(med) : "—", loss: p.loss.toFixed(p.loss < 1 ? 2 : 1) })}
               ts={rowTs}
               kind="ms"
-              step={stepOf(rowTs)}
+              step={probeStep(stepOf(rowTs), p.interval)}
               domain={domain}
               hover={hover}
               onHover={setHover}

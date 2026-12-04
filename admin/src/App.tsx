@@ -5,7 +5,7 @@ import { Admin } from "@/components/Admin"
 import { Login, takeNotice, type LoginNotice } from "@/components/Login"
 import { Nodes, NodesSkeleton } from "@/components/sections/nodes"
 import { CreateNode, NodeInspector, RegisterDialog, useRegisterWindow, type InspectTab } from "@/components/sections/node-forms"
-import { api, provisioningSite, useNodes, type Node } from "@/lib/api"
+import { api, provisioningSite, SETTINGS_SAVED, useNodes, type Node } from "@/lib/api"
 import { nodeItems, Palette, type PaletteItem } from "../../web/src/components/Palette"
 import { LangButton, ThemeButton } from "../../web/src/components/Shell"
 import { fleetTone, useFavicon } from "../../web/src/components/ui/brand"
@@ -73,6 +73,12 @@ export default function App() {
     })
     .catch((e: Error) => setMeError(e.message || T("网络错误"))), [])
   useEffect(() => { void loadMe() }, [loadMe])
+  const reloadSettings = reg.retry
+  useEffect(() => {
+    const reload = () => { void loadMe(); reloadSettings() }
+    addEventListener(SETTINGS_SAVED, reload)
+    return () => removeEventListener(SETTINGS_SAVED, reload)
+  }, [loadMe, reloadSettings])
   useEffect(() => { document.title = siteName + " · " + T("管理") }, [siteName, locale])
   useEffect(() => {
     if (me?.authed && admin === false) {

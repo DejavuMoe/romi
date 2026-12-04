@@ -37,13 +37,17 @@ export function DirMark({ dir }: { dir: "down" | "up" }) {
   )
 }
 
-/** A figure with its direction; animated when it is a number. */
+/**
+ * A figure with its direction; animated when it is a number. Keyed by its unit:
+ * 900 KB/s becoming 1.2 MB/s is not a figure falling from 900 to 1.2, and
+ * counting through that under the new unit would show 600 MB/s on the way.
+ */
 export function DirValue({ dir, value, unit, digits = 1 }: { dir: "down" | "up"; value: number | string | null | undefined; unit?: string; digits?: number }) {
   return (
     <span className="dir-value" data-dir={dir}>
       <DirMark dir={dir} />
       <span className="num">
-        {value == null ? "—" : typeof value === "number" ? <AnimatedNumber value={value} format={(v) => v.toFixed(digits)} /> : value}
+        {value == null ? "—" : typeof value === "number" ? <AnimatedNumber key={unit} value={value} format={(v) => v.toFixed(digits)} /> : value}
         {value != null && unit && <span className="unit">{unit}</span>}
       </span>
     </span>
@@ -142,6 +146,8 @@ const PUSH_OVERDUE = 10
  * once the connection is gone. `clock={false}` leaves the time out where the
  * line is short.
  */
+// The time shown is that of the last update, so there is none to show before
+// the first: `updated` is 0 until then, which as a time is the epoch.
 export function LiveBadge({ connected, updated, clock: timed = true }: { connected: boolean; updated: number; clock?: boolean }) {
   const now = useNow(1000)
   const late = Math.floor((now - updated) / 1000)
@@ -150,13 +156,13 @@ export function LiveBadge({ connected, updated, clock: timed = true }: { connect
     <span className="live" data-live={!connected ? "false" : lagging ? "lag" : "true"}>
       <span className="live-dot"></span>
       {!connected ? (
-        <span className="num">{timed ? T("已断开 · {time}", { time: clock(updated) }) : T("已断开")}</span>
+        <span className="num">{timed && updated > 0 ? T("已断开 · {time}", { time: clock(updated) }) : T("已断开")}</span>
       ) : lagging ? (
         <span className="num">{T("数据延迟 {n} 秒", { n: late })}</span>
       ) : (
         <>
           <span>{T("实时")}</span>
-          {timed && <span className="live-clock num">· {clock(updated)}</span>}
+          {timed && updated > 0 && <span className="live-clock num">· {clock(updated)}</span>}
         </>
       )}
     </span>

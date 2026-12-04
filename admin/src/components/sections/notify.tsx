@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 
 import { T } from "../../../../shared/i18n.ts"
 import { numericError, validWebhookUrl } from "../../../../shared/validate.ts"
@@ -152,28 +152,44 @@ function ChannelCard({ name, icon, configured, dirty, invalid, saving, testing, 
 }
 
 function OfflineNodes({ nodes, refresh }: { nodes: Node[]; refresh: () => void }) {
-  const [busy, setBusy] = useState(false)
-  const enabled = nodes.filter(node => node.notify).length
+  // A switch answers the press: it shows what was asked for while the request
+  // is out, and goes back if the hub refuses. An entry is dropped once the
+  // node list agrees with it, so the switch never flickers to the old value
+  // between the answer and the list that carries it.
+  const [asked, setAsked] = useState<Record<number, boolean>>({})
+  const [sending, setSending] = useState<Record<number, boolean>>({})
+  const on = (node: Node) => asked[node.id] ?? !!node.notify
+  useEffect(() => {
+    setAsked(old => {
+      const kept = Object.entries(old).filter(([id, value]) => nodes.some(node => node.id === Number(id) && !!node.notify !== value))
+      return kept.length === Object.keys(old).length ? old : Object.fromEntries(kept)
+    })
+  }, [nodes])
+  const busy = Object.keys(sending).length > 0
+  const enabled = nodes.filter(on).length
 
-  async function apply(targets: Node[], on: boolean, toastName?: string) {
-    setBusy(true)
-    try {
-      await Promise.all(
-        targets
-          .filter(node => !!node.notify !== on)
-          .map(node => api(`/nodes/${node.id}`, { method: "PUT", body: JSON.stringify({ notify: on }) })),
-      )
-      if (toastName) {
-        toast(on
-          ? T("已开启「{name}」离线通知", { name: toastName })
-          : T("已关闭「{name}」离线通知", { name: toastName }))
-      }
-    } catch (e) {
-      toast(T((e as Error).message), "bad")
-    } finally {
-      refresh()
-      setBusy(false)
+  async function apply(targets: Node[], next: boolean, toastName?: string) {
+    const changed = targets.filter(node => on(node) !== next && !sending[node.id])
+    if (!changed.length) return
+    const mark = Object.fromEntries(changed.map(node => [node.id, next]))
+    const without = (old: Record<number, boolean>, ids: number[]) => Object.fromEntries(Object.entries(old).filter(([id]) => !ids.includes(Number(id))))
+    setAsked(old => ({ ...old, ...mark }))
+    setSending(old => ({ ...old, ...mark }))
+    const results = await Promise.allSettled(
+      changed.map(node => api(`/nodes/${node.id}`, { method: "PUT", body: JSON.stringify({ notify: next }) })),
+    )
+    const refused = changed.filter((_, i) => results[i].status === "rejected")
+    const failure = results.find((r): r is PromiseRejectedResult => r.status === "rejected")
+    // Only the ones the hub refused go back; the rest were changed.
+    setAsked(old => without(old, refused.map(node => node.id)))
+    setSending(old => without(old, changed.map(node => node.id)))
+    if (failure) toast(T((failure.reason as Error).message), "bad")
+    else if (toastName) {
+      toast(next
+        ? T("已开启「{name}」离线通知", { name: toastName })
+        : T("已关闭「{name}」离线通知", { name: toastName }))
     }
+    refresh()
   }
 
   return (
@@ -184,8 +200,8 @@ function OfflineNodes({ nodes, refresh }: { nodes: Node[]; refresh: () => void }
       aside={(
         <div className="offline-actions">
           <span className="muted small num">{enabled} / {nodes.length}</span>
-          <Button size="sm" disabled={busy || nodes.every(node => !!node.notify)} onClick={() => void apply(nodes, true)}>{T("全部打开")}</Button>
-          <Button size="sm" disabled={busy || nodes.every(node => !node.notify)} onClick={() => void apply(nodes, false)}>{T("全部关闭")}</Button>
+          <Button size="sm" disabled={busy || nodes.every(on)} onClick={() => void apply(nodes, true)}>{T("全部打开")}</Button>
+          <Button size="sm" disabled={busy || !nodes.some(on)} onClick={() => void apply(nodes, false)}>{T("全部关闭")}</Button>
         </div>
       )}
     >
@@ -193,11 +209,11 @@ function OfflineNodes({ nodes, refresh }: { nodes: Node[]; refresh: () => void }
         {nodes.map(node => (
           <Switch
             key={node.id}
-            checked={!!node.notify}
+            checked={on(node)}
             onChange={next => void apply([node], next, node.name)}
             label={node.name}
             detail={<StatusBadge node={node} compact />}
-            disabled={busy}
+            disabled={node.id in sending}
           />
         ))}
       </div>

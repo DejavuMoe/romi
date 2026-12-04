@@ -152,6 +152,9 @@ export function Ping({ nodes }: { nodes: Node[] }) {
     setError("")
     setReload(value => value + 1)
   }
+  // After a change the list on screen is still the list, one edit behind: it
+  // stays while the hub's copy is read, where `load` would blank the page.
+  const refresh = () => setReload(value => value + 1)
   useEffect(() => {
     const controller = new AbortController()
     api<{ tasks: PingTask[] }>("/ping-tasks", { signal: controller.signal })
@@ -172,7 +175,7 @@ export function Ping({ nodes }: { nodes: Node[] }) {
       toast(T("已保存，正在下发"))
       setDialogOpen(false)
       setEditing(null)
-      load()
+      refresh()
     } catch (e) {
       toast(T((e as Error).message), "bad")
     } finally {
@@ -187,7 +190,7 @@ export function Ping({ nodes }: { nodes: Node[] }) {
       await api(`/ping-tasks/${deleting.id}`, { method: "DELETE" })
       toast(T("监测已删除"))
       setDeleting(null)
-      load()
+      refresh()
     } catch (e) {
       toast(T((e as Error).message), "bad")
     } finally {
