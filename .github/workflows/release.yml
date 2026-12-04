@@ -45,6 +45,11 @@ jobs:
       # CI already ran the browser tests on these binaries: the archives hold
       # the same bytes, and the matrix verification below proves it. This
       # step checks that the packaged Hub unpacks and starts.
+      # The smoke test compares the pages the packaged Hub serves with ones
+      # built here from the same source.
+      - name: Build the frontend references
+        if: github.event_name == 'workflow_dispatch'
+        run: pnpm install --frozen-lockfile && make frontend
       - name: Smoke-test the exact candidate package
         if: github.event_name == 'workflow_dispatch'
         run: |
