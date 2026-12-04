@@ -18,8 +18,8 @@ export function Admin({
   refresh: () => void
 }) {
   return (
-    <div className="flex flex-col gap-4">
-      <div className="min-w-0 flex-1">
+    <div className="admin-route">
+      <div className="admin-route-body">
         {path === "/admin/ping" ? (
           <Ping nodes={nodes} />
         ) : path === "/admin/notify" ? (

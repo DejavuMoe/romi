@@ -59833,7 +59833,7 @@
       "purpose": "domain-field",
       "origin": "production-domain",
       "decision": "allow",
-      "evidence": "Same text in admin/src/components/ui/select.tsx.",
+      "evidence": "Same text in shared/locale-en.ts.",
       "flags": [],
       "notes": "Reviewed operational content; no brief text, rationale, or marketing copy."
     },
