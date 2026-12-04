@@ -37,7 +37,7 @@ By default the Agent selects interfaces automatically and avoids double-counting
 | --- | --- |
 | `--iface 'eth1'` | Count `eth1` only |
 | `--iface 'eth0,eth1'` | Count only these two interfaces |
-| `--iface '-docker0'` | Exclude `docker0` from the default set |
+| `--iface '-eth1'` | Exclude `eth1` from the default set |
 | `--iface ''` | Return to automatic detection |
 
 The setting is stored as `ROMI_IFACE` in `agent.env` and is kept automatically on later upgrades that omit `--iface`. For Docker deployments, add the line `ROMI_IFACE=eth1` to `agent.env`.
@@ -56,7 +56,8 @@ The command shown in the panel asks for the token in the terminal. For scripted 
 - **Token from standard input**: the token stays out of the command line and the shell history.
 
   ```sh
-  printf '%s' "$ROMI_TOKEN" | sudo sh "$tmp" --server 'https://hub.example.com' --token-stdin
+  printf '%s
+' "$ROMI_TOKEN" | sudo sh "$tmp" --server 'https://hub.example.com' --token-stdin
   ```
 
 ## Connect many nodes

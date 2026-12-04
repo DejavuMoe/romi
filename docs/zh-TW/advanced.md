@@ -37,7 +37,7 @@ Agent 預設自動選擇介面，並避免重複統計橋接、bond、隧道等�
 | --- | --- |
 | `--iface 'eth1'` | 只統計 `eth1` |
 | `--iface 'eth0,eth1'` | 只統計這兩個介面 |
-| `--iface '-docker0'` | 在預設集合中排除 `docker0` |
+| `--iface '-eth1'` | 在預設集合中排除 `eth1` |
 | `--iface ''` | 恢復自動辨識 |
 
 設定保存在 `agent.env` 的 `ROMI_IFACE`，以後升級不帶 `--iface` 時自動保留。Docker 部署在 `agent.env` 中加一行 `ROMI_IFACE=eth1`。
@@ -56,7 +56,8 @@ Agent 預設自動選擇介面，並避免重複統計橋接、bond、隧道等�
 - **從標準輸入傳入權杖**：權杖不進入命令列和 shell 歷史。
 
   ```sh
-  printf '%s' "$ROMI_TOKEN" | sudo sh "$tmp" --server 'https://hub.example.com' --token-stdin
+  printf '%s
+' "$ROMI_TOKEN" | sudo sh "$tmp" --server 'https://hub.example.com' --token-stdin
   ```
 
 ## 接入很多節點

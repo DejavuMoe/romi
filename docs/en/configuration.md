@@ -100,7 +100,7 @@ A native install reads them from `/etc/romi/agent.env`, and Docker reads them fr
 | Setting | Default | Range |
 | --- | --- | --- |
 | Offline alert wait | 3 minutes | 1–30 minutes |
-| Traffic threshold | 80% | 0–100; one alert at the threshold and one at 100% |
+| Traffic threshold | 80% | 0–100, 0 turns it off; one alert at the threshold and one at 100% |
 | Expiry advance days | 7 days | 0–365, 0 turns it off |
 | Admin sign-in alert | On | On / off |
 
@@ -121,7 +121,7 @@ A Webhook is sent as `POST` with `Content-Type` set to `application/json`. Heade
 | <code v-pre>{{node}}</code> | Name of the related node |
 | <code v-pre>{{title}}</code> | Title |
 | <code v-pre>{{message}}</code> | Body, which may have several lines |
-| <code v-pre>{{site}}</code> | The Hub's access address |
+| <code v-pre>{{site}}</code> | The site name; `Monitor` when it is not set |
 | <code v-pre>{{time}}</code> | Event time (Hub local time) |
 
 Saved tokens and URLs are not echoed back; leaving them empty keeps them, and saving an empty template restores the default.
