@@ -257,6 +257,17 @@ fn activate(app: &App, node_id: i64, token: &str, session: u64, tx: mpsc::Sender
     // restore. Reports do not take it, only the per-session state lock.
     let _admin = app.agents_admin.lock().unwrap_or_else(|e| e.into_inner());
     anyhow::ensure!(app.db.node_by_token(token)? == Some(node_id), "token revoked during upgrade");
+    // Connections are numbered as they arrive, and this one may have waited a
+    // long time for the lock above. If the agent gave up on it and connected
+    // again, that connection is the live one: retiring it for a socket nobody
+    // is on would take the node offline until the agent noticed.
+    let superseded = app
+        .agents
+        .read()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(&node_id)
+        .is_some_and(|live| live.session > session);
+    anyhow::ensure!(!superseded, "a newer connection for this node is already active");
     // Retire the previous session and wait out its in-flight report before the
     // replacement becomes visible, so reports for this node stay ordered across
     // a reconnect.
@@ -829,6 +840,26 @@ mod tests {
         assert!(live_metrics(&app, id).is_null());
         super::dispatch(&app, id, 2, "ip", &report_json("boot", 200, 20)).unwrap();
         assert!(!live_metrics(&app, id).is_null());
+    }
+
+    /// Connections are numbered as they arrive, and activation can wait a long
+    /// time behind the session it replaces. An attempt the agent has already
+    /// given up on must not, when it finally gets there, retire the connection
+    /// the agent made since.
+    #[test]
+    fn a_connection_that_activates_late_does_not_displace_a_newer_one() {
+        let app = app();
+        let id = node(&app);
+        let channel = || mpsc::channel::<String>(4).0;
+        activate(&app, id, "tok", 7, channel()).unwrap();
+        assert!(activate(&app, id, "tok", 6, channel()).is_err(), "the older attempt is refused");
+        let live = agent(&app, id);
+        assert_eq!(live.session, 7);
+        assert!(!live.is_retired(), "and the newer session is left running");
+
+        activate(&app, id, "tok", 8, channel()).unwrap();
+        assert_eq!(agent(&app, id).session, 8, "a newer one still takes over");
+        assert!(live.is_retired());
     }
 
     #[test]

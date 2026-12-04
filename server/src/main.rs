@@ -758,6 +758,7 @@ async fn housekeeping(app: Shared) {
             if let Err(e) = app.db.expire_sessions() {
                 warn!("expiring sessions failed: {e:#}");
             }
+            api::discard_abandoned_upload(&app);
             if let Err(e) = renew_online_nodes(&app) {
                 warn!("rolling expiry dates failed: {e:#}");
             }
