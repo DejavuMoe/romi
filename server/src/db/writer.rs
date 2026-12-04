@@ -79,6 +79,7 @@ pub(super) fn writer_loop(
             }
             Kind::Solo | Kind::Maintenance => run_one(&conn, &inner, first),
             Kind::Replace => run_replace(&mut conn, &inner, &queue, first),
+            Kind::Reopen => run_reopen(&mut conn, &inner, first),
         }
         drop(inner);
     }
@@ -322,5 +323,31 @@ fn run_replace(conn: &mut Option<Connection>, inner: &Inner, queue: &Receiver<Jo
             resolve(inner, &reply, enqueued, Ok(payload), Status::Committed);
         }
         Err(e) => resolve(inner, &reply, enqueued, Err(e), Status::Failed),
+    }
+}
+
+/// An operation that closes the database file and opens it again.
+///
+/// It has the writer's connection to itself, as a replacement does, but the
+/// database it leaves is the one it found: nothing queued is refused and the
+/// generation is not advanced.
+fn run_reopen(conn: &mut Option<Connection>, inner: &Inner, job: Job) {
+    let Job { generation, enqueued, run, reply, .. } = job;
+    if generation != inner.generation.load(Ordering::SeqCst) {
+        resolve(inner, &reply, enqueued, Err(anyhow!(SUPERSEDED)), Status::Refused);
+        return;
+    }
+    let started = Instant::now();
+    let mut ex = Exclusive { conn };
+    match run(Target::Replace(&mut ex)) {
+        Ok(payload) => {
+            record_transaction(inner, started);
+            inner.transactions.fetch_add(1, Ordering::Relaxed);
+            resolve(inner, &reply, enqueued, Ok(payload), Status::Committed);
+        }
+        Err(e) => {
+            inner.reload_guard();
+            resolve(inner, &reply, enqueued, Err(e), Status::Failed);
+        }
     }
 }

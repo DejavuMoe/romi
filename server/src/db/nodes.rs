@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 
 use anyhow::{anyhow, Result};
 use duckdb::{params, OptionalExt};
-use tracing::warn;
+use tracing::{info, warn};
 
 use crate::clock::{self, Date};
 
@@ -256,7 +256,7 @@ impl Db {
     pub fn delete_node(&self, id: i64) -> Result<()> {
         let guard = self.guard();
         let configured = self.0.options.memory_limit.clone();
-        self.write(Kind::Solo, move |conn| {
+        let stuck = self.write(Kind::Solo, move |conn| {
             // Removing a node's keys loads the history indexes; on a large
             // history that needs more than the service ceiling. Sized first and
             // refused while nothing has changed. See `history_memory_limit`.
@@ -284,18 +284,28 @@ impl Db {
                 tx.commit()?;
                 Ok(())
             })();
-            if let Some(limit) = &limit {
-                // The indexes the delete loaded stay resident, so lowering the
-                // ceiling again can fail; the raised one then holds until the
-                // next start.
-                if let Err(e) = conn.execute_batch(&format!("SET memory_limit='{configured}'")) {
-                    warn!("memory_limit stays at {limit} until the Hub restarts: {e:#}");
-                }
-            }
+            // The indexes the delete loaded stay resident, so lowering the
+            // ceiling again can fail. Reported rather than left: see below.
+            let stuck = limit.is_some()
+                && (conn.execute_batch(&format!("SET memory_limit='{configured}'")).is_err()
+                    || backup::TEST_LIMIT_STUCK.load(std::sync::atomic::Ordering::Relaxed));
             deleted?;
             guard.lock().unwrap_or_else(|e| e.into_inner()).forget_node(id);
-            Ok(())
-        })
+            Ok(stuck)
+        })?;
+        // The node is gone whatever happens next. What remains is a ceiling
+        // above the configured one and the memory under it, and the engine
+        // gives neither back while it is open.
+        if stuck && !self.0.path.is_empty() {
+            let inner = self.0.clone();
+            match self.write_reopen(move |ex| backup::recycle(ex, &inner)) {
+                Ok(()) => info!("database reopened to return the memory a node deletion used"),
+                Err(e) => warn!("memory_limit stays raised until the Hub restarts: {e:#}"),
+            }
+        } else if stuck {
+            warn!("memory_limit stays raised until the Hub restarts");
+        }
+        Ok(())
     }
 
     /// Replaces a node's token, which immediately locks out the old one.

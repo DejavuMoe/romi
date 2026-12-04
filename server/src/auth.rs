@@ -516,6 +516,50 @@ mod tests {
     /// The gate must refuse rather than queue: a queue admits the same flood,
     /// and each attempt that lands costs 19 MiB which remains in a thread's
     /// arena for the life of the process.
+    /// The one password permit is for the check, not for the session write that
+    /// follows it. That write waits for the writer, which a compaction can
+    /// hold for minutes; kept through it, the permit answered every other
+    /// sign-in with "too many attempts" for as long.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_sign_in_waiting_for_the_writer_does_not_refuse_the_next() {
+        let app = std::sync::Arc::new(crate::App::for_test(crate::db::Db::open(":memory:").unwrap()));
+        app.db.set("admin_password_hash", &hash_password("correct horse").unwrap()).unwrap();
+        let attempt = |app: &crate::Shared, password: &str, from: &str| {
+            login(
+                State(app.clone()),
+                ConnectInfo(from.parse().unwrap()),
+                HeaderMap::new(),
+                Json(LoginBody { username: "admin".into(), password: password.into() }),
+            )
+        };
+
+        let (entered, busy) = std::sync::mpsc::channel();
+        let (release, held) = std::sync::mpsc::channel();
+        let holder = {
+            let db = app.db.clone();
+            std::thread::spawn(move || db.hold_writer(entered, held))
+        };
+        busy.recv_timeout(std::time::Duration::from_secs(5)).unwrap();
+
+        // Verified, and now waiting for the writer to store its session.
+        let first = tokio::spawn(attempt(&app, "correct horse", "198.51.100.20:40000"));
+        let queued = |app: &crate::App| app.db.queue_stats()["queued_ops_current"].as_u64().unwrap();
+        while queued(&app) < 2 {
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+        assert!(!first.is_finished());
+
+        // Another client is checked on its own merits, and refused for them.
+        let second = attempt(&app, "wrong", "198.51.100.21:40000").await;
+        assert_eq!(second.status(), StatusCode::UNAUTHORIZED);
+
+        release.send(()).unwrap();
+        holder.join().unwrap().unwrap();
+        let first = first.await.unwrap();
+        assert_eq!(first.status(), StatusCode::OK);
+        assert!(first.headers().contains_key(header::SET_COOKIE));
+    }
+
     #[test]
     fn the_password_gate_refuses_a_flood_rather_than_queueing_it() {
         let app = crate::App::for_test(crate::db::Db::open(":memory:").unwrap());

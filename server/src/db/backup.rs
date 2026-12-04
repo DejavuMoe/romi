@@ -176,7 +176,7 @@ pub(super) struct MaintenancePlan {
 }
 
 #[derive(Serialize, Deserialize)]
-struct Manifest {
+pub(super) struct Manifest {
     format: i64,
     kind: String,
     schema: i64,
@@ -194,13 +194,17 @@ struct Member {
 
 // ---- backup ----
 
-/// Writes `dest` from the live database. The caller runs this on a reader
-/// connection inside the read side of the replacement gate, so the rows it
-/// copies are one consistent MVCC snapshot and the file cannot be renamed
-/// underneath it.
-pub(super) fn write_archive(conn: &Connection, dest: &str) -> Result<BackupReport> {
+/// Writes `dest` from the live database, in two halves. `export` is handed a
+/// scratch directory and runs [`export_tables`] into it on a reader connection,
+/// inside the read side of the replacement gate. Packing those files into the
+/// archive needs neither, and is most of the time a large export takes, so it
+/// happens after both have been given back.
+pub(super) fn write_archive(
+    dest: &str,
+    export: impl FnOnce(&str) -> Result<Manifest>,
+) -> Result<BackupReport> {
     let work = scratch_dir(dest, "backup")?;
-    let outcome = write_archive_inner(conn, dest, &work);
+    let outcome = export(&work).and_then(|manifest| pack_archive(dest, &work, manifest));
     let _ = std::fs::remove_dir_all(&work);
     // A failed tar or rename would otherwise leave the half-written archive --
     // already holding the credential tables -- beside the database.
@@ -210,14 +214,17 @@ pub(super) fn write_archive(conn: &Connection, dest: &str) -> Result<BackupRepor
     outcome
 }
 
-fn write_archive_inner(conn: &Connection, dest: &str, work: &str) -> Result<BackupReport> {
+/// Copies every backup table to a Parquet file in `work` and describes them.
+/// The caller runs this on a reader connection inside the read side of the
+/// replacement gate, so the rows are one consistent MVCC snapshot and the file
+/// cannot be renamed underneath it.
+pub(super) fn export_tables(conn: &Connection, work: &str) -> Result<Manifest> {
     // One snapshot for every table: without the transaction each COPY would see
     // whatever had been committed by the time it started. `Transaction` rolls
     // back on drop, so an error in the middle leaves this connection clean and
     // immediately reusable for normal reads.
     let tx = conn.unchecked_transaction().context("starting the backup read transaction")?;
     let mut members = BTreeMap::new();
-    let mut rows = BTreeMap::new();
     for (number, table) in BACKUP_TABLES.into_iter().enumerate() {
         #[cfg(test)]
         {
@@ -247,30 +254,38 @@ fn write_archive_inner(conn: &Connection, dest: &str, work: &str) -> Result<Back
         ))
         .with_context(|| format!("exporting table {table}"))?;
         let count: i64 = tx.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get(0))?;
-        let bytes = std::fs::metadata(&path)?.len();
-        members.insert(table.to_owned(), Member { rows: count, sha256: file_sha256(&path)?, bytes });
-        rows.insert(table.to_owned(), count);
+        // Sized and hashed while packing: the hash reads the whole file, which
+        // is no reason to keep the snapshot open.
+        members.insert(table.to_owned(), Member { rows: count, sha256: String::new(), bytes: 0 });
     }
     tx.commit()?;
-
-    let report = BackupReport {
+    Ok(Manifest {
         format: BACKUP_FORMAT,
         kind: KIND.to_owned(),
         schema: schema::SCHEMA_VERSION,
         engine: super::ENGINE_VERSION.to_owned(),
         created_at: crate::clock::now(),
+        tables: members,
+    })
+}
+
+/// Packs the files [`export_tables`] left in `work` into the archive at `dest`.
+fn pack_archive(dest: &str, work: &str, mut manifest: Manifest) -> Result<BackupReport> {
+    for (table, member) in manifest.tables.iter_mut() {
+        let path = format!("{work}/{table}.parquet");
+        member.bytes = std::fs::metadata(&path)?.len();
+        member.sha256 = file_sha256(&path)?;
+    }
+    let report = BackupReport {
+        format: manifest.format,
+        kind: manifest.kind.clone(),
+        schema: manifest.schema,
+        engine: manifest.engine.clone(),
+        created_at: manifest.created_at,
         bytes: 0,
-        rows,
+        rows: manifest.tables.iter().map(|(table, member)| (table.clone(), member.rows)).collect(),
         // Set once the archive exists and its size is known.
         restorable: true,
-    };
-    let manifest = Manifest {
-        format: report.format,
-        kind: report.kind.clone(),
-        schema: report.schema,
-        engine: report.engine.clone(),
-        created_at: report.created_at,
-        tables: members,
     };
     std::fs::write(format!("{work}/manifest.json"), serde_json::to_vec_pretty(&manifest)?)?;
 
@@ -522,7 +537,8 @@ fn build_staging(inner: &Arc<Inner>, src: &str, dest: &str, floor: &[(String, i6
             .saturating_add(report.rows.get("metric_hour").copied().unwrap_or(0))
             .saturating_add(report.rows.get("ping_hour").copied().unwrap_or(0));
         let mut staging_options = inner.options.clone();
-        staging_options.memory_limit = staging_memory_limit(&inner.options.memory_limit, indexed_rows)?;
+        staging_options.memory_limit =
+            staging_memory_limit(&inner.options.memory_limit, indexed_rows, memory_ceiling())?;
         let mut conn = open_connection(dest, &staging_options, false)?;
         // A restore rebuilds a fresh database; physical row order is not part of
         // the API. DuckDB otherwise buffers an ordered INSERT long enough to
@@ -701,7 +717,9 @@ pub(super) fn verify_relationships(conn: &Connection) -> Result<()> {
 fn activate(ex: &mut Exclusive<'_>, inner: &Arc<Inner>, staging: &str) -> Result<()> {
     // The replacement barrier, held here and nowhere earlier: the caller's
     // staging build or compaction copy ran while the database stayed readable,
-    // and only the rename-and-reopen below needs every reader out.
+    // and only the rename-and-reopen below needs every reader out. An export
+    // in flight is waited for first, off the gate; see `Inner::exporting`.
+    let _exporting = inner.exporting.lock().unwrap_or_else(|e| e.into_inner());
     let _gate = inner.gate.write().unwrap_or_else(|e| e.into_inner());
     if inner.path.is_empty() {
         return replace_contents(ex, staging);
@@ -715,19 +733,9 @@ fn activate(ex: &mut Exclusive<'_>, inner: &Arc<Inner>, staging: &str) -> Result
     let _ = std::fs::remove_file(&aside);
     let _ = std::fs::remove_file(&aside_wal);
 
-    // Every handle on the old file is closed first: the writer's connection, the
-    // prototype, and the read pool. Renaming underneath an open database is how a
-    // restore ends up with two writers on two different inodes.
-    let mut writer = ex.conn.take();
-    *inner.prototype.lock().unwrap_or_else(|e| e.into_inner()) = None;
-    let previous = {
-        let mut guard = inner.readers.write().unwrap_or_else(|e| e.into_inner());
-        std::mem::replace(&mut *guard, Arc::new(ReaderPool::empty()))
-    };
-    drop(writer.take());
-    // The gate is held exclusively, so no reader can still hold a clone; dropping
-    // this closes the last connection to the old file.
-    drop(previous);
+    // Every handle on the old file is closed first. Renaming underneath an open
+    // database is how a restore ends up with two writers on two different inodes.
+    close_handles(ex, inner);
 
     // 1. Move the original aside. A failure here has not changed the live path at
     //    all, so reopening is the whole recovery and no data was ever at risk.
@@ -784,6 +792,35 @@ fn activate(ex: &mut Exclusive<'_>, inner: &Arc<Inner>, staging: &str) -> Result
             }
         }
     }
+}
+
+/// Closes the writer's connection, the prototype and the read pool. The caller
+/// holds the gate exclusively, so no reader can still hold a clone of the pool
+/// and the last of these drops closes the database instance.
+fn close_handles(ex: &mut Exclusive<'_>, inner: &Arc<Inner>) {
+    let writer = ex.conn.take();
+    *inner.prototype.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    let previous = {
+        let mut guard = inner.readers.write().unwrap_or_else(|e| e.into_inner());
+        std::mem::replace(&mut *guard, Arc::new(ReaderPool::empty()))
+    };
+    drop(writer);
+    drop(previous);
+}
+
+/// Closes the database and opens the same file again, which is the only way to
+/// give back memory the engine will not release: the history indexes a node
+/// deletion loads stay resident, and `memory_limit` cannot be lowered beneath
+/// them. Readers are out for a checkpointed close and an open; nothing is
+/// renamed, and the contents are those the caller left.
+pub(super) fn recycle(ex: &mut Exclusive<'_>, inner: &Arc<Inner>) -> Result<()> {
+    ensure!(!inner.path.is_empty(), "an in-memory database cannot be reopened");
+    // Folded into the file first, so the open below has no log to replay.
+    checkpoint(ex.conn.as_ref().ok_or_else(|| anyhow!("数据库已关闭"))?)?;
+    let _exporting = inner.exporting.lock().unwrap_or_else(|e| e.into_inner());
+    let _gate = inner.gate.write().unwrap_or_else(|e| e.into_inner());
+    close_handles(ex, inner);
+    reopen(inner, Some(&mut *ex.conn)).context("reopening the database")
 }
 
 /// Renames `from` to `to`, treating a missing `from` as already done.
@@ -999,12 +1036,18 @@ pub(super) fn apply_maintenance(
 /// ceiling derived from the archive's indexed row counts: a bounded base plus a
 /// conservative per-row allowance. If even that does not fit the host memory
 /// budget, restore refuses with an actionable error instead of being OOM-killed.
-fn staging_memory_limit(configured: &str, indexed_rows: i64) -> Result<String> {
+///
+/// The staging database is a second instance beside the one in service, which
+/// keeps its own ceiling for the whole build. The budget is therefore three
+/// quarters of `host` bytes less the configured ceiling -- and never less than
+/// that ceiling, so an archive that fits the normal one is always accepted.
+pub(super) fn staging_memory_limit(configured: &str, indexed_rows: i64, host: Option<u64>) -> Result<String> {
     const BASE: u64 = 256 * 1024 * 1024;
     const PER_ROW: u64 = 64;
     let configured = parse_size(configured).unwrap_or(BASE);
     let needed = BASE.saturating_add((indexed_rows.max(0) as u64).saturating_mul(PER_ROW));
-    let system_cap = system_memory_bytes().map(|bytes| bytes.saturating_mul(3) / 4).unwrap_or(u64::MAX);
+    let system_cap =
+        host.map(|bytes| (bytes.saturating_mul(3) / 4).saturating_sub(configured)).unwrap_or(u64::MAX);
     let cap = system_cap.max(configured);
     ensure!(
         needed <= cap,
@@ -1079,6 +1122,10 @@ pub(super) fn history_memory_limit(
     Ok(Some(format!("{mib}MiB")))
 }
 
+/// Makes a node deletion report that its raised ceiling could not be lowered,
+/// which otherwise takes a history too large for a unit test. Only tests set it.
+pub(super) static TEST_LIMIT_STUCK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// Test-only override of the host memory [`history_memory_limit`] sees, in bytes;
 /// zero means the real figure.
 #[cfg(test)]
@@ -1092,7 +1139,7 @@ pub(super) fn host_memory() -> Option<u64> {
             return Some(injected);
         }
     }
-    system_memory_bytes()
+    memory_ceiling()
 }
 
 /// Parse a DuckDB size string such as `512MB`, `2GiB`, or `64M`.
@@ -1115,22 +1162,77 @@ fn parse_size(text: &str) -> Option<u64> {
     Some((number * multiplier) as u64)
 }
 
-/// Total physical memory, when the host can report it. Linux hubs are the
-/// target, where this is a cheap syscall; unknown hosts skip the budget check
-/// and let DuckDB report an allocation failure.
+/// The memory this process may use, when the host can report it: the least of
+/// the physical total, the total `/proc/meminfo` shows and every cgroup limit
+/// that applies. The physical figure alone is the machine's, not the hub's --
+/// under a systemd `MemoryMax=` or inside a container it can be many times
+/// what the kernel will allow before it kills the process. Unknown hosts skip
+/// the budget check and let DuckDB report an allocation failure.
 #[cfg(unix)]
-fn system_memory_bytes() -> Option<u64> {
+fn memory_ceiling() -> Option<u64> {
     let pages = unsafe { libc::sysconf(libc::_SC_PHYS_PAGES) };
     let page = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
-    if pages <= 0 || page <= 0 {
-        return None;
-    }
-    Some((pages as u64).saturating_mul(page as u64))
+    let physical = (pages > 0 && page > 0).then(|| (pages as u64).saturating_mul(page as u64));
+    // A container runtime that virtualises /proc reports its own limit here
+    // while the syscall still answers for the machine.
+    let meminfo = std::fs::read_to_string("/proc/meminfo").ok().and_then(|text| meminfo_total(&text));
+    let cgroup = std::fs::read_to_string("/proc/self/cgroup")
+        .ok()
+        .and_then(|text| cgroup_memory_limit(&text, std::path::Path::new("/sys/fs/cgroup")));
+    [physical, meminfo, cgroup].into_iter().flatten().min()
 }
 
 #[cfg(not(unix))]
-fn system_memory_bytes() -> Option<u64> {
+fn memory_ceiling() -> Option<u64> {
     None
+}
+
+/// `MemTotal` from the text of `/proc/meminfo`, in bytes.
+pub(super) fn meminfo_total(text: &str) -> Option<u64> {
+    let line = text.lines().find_map(|line| line.strip_prefix("MemTotal:"))?;
+    let kib: u64 = line.trim().strip_suffix("kB")?.trim().parse().ok()?;
+    Some(kib.saturating_mul(1024))
+}
+
+/// The smallest memory limit among the cgroups this process is in, given the
+/// text of `/proc/self/cgroup` and the directory cgroups are mounted under.
+///
+/// A limit set on any ancestor applies as well, so each path is walked up to
+/// its mount. Version 2 is the line with no controller list and keeps the
+/// limit in `memory.max`, which reads `max` when there is none; version 1 has
+/// a `memory` controller mounted in its own directory, and reports no limit as
+/// a number larger than any machine.
+pub(super) fn cgroup_memory_limit(proc_cgroup: &str, mount: &std::path::Path) -> Option<u64> {
+    let mut least: Option<u64> = None;
+    for line in proc_cgroup.lines() {
+        let mut fields = line.splitn(3, ':');
+        let (Some(_), Some(controllers), Some(path)) = (fields.next(), fields.next(), fields.next()) else {
+            continue;
+        };
+        let (base, file) = if controllers.is_empty() {
+            (mount.to_path_buf(), "memory.max")
+        } else if controllers.split(',').any(|name| name == "memory") {
+            (mount.join("memory"), "memory.limit_in_bytes")
+        } else {
+            continue;
+        };
+        // A path that climbs is one seen from outside its own namespace; the
+        // files it names are not this process's.
+        let path = std::path::Path::new(path.trim_start_matches('/'));
+        if path.components().any(|part| !matches!(part, std::path::Component::Normal(_))) {
+            continue;
+        }
+        let mut dir = base.join(path);
+        while dir.starts_with(&base) {
+            let limit =
+                std::fs::read_to_string(dir.join(file)).ok().and_then(|text| text.trim().parse().ok());
+            least = [least, limit].into_iter().flatten().min();
+            if dir == base || !dir.pop() {
+                break;
+            }
+        }
+    }
+    least
 }
 
 /// Advisory free space for the filesystem holding `path`, in bytes.
