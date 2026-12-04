@@ -1,5 +1,9 @@
 .DEFAULT_GOAL := help
-export CARGO_TARGET_DIR := $(CURDIR)/target
+# Kept when already set, so checkouts that build the same dependencies can
+# share one directory instead of compiling DuckDB once each. Builds in a shared
+# directory wait for each other, and target/debug/romi-hub there is whichever
+# checkout built last: run the browser tests with ROMI_E2E_BIN_DIR or build first.
+export CARGO_TARGET_DIR ?= $(CURDIR)/target
 .PHONY: help setup frontend build release-binaries release release-candidate release-package release-rehearsal systemd-rehearsal package check check-linux smoke e2e live-capacity bench bench-fixture dev-server dev-admin dev-web
 .PHONY: check-scripts check-licenses check-frontends check-docs check-format check-clippy check-rust-tests check-release-scripts
 

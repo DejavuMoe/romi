@@ -1,0 +1,7 @@
+# One build directory for the Hub and the Agent, whichever directory cargo is
+# called from, and the same one the Makefile uses: a bare
+# `cargo build --manifest-path server/Cargo.toml` would otherwise build
+# everything, DuckDB included, a second time under server/target.
+# CARGO_TARGET_DIR still takes precedence, as the platform builds use it.
+[build]
+target-dir = "target"
