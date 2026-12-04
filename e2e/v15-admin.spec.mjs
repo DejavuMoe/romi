@@ -172,6 +172,31 @@ test('unsaved inspector edits survive a change of tab, and leaving with them ask
   } finally { panel.close() }
 })
 
+test('leaving in the instant a save is confirmed is not asked about unsaved edits', async ({ page, hub }) => {
+  await hub.node('Tokyo edge', true)
+  const panel = await securePanel(page, hub)
+  try {
+    await page.getByRole('button', { name: '管理 Tokyo edge', exact: true }).click()
+    const inspector = page.getByRole('dialog', { name: 'Tokyo edge', exact: true })
+    await inspector.getByRole('tab', { name: '设置', exact: true }).click()
+    await inspector.getByLabel('名称', { exact: true }).fill('Tokyo edge renamed')
+    // Escape in the very turn of the page that shows the confirmation: no key
+    // a person presses, on however busy a machine, arrives sooner after a save.
+    await page.evaluate(() => {
+      new MutationObserver((_, observer) => {
+        if (![...document.querySelectorAll('.toast')].some(el => el.textContent.includes('节点已保存'))) return
+        observer.disconnect()
+        document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      }).observe(document.body, { childList: true, subtree: true })
+    })
+    await inspector.getByRole('button', { name: '保存', exact: true }).click()
+    await expect(page.getByText('节点已保存', { exact: true })).toBeVisible()
+    // Neither the inspector nor a question about discarding is left open.
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    expect((await hub.request('/api/nodes')).nodes.map(node => node.name)).toEqual(['Tokyo edge renamed'])
+  } finally { panel.close() }
+})
+
 test('a billing-only edit leaves unedited byte counters and allowance exact', async ({ page, hub }) => {
   const id = await hub.node('Exact accounting')
   await hub.request('/api/nodes/' + id, { method: 'PUT', body: { traffic_limit: 1234567 } })
