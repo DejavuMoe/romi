@@ -11,6 +11,7 @@ help:
 	@echo 'make check-docs  Build and exercise the VitePress documentation site'
 	@echo 'make smoke       Build release binaries and verify server + agent over loopback'
 	@echo 'make e2e         Build and run desktop/mobile browser tests against a temporary Hub'
+	@echo "                 E2E='<Playwright arguments>' runs a part of them"
 	@echo 'make live-capacity  Build and check the live viewer limits over real sockets'
 	@echo 'make bench       Run the storage benchmark against target/release (see scripts/bench.py)'
 	@echo 'make bench-fixture  Build the benchmark-only large-history fixture/profiler'
@@ -148,8 +149,10 @@ check-rust-tests:
 smoke: release-binaries
 	python3 scripts/smoke.py --release
 
+# E2E carries Playwright arguments, so one command builds and runs a part of
+# the suite: make e2e E2E='e2e/admin.spec.mjs --project desktop -g backup'
 e2e: build
-	pnpm test:e2e
+	pnpm test:e2e $(E2E)
 
 # The viewer limits CI checks against its packaged binaries; run here against
 # the debug build so a change to them is caught before a push.
