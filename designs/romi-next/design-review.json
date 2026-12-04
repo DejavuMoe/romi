@@ -3,15 +3,93 @@
   "assets": [
     {
       "path": "index.html",
-      "status": "needs-review"
+      "status": "approved",
+      "approvalEvidence": "Maintainer, 2026-12-05, after the report of the polish round and its follow-up repairs (attention card dismissal, notification preview height, maintenance schedule row, paired history fields, field message line): \"原型可以批准提交，但是暂不实施\". Recorded at design commit 3d3cddf, which also holds one defect repair made after that message (the age of the globe pulse ring is clamped at zero). Implementation is deferred at the maintainer's request.",
+      "fingerprint": {
+        "algorithm": "sha256",
+        "files": {
+          "admin-nodes.jsx": "463a67e11b47494a02288858047f470b3037081965a5abb401c72b5df56df4fc",
+          "admin-sections.jsx": "a0cd6d5cfb433632f9d150669559e5dc5708e2573033af3102dbce2e54381eeb",
+          "admin.css": "1ad87ffeabca7e00aaff7c3340d13f0a7def1455fffd34fbc7c10c3f2ee89e59",
+          "admin.jsx": "43d19aef33c3e4cf51177da69510eb0b9dc904ca422ce04ae36f42b7dd46c449",
+          "atlas.jsx": "0216693fef6d43ed6b7b01f28ee3710227d0086f1a0614080fb574ee277ced64",
+          "charts.jsx": "7924a888d817be7c77475452bd4b45926406be856ae722a5d4aca1bcb2be043e",
+          "detail.jsx": "74e8ffc426c2cd9e58f03379b5185ff8ed0eb8dc4488f071f4f01dbfe696bbeb",
+          "fixtures.js": "31de8f0c87148454b3ce1b6ac0494cea8d9e41fd7225c22c1330ecb0826166f7",
+          "fleet.jsx": "1513b5d23e9b1759078bbb1035c7d9945008381dab9fadd143ebd4030b6955a2",
+          "format.js": "ba0e5527f33fd377c21b902bc917d4ca18364be4a7a86590e73338c0af46053e",
+          "geo.js": "fc084cfca478ecef28c8cca85edd4473b38ec37d5dfed75a97171921cc5cc59c",
+          "i18n.js": "32c18eb0409fa555ab40f070ce6f94a78e017e135968354ecc27d696cb421463",
+          "icons.js": "050f3f862469cc0b357baf443c833fa7f205e9ee5e6df4f7564c987631718198",
+          "index.html": "1055b3e240c43a0b80e90c11656af1b5f4675b8d250991a2878ba3fe6e46c753",
+          "land.js": "ba5569cf087442bb88420202c8ec1c653771e42ec414f496e0349403698d39f5",
+          "locale-en.js": "87dbf6206d8da3ca925ead493572a1d1655bd097645dd2c78afba7a4192cf1c6",
+          "pages.css": "a11ea53c43c0d79abccd9026b9430d042be660effe579de2526aa8d03b92dd64",
+          "palette.jsx": "316a567e263efe0af87cbc403e3d6869f439f53fe260e1af6fccd75089c5e3db",
+          "sim.js": "46cb73a5d54e14eca97bde8ef7d674473ad0f9628987fb07874c8d07d83953d0",
+          "styles.css": "ca28c6ab5351c11a527bbd623c755638b1144474a27c6d81b5a4d7d197b083b8",
+          "ui.jsx": "0dc7faa73eb7643498976ad5f530b24200eb07a42dd80b9ec243298a20f9d243"
+        },
+        "mapping": "4d4e7ed298ccc06c9fb5eb4ef939b88052ec30b5675d86c06e4ca0b0f2a8c2a9"
+      }
     },
     {
       "path": "public.html",
-      "status": "needs-review"
+      "status": "approved",
+      "approvalEvidence": "Maintainer, 2026-12-05, after the report of the polish round and its follow-up repairs (attention card dismissal, notification preview height, maintenance schedule row, paired history fields, field message line): \"原型可以批准提交，但是暂不实施\". Recorded at design commit 3d3cddf, which also holds one defect repair made after that message (the age of the globe pulse ring is clamped at zero). Implementation is deferred at the maintainer's request.",
+      "fingerprint": {
+        "algorithm": "sha256",
+        "files": {
+          "atlas.jsx": "0216693fef6d43ed6b7b01f28ee3710227d0086f1a0614080fb574ee277ced64",
+          "charts.jsx": "7924a888d817be7c77475452bd4b45926406be856ae722a5d4aca1bcb2be043e",
+          "detail.jsx": "74e8ffc426c2cd9e58f03379b5185ff8ed0eb8dc4488f071f4f01dbfe696bbeb",
+          "fixtures.js": "31de8f0c87148454b3ce1b6ac0494cea8d9e41fd7225c22c1330ecb0826166f7",
+          "fleet.jsx": "1513b5d23e9b1759078bbb1035c7d9945008381dab9fadd143ebd4030b6955a2",
+          "format.js": "ba0e5527f33fd377c21b902bc917d4ca18364be4a7a86590e73338c0af46053e",
+          "geo.js": "fc084cfca478ecef28c8cca85edd4473b38ec37d5dfed75a97171921cc5cc59c",
+          "i18n.js": "32c18eb0409fa555ab40f070ce6f94a78e017e135968354ecc27d696cb421463",
+          "icons.js": "050f3f862469cc0b357baf443c833fa7f205e9ee5e6df4f7564c987631718198",
+          "land.js": "ba5569cf087442bb88420202c8ec1c653771e42ec414f496e0349403698d39f5",
+          "locale-en.js": "87dbf6206d8da3ca925ead493572a1d1655bd097645dd2c78afba7a4192cf1c6",
+          "pages.css": "a11ea53c43c0d79abccd9026b9430d042be660effe579de2526aa8d03b92dd64",
+          "palette.jsx": "316a567e263efe0af87cbc403e3d6869f439f53fe260e1af6fccd75089c5e3db",
+          "public.html": "99288820433788604eb6970f7725031ae9d445cde3cc21a7353e37e0986ffca2",
+          "public.jsx": "ebd5ab946586a11dedd3ac903f20c304492cae3f8e650e623fea0bb508b92693",
+          "sim.js": "46cb73a5d54e14eca97bde8ef7d674473ad0f9628987fb07874c8d07d83953d0",
+          "styles.css": "ca28c6ab5351c11a527bbd623c755638b1144474a27c6d81b5a4d7d197b083b8",
+          "ui.jsx": "0dc7faa73eb7643498976ad5f530b24200eb07a42dd80b9ec243298a20f9d243"
+        },
+        "mapping": "95aafc2aa2a8788ad8932c6a7dcebea8255cbaf8710c7674c319e3e63d1002c8"
+      }
     },
     {
       "path": "system.html",
-      "status": "needs-review"
+      "status": "approved",
+      "approvalEvidence": "Maintainer, 2026-12-05, after the report of the polish round and its follow-up repairs (attention card dismissal, notification preview height, maintenance schedule row, paired history fields, field message line): \"原型可以批准提交，但是暂不实施\". Recorded at design commit 3d3cddf, which also holds one defect repair made after that message (the age of the globe pulse ring is clamped at zero). Implementation is deferred at the maintainer's request.",
+      "fingerprint": {
+        "algorithm": "sha256",
+        "files": {
+          "admin.css": "1ad87ffeabca7e00aaff7c3340d13f0a7def1455fffd34fbc7c10c3f2ee89e59",
+          "atlas.jsx": "0216693fef6d43ed6b7b01f28ee3710227d0086f1a0614080fb574ee277ced64",
+          "charts.jsx": "7924a888d817be7c77475452bd4b45926406be856ae722a5d4aca1bcb2be043e",
+          "fixtures.js": "31de8f0c87148454b3ce1b6ac0494cea8d9e41fd7225c22c1330ecb0826166f7",
+          "fleet.jsx": "1513b5d23e9b1759078bbb1035c7d9945008381dab9fadd143ebd4030b6955a2",
+          "format.js": "ba0e5527f33fd377c21b902bc917d4ca18364be4a7a86590e73338c0af46053e",
+          "geo.js": "fc084cfca478ecef28c8cca85edd4473b38ec37d5dfed75a97171921cc5cc59c",
+          "i18n.js": "32c18eb0409fa555ab40f070ce6f94a78e017e135968354ecc27d696cb421463",
+          "icons.js": "050f3f862469cc0b357baf443c833fa7f205e9ee5e6df4f7564c987631718198",
+          "land.js": "ba5569cf087442bb88420202c8ec1c653771e42ec414f496e0349403698d39f5",
+          "locale-en.js": "87dbf6206d8da3ca925ead493572a1d1655bd097645dd2c78afba7a4192cf1c6",
+          "pages.css": "a11ea53c43c0d79abccd9026b9430d042be660effe579de2526aa8d03b92dd64",
+          "sim.js": "46cb73a5d54e14eca97bde8ef7d674473ad0f9628987fb07874c8d07d83953d0",
+          "styles.css": "ca28c6ab5351c11a527bbd623c755638b1144474a27c6d81b5a4d7d197b083b8",
+          "system.css": "c9107e27fae315fde367fa99b276a88db6c8ea85395c6079c0814d78d2329224",
+          "system.html": "f415db2db152a65e27129c1493ce51c2d41f26e2352124f0e52f91d529f221cd",
+          "system.jsx": "7e11be906166dec538963f2822104b815cbd8d9004cff6f5aa5f026813316382",
+          "ui.jsx": "0dc7faa73eb7643498976ad5f530b24200eb07a42dd80b9ec243298a20f9d243"
+        },
+        "mapping": "cfa60825fc9f2eb2f26fb681640824bc86ae354e3f31832633b5c13307f076b5"
+      }
     }
   ]
 }
