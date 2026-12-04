@@ -60,7 +60,7 @@ export default function App() {
   const [registering, setRegistering] = useState(false)
   const { nodes, admin, error, tick, updated, connected, refresh } = useNodes()
   const reg = useRegisterWindow(!!me?.authed && admin !== false)
-  const siteName = me?.site_name?.trim() && me.site_name !== "Monitor" ? me.site_name.trim() : "romi"
+  const siteName = me?.site_name?.trim() || "romi"
   const sorted = [...(nodes ?? [])].sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0) || a.sort - b.sort || a.id - b.id)
   const tone = fleetTone(nodes && sorted, connected)
   useFavicon(tone)

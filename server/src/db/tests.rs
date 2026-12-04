@@ -1879,10 +1879,55 @@ fn a_credential_change_ends_every_session_in_the_same_write() {
     db.create_session("old-login", crate::clock::now() + 3_600).unwrap();
     let before = db.queue_stats()["accepted_ops_total"].as_u64().unwrap();
 
-    db.set_credential("admin_username", "operator").unwrap();
-    assert_eq!(db.queue_stats()["accepted_ops_total"].as_u64().unwrap() - before, 1, "one job, not two");
+    db.set_all(
+        vec![("admin_username".into(), "operator".into()), ("site_name".into(), "fleet".into())],
+        true,
+        0,
+    )
+    .unwrap();
+    assert_eq!(
+        db.queue_stats()["accepted_ops_total"].as_u64().unwrap() - before,
+        1,
+        "one job, not one per key"
+    );
     assert_eq!(db.get("admin_username").as_deref(), Some("operator"));
+    assert_eq!(db.get("site_name").as_deref(), Some("fleet"));
     assert!(!db.session_valid("old-login"));
+
+    // An ordinary save ends no login.
+    db.create_session("new-login", crate::clock::now() + 3_600).unwrap();
+    db.set_all(vec![("site_name".into(), "other".into())], false, 0).unwrap();
+    assert!(db.session_valid("new-login"));
+}
+
+/// The key a registration was checked against is checked again inside the
+/// insert. Between the two an administrator can close the window or open a new
+/// one, and a node created under the old key would be one nobody allowed.
+#[test]
+fn a_registration_under_a_window_closed_meanwhile_creates_nothing() {
+    let db = db();
+    let until = crate::clock::now() + 3_600;
+    let open = |key: &str| {
+        let window = vec![("register_key".into(), key.into()), ("register_until".into(), until.to_string())];
+        db.set_all(window, false, 0).unwrap();
+    };
+    let under = |key: &str| Some(RegistrationWindow { key: key.into(), until, since: 0, limit: 100 });
+    let new = Node { name: "n".into(), ..Default::default() };
+
+    open("first");
+    db.create_node_within(&new, "token-1", under("first")).unwrap();
+    open("second");
+    let refused = db.create_node_within(&new, "token-2", under("first")).unwrap_err();
+    assert!(refused.to_string().contains(REGISTRATION_CLOSED), "{refused:#}");
+    assert_eq!(db.nodes().unwrap().len(), 1, "nothing was created under the old key");
+    db.create_node_within(&new, "token-3", under("second")).unwrap();
+
+    open("");
+    assert!(
+        db.create_node_within(&new, "token-4", under("second")).is_err(),
+        "a closed window admits nobody"
+    );
+    assert_eq!(db.nodes().unwrap().len(), 2);
 }
 
 // ---- new phase tests: snapshot backup, limits, queue accounting, shutdown ----

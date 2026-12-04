@@ -171,7 +171,7 @@ function SettingsContent({ settings, save, set, error }: {
   error: string
 }) {
   const site = useForm<SiteValues>(() => ({
-    site_name: String(settings.site_name || "Monitor"),
+    site_name: String(settings.site_name || "romi"),
     public_page: String(settings.public_page ?? "") === "on",
     public_default_view: String(settings.public_default_view ?? "cards") === "list" ? "list" : "cards",
   }))

@@ -319,7 +319,7 @@ test('the v15 settings section discards, saves and restores the site form', asyn
   await expect(page.locator('.save-bar')).toHaveCount(0)
 
   const site = page.getByLabel('站点名称', { exact: true })
-  await expect(site).toHaveValue('Monitor')
+  await expect(site).toHaveValue('romi')
   const original = await site.inputValue()
   const siteRow = saveRow(page, '站点')
   const historyRow = saveRow(page, '历史与在线')
@@ -485,7 +485,7 @@ test('the migrated settings section has English interface copy', async ({ page }
 
   // A fresh hub has no stored site_name; the form must show the same fallback
   // as the public page instead of blocking the untouched field.
-  await expect(page.getByLabel('Site name', { exact: true })).toHaveValue('Monitor')
+  await expect(page.getByLabel('Site name', { exact: true })).toHaveValue('romi')
   await page.getByLabel('Minute history retention (days)', { exact: true }).fill('60')
   await expect(page.getByRole('alert').filter({ hasText: 'Enter a site name' })).toHaveCount(0)
   await page.getByLabel('Site name', { exact: true }).fill('')

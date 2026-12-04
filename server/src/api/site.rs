@@ -15,7 +15,7 @@ use super::provisioning_allowed;
 pub async fn me(State(app): State<Shared>, headers: HeaderMap) -> Json<Value> {
     Json(json!({
         "authed": authed(&app, &headers),
-        "site_name": app.db.get("site_name").unwrap_or_else(|| "Monitor".into()),
+        "site_name": app.db.site_name(),
         "public_page": app.public_page(),
         "public_default_view": app.db.get("public_default_view").filter(|v| v == "list").unwrap_or_else(|| "cards".into()),
         "can_provision": provisioning_allowed(&app, &headers),

@@ -226,7 +226,7 @@ function NotifyContent({ settings, set, discard, save, dirty, error, nodes, refr
     })
   }
   const text = (key: string) => String(settings[key] ?? "")
-  const site = text("site_name") || "Monitor"
+  const site = text("site_name") || "romi"
   const tgSet = !!settings.notify_telegram_token_set
   const tgConfigured = tgSet && text("notify_telegram_chat") !== ""
   const whConfigured = !!settings.notify_webhook_url_set

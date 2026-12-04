@@ -8,7 +8,7 @@ use serde_json::json;
 
 use crate::auth::{client_ip, random_token};
 use crate::clock;
-use crate::db::Node;
+use crate::db::{Node, RegistrationWindow, REGISTRATION_CLOSED};
 use crate::{agent_ws, Shared};
 
 use super::{fail, invalidate_snapshot, provisioning_allowed, storage, Admin, PROVISIONING_DENIED};
@@ -101,10 +101,12 @@ pub async fn agent_register(
     };
     let token = random_token();
     let issued = token.clone();
-    // The window's node budget is enforced inside the insert's transaction: a
-    // batch of scripts starting together would each pass a separate count.
-    let cap = Some((until - REGISTER_WINDOW, REGISTER_LIMIT));
-    match storage(&app, move |db| db.create_node_within(&node, &issued, cap)).await {
+    // The window's key and node budget are enforced inside the insert's
+    // transaction: a batch of scripts starting together would each pass a
+    // separate count, and the key read above may have been closed since.
+    let window =
+        Some(RegistrationWindow { key, until, since: until - REGISTER_WINDOW, limit: REGISTER_LIMIT });
+    match storage(&app, move |db| db.create_node_within(&node, &issued, window)).await {
         Ok(_) => {
             app.registrations.clear(ip);
             invalidate_snapshot(&app);
@@ -113,6 +115,7 @@ pub async fn agent_register(
         Err(e) if e.to_string().contains(crate::db::REGISTRATION_FULL) => {
             (StatusCode::FORBIDDEN, crate::db::REGISTRATION_FULL).into_response()
         }
+        Err(e) if e.to_string().contains(REGISTRATION_CLOSED) => closed(),
         Err(e) => fail(e),
     }
 }
@@ -151,9 +154,13 @@ pub async fn open_register(_: Admin, State(app): State<Shared>, headers: HeaderM
     let (written_key, written_until) = (key.clone(), until.clone());
     match storage(&app, move |db| {
         let since = db.nodes()?.iter().map(|node| node.id).max().unwrap_or(0);
-        db.set("register_key", &written_key)?;
-        db.set("register_since_id", &since.to_string())?;
-        db.set("register_until", &written_until)?;
+        // One write: a window is its key, its start and its end together.
+        let window = vec![
+            ("register_key".to_owned(), written_key),
+            ("register_since_id".to_owned(), since.to_string()),
+            ("register_until".to_owned(), written_until),
+        ];
+        db.set_all(window, false, clock::now())?;
         Ok(since)
     })
     .await
@@ -169,8 +176,9 @@ pub async fn open_register(_: Admin, State(app): State<Shared>, headers: HeaderM
 /// Closes the window early, before the hour elapses.
 pub async fn close_register(_: Admin, State(app): State<Shared>) -> Response {
     match storage(&app, |db| {
-        db.set("register_key", "")?;
-        db.set("register_until", "0")
+        let closed =
+            vec![("register_key".to_owned(), String::new()), ("register_until".to_owned(), "0".to_owned())];
+        db.set_all(closed, false, clock::now())
     })
     .await
     {
