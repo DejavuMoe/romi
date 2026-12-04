@@ -275,7 +275,11 @@ test('a closed status page sends visitors to sign in over the world', async ({ p
     expect(backdrop.painted, `backdrop globe painted (${theme})`).toBeGreaterThan(0.02)
   }
   await page.getByRole('link', { name: '前往登录', exact: true }).click()
-  await expect(page).toHaveURL(/\/admin\/$/)
+  // The panel rewrites /admin/ to its first section as it starts, so the
+  // address is whichever of the two the check meets; the sign-in card is where
+  // the visitor ends up.
+  await expect(page).toHaveURL(/\/admin\/(nodes)?$/)
+  await expect(page.getByLabel('账号', { exact: true })).toBeVisible()
 })
 
 test('keyboard: skip link, visible focus and the search palette', async ({ page, hub }, testInfo) => {

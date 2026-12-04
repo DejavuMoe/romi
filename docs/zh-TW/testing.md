@@ -45,6 +45,7 @@ make live-capacity
 `make e2e` 建置 Hub 後啟動暫時的服務；已有精確產物可用 `ROMI_E2E_BIN_DIR=<目錄> pnpm test:e2e`。
 Hub 建置要求已產生的前端頁面，直接呼叫 Cargo 前先執行 `make frontend`。
 每條 E2E 使用獨立的 Hub、資料庫和迴環隨機連接埠；不使用現有執行個體或正式環境憑據。
+因此各條測試平行執行：本機預設每個核心一個 worker，CI 每個執行器一個 worker、把套件分成三片；`ROMI_E2E_WORKERS` 可改為個數或核心數的百分比（`6`、`75%`）。
 圖表故障測試只攔截指定請求，其餘請求仍走真實 Hub。Agent 回報與歷史計算分別由 smoke 和 Rust 測試涵蓋。
 `make live-capacity` 用真實通訊端檢查即時連線的各類席位（數值見[架構](architecture.md)）以及關閉後席位回收；CI 對發行建置的 x86_64 GNU 二進位檔執行同一指令碼，改動這些上限時先在本機執行它。
 
@@ -53,4 +54,24 @@ Hub 建置要求已產生的前端頁面，直接呼叫 Cargo 前先執行 `make
 真實 HTTPS 反向代理與 systemd 由 Release Rehearsal 驗證，Agent 的 OpenRC 安裝由 CI 的 OpenRC 任務對 GNU Hub 驗證，見[發布](release.md)；
 備份與還原由 Rust 儲存測試和 E2E 涵蓋；跨版本升級沒有自動演練。
 
-失敗報告在 `playwright-report/`、`test-results/`，均不提交。截圖和日誌不得包含憑據、資料庫或瀏覽器驗證狀態。
+### 只跑一部分
+
+`make e2e` 把 `E2E` 的內容交給 Playwright，一條指令完成建置並執行選中的測試：
+
+```sh
+make e2e E2E='e2e/admin.spec.mjs'    # 一個檔案
+make e2e E2E='-g restore'            # 標題符合的測試
+make e2e E2E='--project desktop'     # 只跑桌面檢視區
+make e2e E2E='--last-failed'         # 上一輪失敗的測試
+```
+
+偵錯建置的 Hub 在執行時從磁碟讀取兩端頁面，發行建置把頁面嵌入二進位檔。只改前端時重新產生頁面即可，已有的偵錯版 Hub 不必重新建置：`make frontend && pnpm test:e2e <參數>`。
+提交前執行不帶 `E2E` 的完整套件。
+
+### 失敗時
+
+輸出到終端機時每條測試一行；輸出被重新導向或由管線讀取時每條測試一個字元，結尾只列出失敗的測試，各帶斷言、呼叫位置、該測試的 Hub 日誌（憑據已替換）和附件路徑。
+`test-results/` 下每條失敗的測試有一個目錄，包含頁面快照 `error-context.md` 和失敗時的截圖（顯示權杖的流程不截圖）；`test-results/.last-run.json` 列出失敗的測試，`--last-failed` 據此重跑。
+`playwright-report/` 是同一結果的 HTML 報告。兩個目錄均不提交，截圖和日誌不得包含憑據、資料庫或瀏覽器驗證狀態。
+
+原型的瀏覽器檢查同樣平行執行、可按狀態選擇並一次列出所有失敗，指令見 `designs/romi-next/README.md`。

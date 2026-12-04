@@ -45,6 +45,7 @@ make live-capacity
 `make e2e` builds the Hub and then starts a temporary service; if you already have the exact artifacts, use `ROMI_E2E_BIN_DIR=<directory> pnpm test:e2e`.
 Building the Hub requires the generated frontend pages; before calling Cargo directly, run `make frontend`.
 Each E2E test uses its own Hub, database and random loopback port; it does not use an existing instance or production credentials.
+The tests therefore run in parallel: one worker per core locally, while CI gives each runner one worker and splits the suite into three shards; `ROMI_E2E_WORKERS` changes it to a count or a share of the cores (`6`, `75%`).
 Chart failure tests intercept only the specified requests, and all other requests still go to the real Hub. Agent reports and history calculation are covered by smoke and Rust tests respectively.
 `make live-capacity` uses real sockets to check each kind of live-connection seat (values are in [Architecture](architecture.md)) and the reclaiming of seats after closing; CI runs the same script against the x86_64 GNU release binaries, so run it locally first when you change these limits.
 
@@ -53,4 +54,24 @@ Desktop/mobile Chromium emulation is not the same as acceptance on real iOS/Safa
 A real HTTPS reverse proxy and systemd are verified by Release Rehearsal, and the Agent's OpenRC installation is verified against the GNU Hub by the OpenRC job of CI, see [Release](release.md);
 backup and restore are covered by Rust storage tests and E2E; there is no automated rehearsal of upgrades across versions.
 
-Failure reports go in `playwright-report/` and `test-results/`, neither of which is committed. Screenshots and logs must not contain credentials, databases or browser authentication state.
+### Running a part
+
+`make e2e` hands the content of `E2E` to Playwright, so one command builds and runs the selected tests:
+
+```sh
+make e2e E2E='e2e/admin.spec.mjs'    # one file
+make e2e E2E='-g restore'            # tests whose title matches
+make e2e E2E='--project desktop'     # the desktop viewport only
+make e2e E2E='--last-failed'         # the tests that failed last time
+```
+
+A debug build of the Hub reads both sets of pages from disk at run time, and a release build embeds them in the binary. For a frontend-only change it is enough to regenerate the pages; an existing debug Hub does not need rebuilding: `make frontend && pnpm test:e2e <arguments>`.
+Before committing, run the whole suite without `E2E`.
+
+### When a test fails
+
+Output to a terminal has one line per test; output that is redirected or read through a pipe has one character per test and ends with only the failed tests, each with its assertion, call site, that test's Hub log (credentials replaced) and attachment paths.
+Under `test-results/` every failed test has a directory with the page snapshot `error-context.md` and the screenshot at the failure (flows that show a token take none); `test-results/.last-run.json` lists the failed tests, and `--last-failed` reruns from it.
+`playwright-report/` is the HTML report of the same result. Neither directory is committed, and screenshots and logs must not contain credentials, databases or browser authentication state.
+
+The prototype's browser checks likewise run in parallel, can be limited to chosen states and list every failure at once; the commands are in `designs/romi-next/README.md`.

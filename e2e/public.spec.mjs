@@ -37,7 +37,9 @@ test('public cards keep their resource meters and fill the grid at responsive wi
         const grid = document.querySelector('.card-grid')
         const cards = [...grid.children]
         const rows = {}
-        for (const card of cards) (rows[Math.round(card.getBoundingClientRect().top)] ||= []).push(card.getBoundingClientRect().width)
+        // The row is where layout put the card: the cards rise in one after
+        // another, so their painted tops differ until the last has arrived.
+        for (const card of cards) (rows[card.offsetTop] ||= []).push(card.getBoundingClientRect().width)
         return {
           overflow: document.documentElement.scrollWidth > innerWidth,
           grid: grid.getBoundingClientRect().width,
