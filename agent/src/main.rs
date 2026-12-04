@@ -15,6 +15,9 @@ use serde::Deserialize;
 use tokio::net::TcpStream;
 use tokio::sync::mpsc;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
+use tokio_tungstenite::tungstenite::handshake::client::Request;
+use tokio_tungstenite::tungstenite::http::header::USER_AGENT;
+use tokio_tungstenite::tungstenite::http::HeaderValue;
 use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
 use tokio_tungstenite::tungstenite::{Error as WsError, Message};
 
@@ -378,6 +381,23 @@ async fn connect_tcp(addresses: Vec<std::net::SocketAddr>, per_address: Duration
     Err(last)
 }
 
+/// `User-Agent` of every handshake: `romi-agent/<version>`.
+///
+/// A request without one is what a CDN's bot rules challenge, and an agent
+/// cannot answer a challenge: the upgrade comes back 403 with a valid token.
+const AGENT_USER_AGENT: &str = concat!("romi-agent/", env!("CARGO_PKG_VERSION"));
+
+/// The upgrade request for one connection, ws:// or wss:// alike. Every
+/// connection and reconnection is built here, so they all carry the same
+/// headers.
+fn handshake_request(url: &str, token: &str) -> Result<Request> {
+    let mut request = url.into_client_request()?;
+    let headers = request.headers_mut();
+    headers.insert("authorization", format!("Bearer {token}").parse().context("token is not header-safe")?);
+    headers.insert(USER_AGENT, HeaderValue::from_static(AGENT_USER_AGENT));
+    Ok(request)
+}
+
 /// One connection: handshake, then report until the socket closes.
 async fn session(
     url: &str,
@@ -386,10 +406,7 @@ async fn session(
     interval: u64,
     connected: &mut Option<Instant>,
 ) -> Result<()> {
-    let mut request = url.into_client_request()?;
-    request
-        .headers_mut()
-        .insert("authorization", format!("Bearer {token}").parse().context("token is not header-safe")?);
+    let request = handshake_request(url, token)?;
     let config =
         WebSocketConfig::default().max_message_size(Some(MAX_MESSAGE)).max_frame_size(Some(MAX_MESSAGE));
     let connect = async {
@@ -722,6 +739,56 @@ mod tests {
         connect_tcp(vec![dead, live], per_address).await.expect("falls back to the reachable address");
         assert!(started.elapsed() < per_address * 3, "took {:?}", started.elapsed());
         assert!(connect_tcp(Vec::new(), per_address).await.is_err());
+    }
+
+    /// What a hub, or a CDN in front of one, reads off the wire: the versioned
+    /// `User-Agent` beside the bearer token and the upgrade headers. The peer
+    /// here completes the upgrade, which it refuses when one of those is
+    /// missing or malformed.
+    #[tokio::test]
+    // tungstenite's `Callback` fixes the closure's error type.
+    #[allow(clippy::result_large_err)]
+    async fn the_handshake_names_the_agent_and_its_version() {
+        use tokio_tungstenite::tungstenite::handshake::server::{ErrorResponse, Request, Response};
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let hub = tokio::spawn(async move {
+            let (stream, _) = listener.accept().await.unwrap();
+            let mut received = None;
+            let keep = |request: &Request, response: Response| -> Result<Response, ErrorResponse> {
+                received = Some(request.headers().clone());
+                Ok(response)
+            };
+            tokio_tungstenite::accept_hdr_async(stream, keep).await.expect("a valid upgrade request");
+            received.expect("the upgrade was read")
+        });
+
+        let request = handshake_request(&format!("ws://{addr}/api/agent/ws"), "node-token").unwrap();
+        let stream = TcpStream::connect(addr).await.unwrap();
+        tokio_tungstenite::client_async_tls_with_config(request, stream, None, None)
+            .await
+            .expect("the hub answers 101");
+        let headers = hub.await.unwrap();
+
+        let expected = format!("romi-agent/{}", env!("CARGO_PKG_VERSION"));
+        let version = expected.strip_prefix("romi-agent/").unwrap();
+        assert!(version.starts_with(|c: char| c.is_ascii_digit()), "{expected}");
+        let all = |name: &str| headers.get_all(name).iter().map(|v| v.to_str().unwrap()).collect::<Vec<_>>();
+        assert_eq!(all("user-agent"), [expected.as_str()]);
+        assert_eq!(all("authorization"), ["Bearer node-token"]);
+        assert_eq!(all("host"), [addr.to_string().as_str()]);
+        assert!(all("upgrade")[0].eq_ignore_ascii_case("websocket"));
+        assert!(all("connection")[0].eq_ignore_ascii_case("upgrade"));
+        assert_eq!(all("sec-websocket-version"), ["13"]);
+        assert_eq!(all("sec-websocket-key").len(), 1);
+
+        // wss:// is built by the same function: TLS wraps the stream and
+        // leaves the request alone.
+        let tls = handshake_request("wss://hub.example.com/api/agent/ws", "node-token").unwrap();
+        assert_eq!(tls.headers()["user-agent"], expected.as_str());
+        assert_eq!(tls.headers()["authorization"], "Bearer node-token");
+        assert!(handshake_request("wss://hub.example.com/api/agent/ws", "bad\ntoken").is_err());
     }
 
     #[test]
