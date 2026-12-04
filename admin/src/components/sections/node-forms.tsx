@@ -3,6 +3,7 @@ import { T } from "../../../../shared/i18n.ts"
 import { numericError } from "../../../../shared/validate.ts"
 import { agentCommand, api, changes, DEFAULT_REPORT_INTERVAL, GIB, registrationCommand, trafficCorrection, type Node } from "@/lib/api"
 import { parseDate } from "@/lib/calendar"
+import { bandwidthError, bandwidthMbps, quotaBytes, quotaText, switchBandwidthUnit, switchQuotaUnit, type QuotaUnit } from "@/lib/node-fields"
 import { type Settings } from "./common"
 import { nodeFacts, MeterRow, systemLine } from "../../../../web/src/components/Fleet"
 import { QuotaBar, Ring } from "../../../../web/src/components/charts"
@@ -22,16 +23,17 @@ const counterText = (value: number) => String(Number((value / GIB).toFixed(3)))
 function BandwidthField({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
   const [unit, setUnit] = useState(value >= 1000 ? "Gbps" : "Mbps")
   const [raw, setRaw] = useState(String(value / (unit === "Gbps" ? 1000 : 1)))
-  const scale = unit === "Gbps" ? 1000 : 1
-  const error = numericError(raw, { max: 1000000 / scale, step: "any", required: true })
+  const error = bandwidthError(raw, unit)
   return <Field label={label} hint={T("0 表示未设置")} error={error}>
     <UnitInput value={raw} onChange={e => {
       const text = e.target.value
       setRaw(text)
-      onChange(numericError(text, { max: 1000000 / scale, step: "any", required: true }) ? NaN : Number(text) * scale)
+      onChange(bandwidthMbps(text, unit))
     }} unit={unit} units={["Mbps", "Gbps"]} unitLabel={T("{label}单位", { label })} onUnit={next => {
-      if (!error) setRaw(String(value / (next === "Gbps" ? 1000 : 1)))
+      const switched = switchBandwidthUnit(raw, value, unit, next)
+      setRaw(switched.text)
       setUnit(next)
+      onChange(switched.value)
     }} />
   </Field>
 }
@@ -91,7 +93,7 @@ function SettingsForm({ node, onSaved, onDelete }: { node: Node; onSaved: () => 
 function billingValues(node: Node) {
   const unit = node.traffic_unit === "TB" ? "TB" : "GB"
   return { price: node.price ? String(node.price) : "", currency: node.currency, billing_cycle: node.billing_cycle,
-    expires_at: node.expires_at ?? "", limit: String(Number((node.traffic_limit / GIB / (unit === "TB" ? 1024 : 1)).toFixed(3))),
+    expires_at: node.expires_at ?? "", limit: quotaText(node.traffic_limit, unit),
     unit, traffic_mode: node.traffic_mode, reset: String(node.traffic_reset_day),
     total_rx: counterText(node.total_rx), total_tx: counterText(node.total_tx), month_rx: counterText(node.month_rx), month_tx: counterText(node.month_tx) }
 }
@@ -116,7 +118,7 @@ function BillingForm({ node, onSaved }: { node: Node; onSaved: () => void }) {
     if (v.expires_at !== base.expires_at) patch.expires_at = v.expires_at || null
     if (v.reset !== base.reset) patch.traffic_reset_day = Number(v.reset)
     if (v.unit !== base.unit) patch.traffic_unit = v.unit
-    if (v.limit !== base.limit || v.unit !== base.unit) patch.traffic_limit = Math.round(Number(v.limit) * GIB * (v.unit === "TB" ? 1024 : 1))
+    if (v.limit !== base.limit || v.unit !== base.unit) patch.traffic_limit = quotaBytes(v.limit, v.unit as QuotaUnit)
     const correction = trafficCorrection(Object.fromEntries(COUNTERS.map(key => [key, base[key]])), Object.fromEntries(COUNTERS.map(key => [key, v[key]])))
     if ([patch.traffic_limit, ...Object.values(correction)].some(value => value !== undefined && (!Number.isSafeInteger(value) || value < 0))) {
       return setError(T("流量必须是有效的非负数，且不能超出精确计数范围"))
@@ -140,7 +142,7 @@ function BillingForm({ node, onSaved }: { node: Node; onSaved: () => void }) {
       <Field label={T("本期流量额度")} hint={T("0 表示不限。按 1024 进制：1 TB（十进制）≈ 931 GiB")} error={errors.limit}>
         <UnitInput value={v.limit} onChange={e => set("limit", e.target.value)} unit={v.unit} units={[["GB", "GiB"], ["TB", "TiB"]]} unitLabel={T("额度单位")} onUnit={next => {
           const unit = next === "TB" ? "TB" : "GB"
-          if (!errors.limit) set("limit", String(Number((Number(v.limit) * (unit === "TB" ? 1 / 1024 : 1024)).toFixed(3))))
+          if (!errors.limit) set("limit", switchQuotaUnit(v.limit, v.unit as QuotaUnit, unit))
           set("unit", unit)
         }} /></Field>
       <Field label={T("每月重置日")} hint={T("1–31。本期流量按新周期重算，累计流量不变")} error={errors.reset}><Input inputMode="numeric" value={v.reset} onChange={e => set("reset", e.target.value)} /></Field></div>
