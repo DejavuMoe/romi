@@ -230,6 +230,8 @@ pub struct Collector {
     prev_cpu: Option<(u64, u64)>,
     prev_net_at: Option<Instant>,
     prev_net: HashMap<String, (u64, u64)>,
+    /// Mount points already reported as unreadable, so each is said once.
+    unreadable: Vec<String>,
 }
 
 impl Collector {
@@ -250,7 +252,7 @@ impl Collector {
         let (v4, v6) = addresses();
         let mem = meminfo();
         let (cpu_name, cpu_cores) = cpuinfo();
-        let (disk_total, _) = disk_usage(&real_mount_points());
+        let (disk_total, _) = disk_usage(&real_mount_points(), |_, _| {});
         Facts {
             hostname: read_trim("/proc/sys/kernel/hostname").unwrap_or_else(|| "unknown".into()),
             os: os_pretty_name(),
@@ -277,7 +279,19 @@ impl Collector {
         let (mem_total, mem_used) = mem_used(&mem);
         let (swap_total, swap_used) = swap_used(&mem);
         let swap = swap_sources(&host_path("/"));
-        let (disk_total, disk_used) = if disks { disk_usage(&real_mount_points()) } else { (0, 0) };
+        let (disk_total, disk_used) = if disks {
+            // Said once per mount point: a filesystem this account cannot reach
+            // is otherwise visible only as totals smaller than df's.
+            let said = &mut self.unreadable;
+            disk_usage(&real_mount_points(), |mount, error| {
+                if said.len() < 64 && !said.iter().any(|m| m == mount) {
+                    eprintln!("{mount} cannot be read ({error}) and is not counted toward disk totals");
+                    said.push(mount.to_owned());
+                }
+            })
+        } else {
+            (0, 0)
+        };
         let dev = fs::read_to_string(host_path("/proc/net/dev")).unwrap_or_default();
         let counted = self.counted(&dev);
         let (rx_total, tx_total) = totals(&counted);
@@ -613,13 +627,19 @@ fn skip_fstype(fstype: &str) -> bool {
     SKIP_FSTYPES.iter().any(|s| fstype == *s || fstype.strip_prefix(s).is_some_and(|r| r.starts_with('.')))
 }
 
-/// Mount points backed by real storage, deduplicated by source device so a bind
-/// mount or a second subvolume cannot double-count the same disk.
+/// Mount points backed by real storage, one list per pool of free space,
+/// deduplicated by source so a bind mount or a second subvolume cannot
+/// double-count the same disk.
+///
+/// A btrfs subvolume answers for its whole filesystem, so the first mount of a
+/// device stands for all of them. A ZFS dataset answers only for itself plus
+/// the free space of its pool, so every dataset of a pool is listed together;
+/// see [`pool_usage`].
 ///
 /// Re-read every sample rather than cached at startup, otherwise a disk attached
 /// later stays invisible until the agent restarts. /proc/self/mounts is a few
 /// kilobytes.
-fn real_mount_points() -> Vec<String> {
+fn real_mount_points() -> Vec<Vec<String>> {
     parse_mounts(&mount_table())
 }
 
@@ -632,9 +652,10 @@ fn mount_rows(text: &str) -> Vec<(&str, &str, &str)> {
         .collect()
 }
 
-fn parse_mounts(text: &str) -> Vec<String> {
+fn parse_mounts(text: &str) -> Vec<Vec<String>> {
     let mut seen = Vec::new();
-    let mut out = Vec::new();
+    let mut pools: Vec<&str> = Vec::new();
+    let mut out: Vec<Vec<String>> = Vec::new();
     let rows = mount_rows(text);
     for (i, &(dev, mount, fstype)) in rows.iter().enumerate() {
         // The table is in mount order and a path resolves to the last mount on
@@ -652,13 +673,20 @@ fn parse_mounts(text: &str) -> Vec<String> {
         if !dev.starts_with('/') && fstype != "zfs" && fstype != "btrfs" {
             continue;
         }
-        // ZFS datasets and btrfs subvolumes share one pool's free space.
-        let key = dev.split('/').next().filter(|_| fstype == "zfs").unwrap_or(dev).to_owned();
-        if seen.contains(&key) {
+        if seen.contains(&dev) {
             continue;
         }
-        seen.push(key);
-        out.push(mount.replace("\\040", " "));
+        seen.push(dev);
+        let mount = mount.replace("\\040", " ");
+        // Datasets of one ZFS pool share its free space.
+        let pool = dev.split('/').next().filter(|_| fstype == "zfs").unwrap_or(dev);
+        match pools.iter().position(|known| *known == pool) {
+            Some(at) => out[at].push(mount),
+            None => {
+                pools.push(pool);
+                out.push(vec![mount]);
+            }
+        }
     }
     out
 }
@@ -695,16 +723,45 @@ pub fn shadowed_mounts(text: &str) -> Vec<String> {
 /// is what makes that safe: the mounts that hang in D state until a server
 /// answers -- nfs, cifs, ceph, fuse -- never reach this call. Removing an entry
 /// from that list would let a dead NAS freeze the agent, watchdog included.
-fn disk_usage(mounts: &[String]) -> (u64, u64) {
+///
+/// A mount point that cannot be read is left out and handed to `unreadable`: a
+/// 0700 directory on the way to it is enough for an unprivileged agent.
+fn disk_usage(pools: &[Vec<String>], mut unreadable: impl FnMut(&str, rustix::io::Errno)) -> (u64, u64) {
     let mut total = 0u64;
     let mut used = 0u64;
-    for m in mounts {
-        let Ok(s) = rustix::fs::statvfs(host_path(m)) else { continue };
-        let bs = if s.f_frsize > 0 { s.f_frsize } else { s.f_bsize };
-        total = total.saturating_add(s.f_blocks.saturating_mul(bs));
-        used = used.saturating_add(s.f_blocks.saturating_sub(s.f_bfree).saturating_mul(bs));
+    for mounts in pools {
+        let sizes = mounts.iter().filter_map(|m| match rustix::fs::statvfs(host_path(m)) {
+            Ok(s) => {
+                let bs = if s.f_frsize > 0 { s.f_frsize } else { s.f_bsize };
+                Some((s.f_blocks.saturating_mul(bs), s.f_bfree.saturating_mul(bs)))
+            }
+            Err(error) => {
+                unreadable(m, error);
+                None
+            }
+        });
+        let (pool_total, pool_used) = pool_usage(sizes);
+        total = total.saturating_add(pool_total);
+        used = used.saturating_add(pool_used);
     }
     (total, used)
+}
+
+/// Size and use of one pool of free space, from the `(size, free)` each of its
+/// mounts reports.
+///
+/// A lone filesystem is its own answer. A ZFS dataset reports what it holds
+/// plus the free space of the whole pool, so one dataset's size leaves out what
+/// its siblings hold, and adding the sizes up counts the free space once per
+/// dataset. The pool is what its datasets hold together plus that free space,
+/// once.
+fn pool_usage(sizes: impl Iterator<Item = (u64, u64)>) -> (u64, u64) {
+    let (mut used, mut free) = (0u64, 0u64);
+    for (size, unused) in sizes {
+        used = used.saturating_add(size.saturating_sub(unused));
+        free = free.max(unused);
+    }
+    (used.saturating_add(free), used)
 }
 
 /// Socket counts from /proc/net/sockstat, a handful of short lines. Counting
@@ -846,7 +903,7 @@ mod tests {
         assert_eq!(rooted(root, Path::new("/proc/1/mounts")), Path::new("/host/proc/1/mounts"));
         assert_eq!(rooted(root, Path::new("/var/lib/data")), Path::new("/host/var/lib/data"));
         let mounts = parse_mounts("/dev/sda1 / ext4 rw 0 0\n/dev/sdb1 /data ext4 rw 0 0\n");
-        let mapped: Vec<_> = mounts.iter().map(|m| rooted(root, Path::new(m))).collect();
+        let mapped: Vec<_> = mounts.iter().flatten().map(|m| rooted(root, Path::new(m))).collect();
         assert_eq!(mapped, vec![PathBuf::from("/host/"), PathBuf::from("/host/data")]);
     }
 
@@ -1083,7 +1140,37 @@ mod tests {
         // a fourth: a stacked mount whose source is a directory on the filesystem
         // beneath it, so it passes the device check and carries a source of its
         // own past the dedup, while statvfs reports that filesystem again.
-        assert_eq!(mounts, vec!["/", "/data", "/tank"]);
+        assert_eq!(mounts, vec![vec!["/"], vec!["/data"], vec!["/tank", "/tank/sub"]]);
+    }
+
+    /// A ZFS dataset reports its own contents plus the pool's free space. Taking
+    /// the first dataset for the pool left out what the others hold; the pool
+    /// is what they hold together plus the free space, once.
+    #[test]
+    fn a_pool_is_what_its_datasets_hold_plus_its_free_space_once() {
+        let gib = 1u64 << 30;
+        // 60 GiB free in the pool; the datasets hold 10 and 30.
+        assert_eq!(
+            pool_usage([(70 * gib, 60 * gib), (90 * gib, 60 * gib)].into_iter()),
+            (100 * gib, 40 * gib)
+        );
+        // A lone filesystem is its own size and use.
+        assert_eq!(pool_usage([(70 * gib, 60 * gib)].into_iter()), (70 * gib, 10 * gib));
+        assert_eq!(pool_usage([].into_iter()), (0, 0));
+        // A dataset mounted twice is one dataset.
+        let twice = parse_mounts("tank/a /a zfs rw 0 0\ntank/a /again zfs rw 0 0\ntank/b /b zfs rw 0 0\n");
+        assert_eq!(twice, vec![vec!["/a", "/b"]]);
+    }
+
+    /// A mount point this account cannot reach is reported rather than dropped
+    /// in silence, and the readable ones still count.
+    #[test]
+    fn an_unreadable_mount_point_is_reported_and_the_rest_still_count() {
+        let mut refused = Vec::new();
+        let pools = [vec!["/".to_owned()], vec!["/romi-test/no-such-mount".to_owned()]];
+        let (total, _) = disk_usage(&pools, |mount, _| refused.push(mount.to_owned()));
+        assert_eq!(refused, ["/romi-test/no-such-mount"]);
+        assert_eq!(total, disk_usage(&pools[..1], |_, _| unreachable!("/ is readable")).0);
     }
 
     /// A future native unit is expected to run this agent with
@@ -1097,7 +1184,7 @@ mod tests {
         let table = "/dev/vda1 / ext4 rw 0 0\n\
                      /dev/vdb1 /home ext4 rw 0 0\n\
                      tmpfs /home tmpfs ro,size=409600k 0 0\n";
-        assert_eq!(parse_mounts(table), vec!["/"]);
+        assert_eq!(parse_mounts(table), vec![vec!["/"]]);
         // The shadowed mount is named, or the panel simply disagrees with df.
         assert_eq!(shadowed_mounts(table), vec!["/home"]);
         // A point mounted once is not shadowed, however many others exist.
@@ -1193,7 +1280,7 @@ mod crosscheck {
         // df(1) counts the root reserve as free, which is f_bfree rather than
         // f_bavail. Compared against a single filesystem, since df is asked
         // about one while the metric sums every mount.
-        let (disk_total, disk_used) = disk_usage(&["/".to_owned()]);
+        let (disk_total, disk_used) = disk_usage(&[vec!["/".to_owned()]], |_, _| {});
         let df = tool("df", &["-B1", "--output=size,used", "/"]);
         let mut row = df.lines().nth(1).expect("df prints a data row").split_whitespace();
         let parse = |v: Option<&str>| v.expect("df column").parse::<u64>().expect("a byte count");
