@@ -14,6 +14,7 @@ AGENT_GROUP=romi-agent
 SERVER=
 TOKEN_MODE=prompt
 REGISTER_KEY=
+TOKEN=
 INTERVAL=5
 IFACE=
 IFACE_SET=0
@@ -421,6 +422,15 @@ service_start() {
         rc-service "$SERVICE_NAME" restart
     fi
 }
+# What the service has written since it was started: `$1` is that moment in
+# epoch seconds, `$2` the size its OpenRC log had then.
+service_log() {
+    if [ "$INIT_SYSTEM" = systemd ]; then
+        journalctl -u "$SERVICE_NAME.service" --since "@$1" -o cat --no-pager 2>/dev/null || true
+    else
+        tail -c "+$(($2 + 1))" "/var/log/$SERVICE_NAME.log" 2>/dev/null || true
+    fi
+}
 service_diagnostics() {
     if [ "$INIT_SYSTEM" = systemd ]; then
         systemctl status --no-pager "$SERVICE_NAME.service" >&2 || true
@@ -524,16 +534,16 @@ if [ "$check_status" -ne 0 ]; then
 fi
 [ "$reported" = "romi-agent $version" ] || die "downloaded Agent reports '$reported', expected 'romi-agent $version'"
 
+# A registration key is only checked for shape here. It is exchanged further
+# down, once everything that can fail on this host has succeeded: each exchange
+# creates a node on the Hub, and one made before a failed install would leave a
+# node whose token nothing kept.
 case "$TOKEN_MODE" in
     register_key)
         [ -n "$REGISTER_KEY" ] || die "registration key is empty"
         case "$REGISTER_KEY" in
             *[!A-Za-z0-9._-]*) die "registration key contains unsupported characters" ;;
         esac
-        curl_register "$WORK/register.response" "$REGISTER_KEY" \
-            || die "registration key was refused or the Hub is unreachable"
-        TOKEN=$(cat "$WORK/register.response")
-        REGISTER_KEY=
         ;;
     token_stdin)
         IFS= read -r TOKEN || die "no token on stdin"
@@ -550,10 +560,13 @@ case "$TOKEN_MODE" in
         fi
         ;;
 esac
-[ -n "$TOKEN" ] || die "node token is empty"
-case "$TOKEN" in
-    ''|*[!A-Za-z0-9._-]*) die "node token contains unsupported characters" ;;
-esac
+check_token() {
+    [ -n "$TOKEN" ] || die "node token is empty"
+    case "$TOKEN" in
+        *[!A-Za-z0-9._-]*) die "node token contains unsupported characters" ;;
+    esac
+}
+[ "$TOKEN_MODE" = register_key ] || check_token
 
 # Install versioned files atomically. A failed download never reaches here, and
 # an existing same-version directory is reused only if its binary is identical.
@@ -592,10 +605,38 @@ else
     mv "$stage" "$OPT_VERSION" || { rm -rf "$stage"; die "cannot install $OPT_VERSION"; }
 fi
 
+unit_tmp="$WORK/romi-agent.service"
+write_unit "$unit_tmp"
+if [ -z "$ROOT_PREFIX" ] && [ "$INIT_SYSTEM" = systemd ] && command -v systemd-analyze >/dev/null 2>&1; then
+    verify_unit="$WORK/romi-agent.verify.service"
+    sed "s|$OPT_CURRENT/romi-agent|$OPT_VERSION/romi-agent|g" "$unit_tmp" > "$verify_unit"
+    systemd_analyze_verify "$verify_unit" || die "generated Agent service unit failed systemd-analyze verify"
+fi
+
 # Created only when absent, so installing an agent beside a hub does not relax
 # the 0750 root:romi the hub installer chose for this shared directory. The env
 # file below carries its own 0600 either way; systemd reads it as root.
 [ -d "$ETC_DIR" ] || install -d -m 0750 "$ETC_DIR"
+
+if [ "$TOKEN_MODE" = register_key ]; then
+    # A host that already holds a token for this Hub is a node there, and the
+    # same command run again -- an upgrade, a changed interval -- keeps it. The
+    # key is not spent, so no second node appears for one machine.
+    if [ -r "$AGENT_ENV" ] && [ "$(sed -n 's/^ROMI_SERVER=//p' "$AGENT_ENV")" = "$SERVER" ]; then
+        TOKEN=$(sed -n 's/^ROMI_TOKEN=//p' "$AGENT_ENV")
+    fi
+    if [ -n "$TOKEN" ]; then
+        printf 'this host is already registered with %s; keeping its node (remove %s to register a new one)\n' \
+            "$SERVER" "$AGENT_ENV"
+    else
+        curl_register "$WORK/register.response" "$REGISTER_KEY" \
+            || die "registration key was refused or the Hub is unreachable"
+        TOKEN=$(cat "$WORK/register.response")
+    fi
+    REGISTER_KEY=
+    check_token
+fi
+
 env_tmp="$ETC_DIR/.agent.env.$$"
 umask 077
 {
@@ -608,13 +649,6 @@ chmod 0600 "$env_tmp"
 mv -f "$env_tmp" "$AGENT_ENV"
 TOKEN=
 
-unit_tmp="$WORK/romi-agent.service"
-write_unit "$unit_tmp"
-if [ -z "$ROOT_PREFIX" ] && [ "$INIT_SYSTEM" = systemd ] && command -v systemd-analyze >/dev/null 2>&1; then
-    verify_unit="$WORK/romi-agent.verify.service"
-    sed "s|$OPT_CURRENT/romi-agent|$OPT_VERSION/romi-agent|g" "$unit_tmp" > "$verify_unit"
-    systemd_analyze_verify "$verify_unit" || die "generated Agent service unit failed systemd-analyze verify"
-fi
 install -d -m 0755 "$(dirname "$UNIT_PATH")"
 unit_stage="$UNIT_PATH.$$"
 [ ! -e "$unit_stage" ] || die "temporary unit path already exists: $unit_stage"
@@ -644,16 +678,42 @@ if [ -n "$ROOT_PREFIX" ] || [ "$START" = 0 ]; then
     exit 0
 fi
 
+started=$(date +%s)
+log_size=0
+if [ "$INIT_SYSTEM" != systemd ] && [ -f "/var/log/$SERVICE_NAME.log" ]; then
+    log_size=$(wc -c < "/var/log/$SERVICE_NAME.log" | tr -d ' ')
+fi
 service_start
 
 attempt=0
 while [ "$attempt" -lt 10 ]; do
     if service_active; then
-        printf 'romi Agent %s is active\n' "$version"
-        exit 0
+        break
     fi
     attempt=$((attempt + 1))
     sleep 1
 done
-service_diagnostics
-die "romi-agent did not become active; see the service status and journal above"
+if ! service_active; then
+    service_diagnostics
+    die "romi-agent did not become active; see the service status and journal above"
+fi
+
+# A running service is not yet a reporting node: with a wrong token or an
+# address the host cannot reach, the Agent stays up and retries. Its own log
+# says which, so the outcome is stated here rather than left for the panel.
+attempt=0
+reason=
+while [ "$attempt" -lt 15 ]; do
+    log=$(service_log "$started" "$log_size")
+    if printf '%s\n' "$log" | grep -qx 'connected'; then
+        printf 'romi Agent %s is active and connected to %s\n' "$version" "$SERVER"
+        exit 0
+    fi
+    reason=$(printf '%s\n' "$log" | grep '^session ended: ' | tail -n 1) || true
+    [ -z "$reason" ] || break
+    attempt=$((attempt + 1))
+    sleep 1
+done
+printf 'romi Agent %s is active\n' "$version"
+printf 'warning: it has not connected to %s yet%s; it keeps retrying\n' "$SERVER" "${reason:+ ($reason)}" >&2
+exit 0

@@ -81,6 +81,7 @@ class LocalHub:
             'download': f'/agent/v{version}/{target}',
         }
         self.register_token = register_token
+        self.registrations = 0
         self.server = None
         self.thread = None
         self.port = None
@@ -120,6 +121,7 @@ class LocalHub:
                 if self.path == '/api/agent/register' and fixture.register_token is not None:
                     length = int(self.headers.get('Content-Length', '0'))
                     self.rfile.read(length)
+                    fixture.registrations += 1
                     self._bytes(200, fixture.register_token.encode(), 'text/plain')
                 else:
                     self._bytes(403, b'registration closed', 'text/plain')
@@ -638,6 +640,37 @@ class InstallerTests(unittest.TestCase):
         env = (registration_prefix / 'etc/romi/agent.env').read_text()
         self.assertIn('ROMI_TOKEN=exchanged-token', env)
         self.assertNotIn('short-lived-key', env)
+
+        # A host registered with one Hub registers again with another, and
+        # running the same command a second time keeps the node it has: the key
+        # is not spent and no second node appears on that Hub.
+        with LocalHub('0.1.0', binary, register_token='a-second-hub') as hub:
+            command = ('sh', str(AGENT_INSTALL), '--root-prefix', str(registration_prefix),
+                       '--server', hub.url, '--register-key', 'short-lived-key')
+            run_checked(*command)
+            self.assertEqual(hub.registrations, 1, 'another Hub address is another registration')
+            hub.register_token = 'a-second-node'
+            again = run_checked(*command)
+            self.assertEqual(hub.registrations, 1, 'the key was spent on a host that is already a node')
+            self.assertIn('already registered', again.stdout)
+        env = (registration_prefix / 'etc/romi/agent.env').read_text()
+        self.assertIn('ROMI_TOKEN=a-second-hub', env)
+
+        # A key is spent only once everything that can fail on this host has
+        # succeeded: a release directory holding another binary stops the
+        # install before a node is created for a token nothing would keep.
+        blocked_prefix = self.base / 'blocked-host'
+        release = blocked_prefix / 'opt/romi/agent/releases/0.1.0'
+        release.mkdir(parents=True)
+        (release / 'romi-agent').write_bytes(b'#!/bin/sh\necho other\n')
+        (release / 'romi-agent').chmod(0o755)
+        with LocalHub('0.1.0', binary, register_token='never-stored') as hub:
+            result = run('sh', str(AGENT_INSTALL), '--root-prefix', str(blocked_prefix),
+                         '--server', hub.url, '--register-key', 'short-lived-key')
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('refusing to replace', result.stderr)
+            self.assertEqual(hub.registrations, 0, 'the key was spent on an install that could not finish')
+        self.assertFalse((blocked_prefix / 'etc/romi/agent.env').exists())
 
         rejection_prefix = self.base / 'rejection-host'
         cases = [
