@@ -12,7 +12,7 @@ Agent 通过 WebSocket 上报；Hub 将实时状态保存在内存，持久数�
 | --- | --- |
 | `agent/src/collect.rs`、`agent/src/main.rs` | Linux 采集、WebSocket 上报、重连与 TCP 探测 |
 | `server/src/main.rs`、`agent_ws.rs` | 启动、路由、Agent 身份、报告顺序与实时状态 |
-| `server/src/api.rs`、`auth.rs` | HTTP 权限、节点与设置、登录和会话 |
+| `server/src/api/`、`auth.rs` | HTTP 权限、节点与设置、登录和会话 |
 | `server/src/frontend.rs` | 内嵌页面、静态资源缓存与安全响应头 |
 | `server/src/db/` | DuckDB schema、单 writer、历史查询、备份恢复与维护 |
 | `server/src/notify.rs`、`geo.rs`、`distribution.rs` | 通知、本地国家库、已验证 Agent 分发 |
@@ -79,7 +79,7 @@ GeoLite Country 下载由管理员指定 HTTPS 直链，成功后原子替换数
 | 管理员 | `GET /api/db`、`GET /api/db/backup`、`POST /api/db/restore/authorize`、`POST /api/db/restore`、`POST /api/db/maintenance` | 数据统计、备份、恢复与维护 |
 | Agent / 安装器 | `WS /api/agent/ws`、`POST /api/agent/register`、`GET /api/agent/distribution`、`GET /install.sh`、`GET /agent/v{version}/{target}` | 节点令牌、短期注册 key 和已验证本地分发；无版本的 `GET /agent/{arch}` 只提示改用版本化地址；另有 `GET /healthz` 健康检查 |
 
-实时连接中，单个来源地址超限返回 429，匿名或管理总席位用尽返回 503；浏览器关闭时立即归还席位。其余上限见[架构](architecture.md)，路由细节和失败状态以 `server/src/main.rs`、`api.rs` 为准。
+实时连接中，单个来源地址超限返回 429，匿名或管理总席位用尽返回 503；浏览器关闭时立即归还席位。其余上限见[架构](architecture.md)，路由细节和失败状态以 `server/src/main.rs`、`server/src/api/` 为准。
 
 ## 5. DuckDB 数据库设计
 
@@ -115,8 +115,8 @@ ID 分配规则见[存储](storage.md#标识与关系完整性)，`a_deleted_id_
 | --- | --- |
 | 页面路径、状态与交互 | `web/src/App.tsx`、`web/src/components/`、`admin/src/App.tsx` 与 `Navigation.tsx`（后台外壳与导航）、`admin/src/components/Admin.tsx`（分区路由）、`admin/src/components/sections/`（各页面）；`e2e/public.spec.mjs`、`admin.spec.mjs`、`navigation.spec.mjs`、`hardening.spec.mjs`、`visual-contract.spec.mjs`、`approved-v12.spec.mjs` 至 `approved-v15.spec.mjs`、`v15-admin.spec.mjs`、`v15-sections.spec.mjs` |
 | Agent 报告与探测 | `agent/src/collect.rs`、`agent/src/main.rs`、`server/src/agent_ws.rs`；各文件内 Rust 单元测试 |
-| API 权限、节点、认证 | `server/src/main.rs`、`server/src/api.rs`、`server/src/auth.rs`、`server/src/frontend.rs`；对应模块测试 |
-| 累计、查询、schema、备份 | `server/src/db/mod.rs`、`schema.rs`、`queries.rs`、`backup.rs`；`server/src/db/tests.rs`、`server/tests/duckdb_engine.rs` |
+| API 权限、节点、认证 | `server/src/main.rs`、`server/src/api/`（`mod.rs` 管理员提取器与共用助手，`origin.rs` 来源与 HTTPS 域名入口检查，`nodes.rs`、`register.rs`、`history.rs`、`live.rs`、`probes.rs`、`settings.rs`、`data.rs`、`site.rs`）、`server/src/auth.rs`、`server/src/frontend.rs`；对应模块测试 |
+| 累计、查询、schema、备份 | `server/src/db/mod.rs`（句柄、打开、写入队列、引擎配置）、`writer.rs`（写入线程）、`nodes.rs`、`traffic.rs`、`history.rs`、`ping.rs`、`settings.rs`、`sessions.rs`、`file.rs`、`model.rs`、`schema.rs`、`queries.rs`、`backup.rs`；`server/src/db/tests.rs`、`server/tests/duckdb_engine.rs` |
 | 通知、国家库、分发 | `server/src/notify.rs`、`geo.rs`、`distribution.rs`；对应模块测试与 `deploy/agent/install.sh` |
 
 审查时特别区分三个边界：**在线连接状态**与**告警离线判定**使用不同宽限；**实时速率**与**账期累计**来自不同计算；**API 支持的字段**不必然有后台操作入口。

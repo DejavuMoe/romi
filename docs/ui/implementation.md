@@ -29,7 +29,7 @@ v15 的共享规则（`styles/theme.css`、`styles/controls.css`、`styles/publi
 | 界面 | 生产位置 | 验收重点 |
 | --- | --- | --- |
 | 状态页 | `web/src/App.tsx`、`components/Fleet.tsx`、`Globe.tsx`、`DayMap.tsx`、`Palette.tsx`、`Shell.tsx`、`components/ui/`、`lib/globe.ts`、`shared/geo.ts`、`shared/land.ts` | 匿名隔离、状态筛选与搜索、卡片/列表、中英文、地球与昼夜图、关闭页 |
-| 默认视图 | `server/src/api.rs`、两端设置/页面 | cards/list 服务端保存，访客切换不写回 |
+| 默认视图 | `server/src/api/settings.rs`、`site.rs`、两端设置/页面 | cards/list 服务端保存，访客切换不写回 |
 | 历史详情 | `web/src/components/NodeDetail.tsx`、`charts.tsx` | 资源/流量/监测、SVG 图与表格、缺样、RAM/ZRAM/Swap、同步十字线与缩放 |
 | 管理列表与检查器 | `admin/src/components/sections/nodes.tsx`、`node-forms.tsx` | 关注排序、地址/版本/资源、四页签、部分更新、精确计数、真实接入、注册窗口与焦点返回 |
 | 登录/导航 | `Login.tsx`、`Navigation.tsx`、`App.tsx` | 会话、搜索面板、中英文、移动抽屉、焦点与滚动锁定；退出后回到登录表单 |
