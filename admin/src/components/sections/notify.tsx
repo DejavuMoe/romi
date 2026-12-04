@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useRef, useState, type ReactNode } from "react"
 
 import { T } from "../../../../shared/i18n.ts"
 import { numericError, validWebhookUrl } from "../../../../shared/validate.ts"
@@ -160,12 +160,14 @@ function OfflineNodes({ nodes, refresh }: { nodes: Node[]; refresh: () => void }
   const [asked, setAsked] = useState<Record<number, boolean>>({})
   const [sending, setSending] = useState<Record<number, boolean>>({})
   const on = (node: Node) => asked[node.id] ?? !!node.notify
-  useEffect(() => {
-    setAsked(old => {
-      const kept = Object.entries(old).filter(([id, value]) => nodes.some(node => node.id === Number(id) && !!node.notify !== value))
-      return kept.length === Object.keys(old).length ? old : Object.fromEntries(kept)
-    })
-  }, [nodes])
+  // Adjusted while rendering the list that settles them, not in an effect
+  // after it: the switch never paints one frame from an entry already answered.
+  const [listed, setListed] = useState(nodes)
+  if (listed !== nodes) {
+    setListed(nodes)
+    const kept = Object.entries(asked).filter(([id, value]) => nodes.some(node => node.id === Number(id) && !!node.notify !== value))
+    if (kept.length !== Object.keys(asked).length) setAsked(Object.fromEntries(kept))
+  }
   const busy = Object.keys(sending).length > 0
   const enabled = nodes.filter(on).length
 
