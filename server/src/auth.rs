@@ -597,4 +597,104 @@ mod tests {
         // No header at all: the peer address is used.
         assert_eq!(client_ip(&HeaderMap::new(), ip("10.0.0.1")), ip("10.0.0.1"));
     }
+
+    /// Over random header lines: a peer that is not the local proxy is its own
+    /// address whatever it sends, and behind the proxy only the last field of
+    /// the last line counts -- nothing a caller puts ahead of it changes the
+    /// answer.
+    #[test]
+    fn only_the_proxys_own_observation_ever_chooses_the_client_address() {
+        use rand::{rngs::StdRng, Rng, SeedableRng};
+        let mut rng = StdRng::seed_from_u64(7);
+        let ip = |s: &str| s.parse::<IpAddr>().unwrap();
+        let any = |rng: &mut StdRng| -> String {
+            match rng.random_range(0..6) {
+                0 => format!(
+                    "{}.{}.{}.{}",
+                    rng.random_range(1..224),
+                    rng.random_range(0..256),
+                    rng.random_range(0..256),
+                    rng.random_range(1..255)
+                ),
+                1 => format!("2001:db8:{:x}::{:x}", rng.random_range(0..0xffff), rng.random_range(1..0xffff)),
+                2 => format!("::ffff:198.51.100.{}", rng.random_range(1..255)),
+                3 => "127.0.0.1".into(),
+                4 => "unknown".into(),
+                _ => String::new(),
+            }
+        };
+        for _ in 0..5_000 {
+            let last = any(&mut rng);
+            let mut lines: Vec<Vec<String>> = Vec::new();
+            for _ in 0..rng.random_range(0..4) {
+                let fields = rng.random_range(1..4);
+                lines.push((0..fields).map(|_| any(&mut rng)).collect());
+            }
+            let ahead = rng.random_range(0..3);
+            let mut tail: Vec<String> = (0..ahead).map(|_| any(&mut rng)).collect();
+            let (left, right) = (rng.random_range(0..3), rng.random_range(0..3));
+            tail.push(format!("{}{last}{}", " ".repeat(left), " ".repeat(right)));
+            lines.push(tail);
+            let mut headers = HeaderMap::new();
+            for line in &lines {
+                headers.append("x-forwarded-for", line.join(",").parse().unwrap());
+            }
+            let case = format!("{lines:?}");
+
+            let direct = ip(["203.0.113.5", "10.0.0.1", "2001:db8::5", "fe80::1", "::ffff:172.18.0.4"]
+                [rng.random_range(0..5)]);
+            assert_eq!(client_ip(&headers, direct), direct.to_canonical(), "{case} from {direct}");
+
+            let proxy = ip(["127.0.0.1", "::1", "::ffff:127.0.0.1", "127.8.8.8"][rng.random_range(0..4)]);
+            let expected = last.parse::<IpAddr>().map_or(proxy.to_canonical(), |seen| seen.to_canonical());
+            assert_eq!(client_ip(&headers, proxy), expected, "{case} through {proxy}");
+        }
+    }
+
+    /// Over random failure times: fewer than the limit inside one window never
+    /// locks; the limit locks from the failure that reached it for exactly one
+    /// window, which further failures do not extend; and other clients failing
+    /// in between change none of it.
+    #[test]
+    fn a_lockout_begins_at_the_limit_and_lasts_one_window_whatever_else_happens() {
+        use rand::{rngs::StdRng, Rng, SeedableRng};
+        let mut rng = StdRng::seed_from_u64(8);
+        let start = Instant::now();
+        let window = LOCKOUT.as_secs();
+        let client = IpAddr::from([198, 51, 100, 7]);
+        for round in 0..300 {
+            let t = Throttle::default();
+            let mut failures: Vec<u64> =
+                (0..rng.random_range(1..12)).map(|_| rng.random_range(0..window)).collect();
+            failures.sort_unstable();
+            let reached = failures.get(MAX_ATTEMPTS as usize - 1).copied();
+            // Failures (1), other clients failing (0) and questions (2), in time
+            // order; a question in the very second of a failure is asked after it.
+            let mut events: Vec<(u64, u8)> = failures.iter().map(|&at| (at, 1)).collect();
+            events.extend((0..40).map(|_| (rng.random_range(0..3 * window), 0)));
+            events.extend((0..60).map(|_| (rng.random_range(0..3 * window), 2)));
+            if let Some(at) = reached {
+                events.extend([(at + window - 1, 2), (at + window, 2)]);
+            }
+            events.sort_unstable();
+            for (at, kind) in events {
+                let now = start + Duration::from_secs(at);
+                match kind {
+                    0 => {
+                        let other = IpAddr::from([10, 0, rng.random_range(0..4), rng.random_range(0..8)]);
+                        t.record_failure_at(other, now);
+                    }
+                    1 => t.record_failure_at(client, now),
+                    _ => {
+                        let locked = reached.is_some_and(|from| at >= from && at < from + window);
+                        assert_eq!(
+                            t.locked_at(client, now),
+                            locked,
+                            "round {round}: asked at {at}s after failures at {failures:?}"
+                        );
+                    }
+                }
+            }
+        }
+    }
 }

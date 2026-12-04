@@ -2811,3 +2811,226 @@ fn only_a_file_this_engine_creates_leaves_the_format_duckdb_1_5_5_reads() {
     assert!(!readable_by_1_5_5.contains(&storage_version(&fresh.0)), "a new file is 2.0-only");
     let _ = std::fs::remove_file(&archive);
 }
+
+// Properties. Each walks a random sequence drawn from a fixed seed, so a failure
+// reproduces, and every assertion names the step it broke at.
+
+fn seeded(seed: u64) -> rand::rngs::StdRng {
+    rand::SeedableRng::seed_from_u64(seed)
+}
+
+/// Whatever the day and the reset day, a billing period starts on the reset
+/// day as its month has it, contains the day it was asked about, and is the
+/// same period for every day inside it.
+#[test]
+fn a_billing_period_starts_on_its_reset_day_and_contains_the_day_asked_about() {
+    use rand::Rng;
+    let mut rng = seeded(1);
+    for _ in 0..20_000 {
+        let today = Date::from_days(rng.random_range(0..40_000)).unwrap();
+        let reset = rng.random_range(0..=40);
+        let day = reset.clamp(1, 31);
+        let start = period_start(today, reset);
+        let case = format!("{today} with reset day {reset}");
+
+        assert!(start <= today, "{case}: the period began after the day");
+        assert_eq!(start.day(), day.min(Date::days_in_month(start.year(), start.month())), "{case}");
+        let (year, month) =
+            if start.month() == 12 { (start.year() + 1, 1) } else { (start.year(), start.month() + 1) };
+        let next = Date::new(year, month, day.min(Date::days_in_month(year, month))).unwrap();
+        assert!(today < next, "{case}: the next reset had already passed");
+        assert_eq!(period_start(start, reset), start, "{case}: the first day belongs to its own period");
+        let eve = Date::from_days(start.days() - 1).unwrap();
+        assert!(period_start(eve, reset) < start, "{case}: the day before belongs to the period before");
+    }
+}
+
+/// The lifetime total is the sum of the increases seen within one boot, and
+/// nothing else: a reboot, a counter that shrank, a second machine on the same
+/// token and a report without counters all book nothing.
+#[test]
+fn the_lifetime_total_is_the_sum_of_the_increases_within_one_boot() {
+    use rand::Rng;
+    let db = db();
+    let id = node(&db, 1);
+    let mut rng = seeded(2);
+    let mut baseline: Option<(u32, i64, i64)> = None;
+    let (mut boot, mut counters) = (0, (0i64, 0i64));
+    let (mut rx, mut tx) = (0i64, 0i64);
+    for step in 0..400 {
+        let reading = match rng.random_range(0..100) {
+            0..10 => None,
+            10..20 => {
+                boot = rng.random_range(0..3);
+                counters = (rng.random_range(0..1_000_000), rng.random_range(0..1_000_000));
+                Some(counters)
+            }
+            20..30 => {
+                counters = (counters.0 / rng.random_range(1..4), counters.1 / rng.random_range(1..4));
+                Some(counters)
+            }
+            _ => {
+                counters = (
+                    counters.0 + rng.random_range(0..1_000_000),
+                    counters.1 + rng.random_range(0..1_000_000),
+                );
+                Some(counters)
+            }
+        };
+        let seen = db.accumulate(id, &format!("boot-{boot}"), reading).unwrap();
+        if let Some((now_rx, now_tx)) = reading {
+            if let Some((_, last_rx, last_tx)) = baseline.filter(|&(last, ..)| last == boot) {
+                rx += (now_rx - last_rx).max(0);
+                tx += (now_tx - last_tx).max(0);
+            }
+            baseline = Some((boot, now_rx, now_tx));
+        }
+        assert_eq!((seen.total_rx, seen.total_tx), (rx, tx), "step {step}: {reading:?} on boot-{boot}");
+        assert!(
+            seen.month_rx <= seen.total_rx && seen.day_rx <= seen.month_rx,
+            "step {step}: a shorter period holds more than a longer one"
+        );
+    }
+}
+
+/// No order of creating and deleting issues an id a second time: every id is
+/// above every id issued before it, for nodes and for probes.
+#[test]
+fn no_sequence_of_creations_and_deletions_issues_an_id_twice() {
+    use rand::Rng;
+    let db = db();
+    let mut rng = seeded(3);
+    let (mut nodes, mut probes) = (Vec::<i64>::new(), Vec::<i64>::new());
+    let (mut last_node, mut last_probe) = (0, 0);
+    for step in 0..240 {
+        match rng.random_range(0..4) {
+            0 if !nodes.is_empty() => {
+                db.delete_node(nodes.swap_remove(rng.random_range(0..nodes.len()))).unwrap();
+            }
+            1 if !probes.is_empty() => {
+                db.delete_ping_task(probes.swap_remove(rng.random_range(0..probes.len()))).unwrap();
+            }
+            2 => {
+                let id = probe(&db, vec![]);
+                assert!(id > last_probe, "step {step}: probe {id} after {last_probe}");
+                last_probe = id;
+                probes.push(id);
+            }
+            _ => {
+                let id = node(&db, 1);
+                assert!(id > last_node, "step {step}: node {id} after {last_node}");
+                last_node = id;
+                nodes.push(id);
+            }
+        }
+    }
+}
+
+/// Changing the reset day moves only the bytes between the old start and the
+/// new one, so the counter depends on where the period now starts and not on
+/// the route taken there: it is the correction plus what history holds from
+/// that start on.
+#[test]
+fn the_period_counter_depends_on_the_reset_day_and_not_on_the_route_to_it() {
+    use rand::Rng;
+    let db = db();
+    let id = node(&db, 1);
+    let mut rng = seeded(4);
+    let today = "2026-12-03".parse::<Date>().unwrap();
+    // One row at noon on some of the last seventy days: a stored minute or an
+    // hour that replaced its minutes. Either counts sixty times its figure.
+    let mut by_day = std::collections::BTreeMap::<Date, i64>::new();
+    for back in 0..70 {
+        if rng.random_bool(0.3) {
+            continue;
+        }
+        let date = Date::from_days(today.days() - back).unwrap();
+        let (ts, rate) = (local_midnight(date) + 12 * 3600, rng.random_range(0..500_000i64));
+        if rng.random_bool(0.5) {
+            db.insert_metric(id, ts, &serde_json::json!({"net_rx": rate, "net_tx": rate})).unwrap();
+        } else {
+            db.exec(&format!(
+                "INSERT INTO metric_hour (node_id, ts, samples, cpu_sum, mem_sum, disk_sum, rx_sum, tx_sum)
+                 VALUES ({id}, {ts}, 60, 0, 0, 0, {rate}, {rate})"
+            ))
+            .unwrap();
+        }
+        by_day.insert(date, rate * 60);
+    }
+    let recorded_since = |start: Date| by_day.range(start..).map(|(_, bytes)| bytes).sum::<i64>();
+    let correction = 123_456_789i64;
+    db.exec(&format!(
+        "UPDATE traffic SET month_rx={}, month_tx=0, month_start='{}' WHERE node_id={id}",
+        correction + recorded_since(period_start(today, 1)),
+        period_start(today, 1)
+    ))
+    .unwrap();
+
+    let mut route = vec![1];
+    for _ in 0..120 {
+        let day = rng.random_range(1..=31);
+        route.push(day);
+        db.update_node_on(id, &NodePatch { traffic_reset_day: Some(day), ..Default::default() }, today)
+            .unwrap();
+        let start = period_start(today, day);
+        assert_eq!(
+            db.scalar(&format!("SELECT month_rx FROM traffic WHERE node_id={id}")).unwrap(),
+            correction + recorded_since(start),
+            "after reset days {route:?}"
+        );
+        assert_eq!(
+            db.scalar(&format!("SELECT COUNT(*) FROM traffic WHERE node_id={id} AND month_start='{start}'"))
+                .unwrap(),
+            1,
+            "after reset days {route:?}: the counter is not stamped with its period"
+        );
+    }
+}
+
+/// Whichever jobs of a batch fail, each of the others is committed, and every
+/// job is counted once as what it was.
+#[test]
+fn any_mix_of_failing_jobs_leaves_exactly_the_others_committed() {
+    use rand::Rng;
+    let db = db();
+    let id = node(&db, 1);
+    let _reset = ResetTestHooks;
+    let mut rng = seeded(5);
+    for round in 0..6i64 {
+        let fails: Vec<bool> = (0..rng.random_range(2..10)).map(|_| rng.random_bool(0.4)).collect();
+        let before = db.queue_stats();
+        TEST_BATCH_HOLD_NANOS.store(150_000_000, Ordering::Relaxed);
+        let jobs: Vec<_> = fails
+            .iter()
+            .enumerate()
+            .map(|(i, &fail)| {
+                let db = db.clone();
+                let ts = (round * 100 + i as i64 + 1) * 60;
+                std::thread::spawn(move || {
+                    if fail {
+                        db.write_batch(|_| -> Result<()> { anyhow::bail!("refused on purpose") })
+                    } else {
+                        db.insert_metric(id, ts, &serde_json::json!({"cpu": 1.0}))
+                    }
+                })
+            })
+            .collect();
+        let failed: Vec<bool> = jobs.into_iter().map(|job| job.join().unwrap().is_err()).collect();
+        TEST_BATCH_HOLD_NANOS.store(0, Ordering::Relaxed);
+
+        assert_eq!(failed, fails, "round {round}: each job reports its own outcome");
+        let ok = fails.iter().filter(|fail| !**fail).count() as u64;
+        let after = db.queue_stats();
+        let delta = |key: &str| after[key].as_u64().unwrap() - before[key].as_u64().unwrap();
+        assert_eq!(delta("committed_ops_total"), ok, "round {round}: {fails:?}");
+        assert_eq!(delta("failed_ops_total"), fails.len() as u64 - ok, "round {round}: {fails:?}");
+        let stored = db
+            .scalar(&format!(
+                "SELECT COUNT(*) FROM metric WHERE node_id={id} AND ts>={} AND ts<{}",
+                round * 6000,
+                (round + 1) * 6000
+            ))
+            .unwrap();
+        assert_eq!(stored as u64, ok, "round {round}: {fails:?}");
+    }
+}
