@@ -193,6 +193,8 @@ Uninstalling, Alpine/OpenRC details and the file layout are in [Deployment](docs
 | Install, first sign-in, first host | [Quick start](docs/quick-start.md) |
 | Nodes, checks, alerts, status page | [Guide](docs/guide.md) |
 | Proxy, services, Docker, upgrade, uninstall | [Deployment](docs/deployment.md) |
+| Every option, default and limit | [Configuration reference](docs/configuration.md) |
+| Ports, logs, interfaces, CDN, many nodes | [Advanced configuration](docs/advanced.md) |
 | Metrics, platforms and limits | [Requirements](docs/requirements.md) |
 | Retention, backup and restore | [Storage](docs/storage.md) |
 | Authentication and credentials | [Security](docs/security-baseline.md) |

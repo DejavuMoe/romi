@@ -194,6 +194,8 @@ docker compose up -d
 | インストール、初回ログイン、最初のホスト | [クイックスタート](docs/quick-start.md) |
 | ノード、監視、通知、ステータスページ | [利用ガイド](docs/guide.md) |
 | プロキシ、サービス、Docker、アップグレード、アンインストール | [デプロイ](docs/deployment.md) |
+| すべてのオプション、既定値、上限 | [設定リファレンス](docs/configuration.md) |
+| ポート、ログ、インターフェース、CDN、多数のノード | [高度な設定](docs/advanced.md) |
 | メトリクス、プラットフォーム、制限 | [機能範囲](docs/requirements.md) |
 | 履歴の保持、バックアップと復元 | [ストレージ](docs/storage.md) |
 | 認証と資格情報 | [セキュリティ](docs/security-baseline.md) |

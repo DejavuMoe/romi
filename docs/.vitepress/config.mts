@@ -15,8 +15,8 @@ export default defineConfig({
     logo: { src: '/logo.svg', alt: '' },
     siteTitle: 'romi',
     nav: [
-      { text: '指南', link: '/quick-start', activeMatch: '^/(quick-start|guide|deployment)' },
-      { text: '参考', link: '/requirements', activeMatch: '^/(requirements|domain|storage|security-baseline)' },
+      { text: '指南', link: '/quick-start', activeMatch: '^/(quick-start|guide|deployment|advanced)' },
+      { text: '参考', link: '/configuration', activeMatch: '^/(configuration|requirements|domain|storage|security-baseline)' },
       { text: '开发', link: '/engineering', activeMatch: '^/(engineering|testing|codebase-guide|architecture|ui/|product/|bench)' },
       { text: '项目', items: [
         { text: '发布流程', link: '/release' },
@@ -29,9 +29,11 @@ export default defineConfig({
         { text: '介绍', link: '/' },
         { text: '快速开始', link: '/quick-start' },
         { text: '日常使用', link: '/guide' },
-        { text: '部署与升级', link: '/deployment' }
+        { text: '部署与升级', link: '/deployment' },
+        { text: '进阶配置', link: '/advanced' }
       ] },
       { text: '运行参考', items: [
+        { text: '配置参考', link: '/configuration' },
         { text: '功能范围', link: '/requirements' },
         { text: '节点、流量与告警', link: '/domain' },
         { text: '存储、备份与恢复', link: '/storage' },
