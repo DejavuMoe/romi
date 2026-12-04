@@ -1157,6 +1157,32 @@ fn latency_buckets_keep_their_medians_bands_and_window_loss() {
     assert!((dead_loss - 100.0).abs() < 0.001, "{dead_loss}");
 }
 
+/// The median of an even bucket lies between its two middle readings, and must
+/// get there without adding them. The column is a BIGINT holding whatever was
+/// once written to it, and two readings near its ceiling summed wrap to a
+/// negative latency in a release build and panic in a debug one.
+#[test]
+fn the_median_of_two_enormous_latencies_does_not_overflow() {
+    let db = db();
+    let id = node(&db, 1);
+    let task = db
+        .save_ping_task(&PingTask {
+            id: 0,
+            name: "huge".into(),
+            target: "1.1.1.1:443".into(),
+            interval: 60,
+            nodes: vec![id],
+        })
+        .unwrap();
+    db.insert_ping(id, task, 10, i64::MAX - 2).unwrap();
+    db.insert_ping(id, task, 11, i64::MAX).unwrap();
+
+    let (rows, _) = db.ping_records(id, 0, 60).unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0]["latency"], i64::MAX - 1, "the value halfway between the two");
+    assert_eq!(rows[0]["band"], serde_json::json!([i64::MAX - 2, i64::MAX]));
+}
+
 /// A probe taken off a node stops appearing in its history immediately, and comes
 /// back with its samples when it is reassigned.
 #[test]

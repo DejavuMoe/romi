@@ -125,6 +125,7 @@ An online node that has expired has its expiry date rolled forward by whole cycl
 - A probe uses host:port, node assignments and an interval.
 - Task edits are pushed to online Agents, and unchanged tasks keep their timers.
 - Results are bound to the probe task. Offline does not mean latency 0, and a failed sample must not be treated as normal low latency.
+- The Agent's handshake timeout is 900 ms; the Hub records a negative latency, or one above 1000 ms, as a timeout.
 
 ## Alerts {#alerts}
 
