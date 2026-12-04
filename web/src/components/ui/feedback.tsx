@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react"
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 
 import { T } from "../../../../shared/i18n.ts"
 import { cx } from "../../lib/hooks"
@@ -10,12 +10,26 @@ export function Empty({ icon = "server", title, detail, action, onAction, error,
   title: ReactNode
   detail?: ReactNode
   action?: ReactNode
-  onAction?: () => void
+  onAction?: () => void | Promise<unknown>
   error?: boolean
   secondary?: ReactNode
   onSecondary?: () => void
   compact?: boolean
 }) {
+  // An action that returns a promise keeps its button busy until it settles,
+  // so a retry that takes a moment is seen to be under way.
+  const [busy, setBusy] = useState(false)
+  const alive = useRef(true)
+  useEffect(() => {
+    alive.current = true
+    return () => { alive.current = false }
+  }, [])
+  const act = () => {
+    const pending = onAction?.()
+    if (!(pending instanceof Promise)) return
+    setBusy(true)
+    void pending.then(() => {}, () => {}).then(() => { if (alive.current) setBusy(false) })
+  }
   return (
     <div className={cx("empty", error && "is-error", compact && "empty-compact")} role={error ? "alert" : undefined}>
       <span className="empty-icon"><Icon name={error ? "triangle-alert" : icon} size={20} /></span>
@@ -24,7 +38,7 @@ export function Empty({ icon = "server", title, detail, action, onAction, error,
       {(action || secondary) && (
         <div className="empty-actions">
           {secondary && <Button onClick={onSecondary}>{secondary}</Button>}
-          {action && <Button kind={error ? "secondary" : "primary"} icon={error ? "refresh-cw" : undefined} onClick={onAction}>{action}</Button>}
+          {action && <Button kind={error ? "secondary" : "primary"} icon={error ? "refresh-cw" : undefined} busy={busy} onClick={act}>{action}</Button>}
         </div>
       )}
     </div>
@@ -45,18 +59,23 @@ export function Skeleton({ className, style, label }: { className?: string; styl
   return <div className={cx("skeleton", className)} style={style} role={label ? "status" : undefined} aria-label={label}></div>
 }
 
-// Toasts: one live region, newest last, each dismissing itself.
+// Toasts: one live region, newest last. A confirmation dismisses itself; a
+// failure stays until it is closed, since it is the only record of what went
+// wrong and three seconds is not long enough to read one while doing
+// something else.
 type Toast = { id: number; text: string; tone: "ok" | "bad" | "info" }
 const store = { items: [] as Toast[], listeners: new Set<(items: Toast[]) => void>(), seq: 0 }
+
+function dismiss(id: number) {
+  store.items = store.items.filter((t) => t.id !== id)
+  store.listeners.forEach((fn) => fn(store.items))
+}
 
 export function toast(text: string, tone: Toast["tone"] = "ok") {
   const id = ++store.seq
   store.items = [...store.items, { id, text, tone }].slice(-3)
   store.listeners.forEach((fn) => fn(store.items))
-  setTimeout(() => {
-    store.items = store.items.filter((t) => t.id !== id)
-    store.listeners.forEach((fn) => fn(store.items))
-  }, 3200)
+  if (tone !== "bad") setTimeout(() => dismiss(id), 3200)
 }
 
 export function Toasts() {
@@ -70,9 +89,14 @@ export function Toasts() {
   return (
     <div className="toasts" role="status" aria-live="polite">
       {items.map((t) => (
-        <div key={t.id} className="toast" data-tone={t.tone}>
+        <div key={t.id} className="toast" data-tone={t.tone} role={t.tone === "bad" ? "alert" : undefined}>
           <Icon name={t.tone === "bad" ? "circle-alert" : t.tone === "info" ? "info" : "circle-check"} />
           <span>{t.text}</span>
+          {t.tone === "bad" && (
+            <button type="button" className="toast-close" aria-label={T("关闭")} onClick={() => dismiss(t.id)}>
+              <Icon name="x" size={14} />
+            </button>
+          )}
         </div>
       ))}
     </div>

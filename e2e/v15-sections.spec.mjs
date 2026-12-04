@@ -549,7 +549,13 @@ test('the v15 notification section saves credentials without echoing them', asyn
   // Saving the Webhook must not discard the Telegram template being edited.
   await expect(telegram.getByLabel('消息模板', { exact: true })).toHaveValue('changed telegram template')
 
+  // Clearing asks first, and declining leaves the token where it was.
   await telegram.getByRole('button', { name: '清除已保存的 Bot Token', exact: true }).click()
+  const clearing = page.getByRole('dialog', { name: '清除已保存的 Bot Token？', exact: true })
+  await clearing.getByRole('button', { name: '取消', exact: true }).click()
+  expect((await hub.request('/api/settings')).notify_telegram_token_set).toBe(true)
+  await telegram.getByRole('button', { name: '清除已保存的 Bot Token', exact: true }).click()
+  await clearing.getByRole('button', { name: '清除', exact: true }).click()
   await expect(page.getByText('已清除 Bot Token', { exact: true })).toBeVisible()
   saved = await hub.request('/api/settings')
   expect(saved.notify_telegram_token_set).toBe(false)

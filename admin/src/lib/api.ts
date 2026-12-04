@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import type { Node } from "../../../shared/nodes.ts"
 import { api, ApiError, refusal, unreachable } from "../../../shared/http.ts"
-import { record, safeNodes } from "../../../web/src/lib/api.ts"
+import { record, reportPolling, safeNodes } from "../../../web/src/lib/api.ts"
 export type { Node, Metrics } from "../../../shared/nodes.ts"
 export { api, ApiError } from "../../../shared/http.ts"
 
@@ -209,6 +209,18 @@ export function useNodes() {
   // False from the moment the stream drops until it delivers again; the poll
   // that covers the gap refreshes at a fifth of the rate and is not live.
   const [streaming, setStreaming] = useState(true)
+  // Whether a poll has answered since the stream last dropped. Until one has,
+  // the page is not being refreshed by anything and says it is disconnected.
+  const [polled, setPolled] = useState(false)
+
+  // Those waiting to hear that a refresh has an answer, whichever it is.
+  const waiting = useRef<(() => void)[]>([])
+  const settle = () => { waiting.current.splice(0).forEach((done) => done()) }
+  const polling = nodes !== null && !streaming && !error && polled
+  useEffect(() => {
+    reportPolling(polling)
+    return () => reportPolling(false)
+  }, [polling])
 
   useEffect(() => {
     let socket: WebSocket | null = null
@@ -216,6 +228,7 @@ export function useNodes() {
     let retry: ReturnType<typeof setTimeout> | null = null
     let closed = false
     const receive = (frame: { nodes: Node[]; admin: boolean }) => {
+      settle()
       const list = safeNodes(frame.nodes)
       record(list)
       setNodes(list)
@@ -246,8 +259,9 @@ export function useNodes() {
 
     const fetchOnce = () =>
       api<{ nodes: Node[]; admin: boolean }>("/nodes")
-        .then(receive)
+        .then((frame) => { receive(frame); setPolled(true) })
         .catch((e: Error) => {
+          settle()
           setError(e.message)
           // With the public page switched off, a revoked session receives a 401
           // here and on the stream, so the frame that would report admin=false
@@ -268,14 +282,14 @@ export function useNodes() {
       try {
         socket = new WebSocket(url)
       } catch {
-        setStreaming(false)
+        setStreaming(false); setPolled(false)
         poll ??= setInterval(fetchOnce, 5000)
         return
       }
       socket.onmessage = (event) => {
         const frame = JSON.parse(event.data)
         receive(frame)
-        setStreaming(true)
+        setStreaming(true); setPolled(false)
         // The stream has returned; the poll was only covering for it.
         if (poll) {
           clearInterval(poll)
@@ -285,7 +299,7 @@ export function useNodes() {
       socket.onerror = () => socket?.close()
       socket.onclose = () => {
         if (closed) return
-        setStreaming(false)
+        setStreaming(false); setPolled(false)
         poll ??= setInterval(fetchOnce, 5000)
         retry = setTimeout(connect, 5000)
       }
@@ -298,9 +312,12 @@ export function useNodes() {
   // `refresh` is also how the panel resumes after signing in: the effect reruns,
   // which is what restarts a stream stopped by the 401 above. The new stream is
   // given the same benefit of the doubt as the first one.
+  // It settles when the list it asked for arrives or is refused, so a retry
+  // button can show that it is under way.
   const refresh = () => {
-    setStreaming(true)
+    setStreaming(true); setPolled(false)
     setReload((n) => n + 1)
+    return new Promise<void>((done) => { waiting.current.push(done) })
   }
   return { nodes, admin, error, tick, updated, connected: nodes !== null && streaming && !error, refresh }
 }

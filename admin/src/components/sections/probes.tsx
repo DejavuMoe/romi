@@ -71,6 +71,13 @@ function ProbeDialog({ probe, nodes, busy, onClose, onSave }: {
   }
   const invalid = Object.values(errors).some(Boolean)
   const shown = nodes.filter(node => node.name.toLowerCase().includes(q.toLowerCase()))
+  // With a filter typed, the bulk actions reach only the nodes it shows and
+  // leave every choice outside it as it was; their names say so.
+  const narrowed = !!q.trim()
+  const pick = (list: Node[]) => setV(old => {
+    const inScope = new Set(shown.map(node => node.id))
+    return { ...old, nodes: [...old.nodes.filter(id => !inScope.has(id)), ...list.map(node => node.id)] }
+  })
   const toggle = (id: number) => setV(old => ({
     ...old,
     nodes: old.nodes.includes(id) ? old.nodes.filter(value => value !== id) : [...old.nodes, id],
@@ -115,9 +122,9 @@ function ProbeDialog({ probe, nodes, busy, onClose, onSave }: {
           <legend>{T("执行节点")} <span className="muted num">{v.nodes.length} / {nodes.length}</span></legend>
           <div className="picker-tools">
             <SearchField label={T("筛选节点")} placeholder={T("筛选节点")} value={q} onChange={setQ} />
-            <button type="button" className="link-button" onClick={() => setV(old => ({ ...old, nodes: nodes.map(node => node.id) }))}>{T("全选")}</button>
-            <button type="button" className="link-button" onClick={() => setV(old => ({ ...old, nodes: nodes.filter(node => node.online).map(node => node.id) }))}>{T("仅在线")}</button>
-            <button type="button" className="link-button" onClick={() => setV(old => ({ ...old, nodes: [] }))}>{T("清空")}</button>
+            <button type="button" className="link-button" onClick={() => pick(shown)}>{narrowed ? T("全选筛选结果") : T("全选")}</button>
+            <button type="button" className="link-button" onClick={() => pick(shown.filter(node => node.online))}>{T("仅在线")}</button>
+            <button type="button" className="link-button" onClick={() => pick([])}>{narrowed ? T("清空筛选结果") : T("清空")}</button>
           </div>
           <div className="picker-list">
             {shown.map(node => (

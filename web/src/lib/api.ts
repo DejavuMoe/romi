@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 
 import type { Node } from "../../../shared/nodes.ts"
 import { api, ApiError } from "../../../shared/http.ts"
@@ -41,6 +41,23 @@ export function record(list: Node[]) {
 /** A node's recent samples, always the same length, empty slots first. */
 export const spark = (id: number): Spark[] => sparks.get(id) ?? EMPTY
 
+// Whether the node list is arriving by the fallback poll: the live stream is
+// down, yet the page is still being refreshed, at a fifth of the rate. Held
+// here rather than passed down, since the badge that says so sits in the
+// shell, the hero and the toolbar alike. One page has one node list.
+const pollingStore = { value: false, listeners: new Set<() => void>() }
+export function reportPolling(value: boolean) {
+  if (pollingStore.value === value) return
+  pollingStore.value = value
+  pollingStore.listeners.forEach((fn) => fn())
+}
+export function usePolling(): boolean {
+  return useSyncExternalStore(
+    (fn) => { pollingStore.listeners.add(fn); return () => { pollingStore.listeners.delete(fn) } },
+    () => pollingStore.value,
+  )
+}
+
 /**
  * Live node list. Uses the WebSocket the hub pushes every two seconds, falling
  * back to polling if it cannot be established.
@@ -61,8 +78,11 @@ export function useNodes() {
   // keeps the list fresh meanwhile, but at a fifth of the rate, so the page
   // must not keep calling itself live.
   const [streaming, setStreaming] = useState(true)
+  // Whether a poll has answered since the stream last dropped. Until one has,
+  // the page is not being refreshed by anything and says it is disconnected.
+  const [polled, setPolled] = useState(false)
 
-  const again = useRef<() => void>(() => {})
+  const again = useRef<() => Promise<boolean>>(() => Promise.resolve(false))
 
   useEffect(() => {
     let socket: WebSocket | null = null
@@ -90,18 +110,20 @@ export function useNodes() {
       api<{ nodes: Node[] }>("/nodes")
         .then((d) => {
           receive(d.nodes)
+          setPolled(true)
           if (refused && !closed) {
             refused = false
             connect()
           }
+          return true
         })
         .catch((e: Error) => {
           setError(e.message)
           if (e instanceof ApiError && e.status === 401) {
             setClosed(true)
-            if (closed || refused) return
+            if (closed || refused) return false
             refused = true
-            setStreaming(false)
+            setStreaming(false); setPolled(false)
             if (retry) {
               clearTimeout(retry)
               retry = null
@@ -110,9 +132,10 @@ export function useNodes() {
             socket = null
             poll ??= setInterval(fetchOnce, 5000)
           }
+          return false
         })
 
-    fetchOnce()
+    void fetchOnce()
     again.current = fetchOnce
 
     const url = `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/ws`
@@ -124,7 +147,7 @@ export function useNodes() {
       try {
         ws = new WebSocket(url)
       } catch {
-        setStreaming(false)
+        setStreaming(false); setPolled(false)
         poll ??= setInterval(fetchOnce, 5000)
         return
       }
@@ -132,7 +155,7 @@ export function useNodes() {
       ws.onmessage = (event) => {
         if (socket !== ws) return
         receive(JSON.parse(event.data).nodes)
-        setStreaming(true)
+        setStreaming(true); setPolled(false)
         // The stream has returned; the poll was only covering for it.
         if (poll) {
           clearInterval(poll)
@@ -143,7 +166,7 @@ export function useNodes() {
       ws.onclose = () => {
         // A stream this effect has already let go of has nothing to restart.
         if (closed || socket !== ws) return
-        setStreaming(false)
+        setStreaming(false); setPolled(false)
         poll ??= setInterval(fetchOnce, 5000)
         retry = setTimeout(connect, 5000)
       }
@@ -160,5 +183,11 @@ export function useNodes() {
 
   // Live while the stream delivers. A dropped stream or a failed request ends
   // it; the fallback poll only keeps the last list from going stale.
+  const polling = nodes !== null && !streaming && !error && polled
+  useEffect(() => {
+    reportPolling(polling)
+    return () => reportPolling(false)
+  }, [polling])
+  // `retry` settles when the request it makes does, with whether a list came.
   return { nodes, error, closed, tick, updated, connected: streaming && !error, retry: () => again.current() }
 }

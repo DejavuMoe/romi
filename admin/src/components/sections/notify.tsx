@@ -7,6 +7,7 @@ import { Mark } from "../../../../web/src/components/ui/brand"
 import { Button, Field, Input, PasswordInput, Switch } from "../../../../web/src/components/ui/controls"
 import { Notice, toast } from "../../../../web/src/components/ui/feedback"
 import { Icon } from "../../../../web/src/components/ui/icon"
+import { Confirm } from "../../../../web/src/components/ui/overlay"
 import { StatusBadge } from "../../../../web/src/components/ui/status"
 import { dateTime } from "../../../../web/src/lib/format"
 import { cx } from "../../../../web/src/lib/hooks"
@@ -244,6 +245,7 @@ function NotifyContent({ settings, set, discard, save, dirty, error, nodes, refr
   const text = (key: string) => String(settings[key] ?? "")
   const site = text("site_name") || "romi"
   const tgSet = !!settings.notify_telegram_token_set
+  const [clearing, setClearing] = useState(false)
   const tgConfigured = tgSet && text("notify_telegram_chat") !== ""
   const whConfigured = !!settings.notify_webhook_url_set
   const token = text("notify_telegram_token")
@@ -330,9 +332,18 @@ function NotifyContent({ settings, set, discard, save, dirty, error, nodes, refr
           </Field>
         </div>
         {tgSet && (
-          <button type="button" className="link-button danger-link" onClick={() => void saveChannel("tg", { notify_telegram_token: "" }, T("已清除 Bot Token"))}>
+          <button type="button" className="link-button danger-link" onClick={() => setClearing(true)}>
             <Icon name="x" size={14} />{T("清除已保存的 Bot Token")}
           </button>
+        )}
+        {clearing && (
+          <Confirm
+            title={T("清除已保存的 Bot Token？")}
+            detail={T("清除后 Telegram 通知立即停止，重新填写 Token 才能恢复。")}
+            confirmLabel={T("清除")}
+            onClose={() => setClearing(false)}
+            onConfirm={() => { setClearing(false); void saveChannel("tg", { notify_telegram_token: "" }, T("已清除 Bot Token")) }}
+          />
         )}
         <TemplateEditor label={T("消息模板")} hint={T("纯文本，可插入下方占位符")} value={text("notify_telegram_text")} onChange={value => set("notify_telegram_text", value)} site={site} json={false} />
       </ChannelCard>

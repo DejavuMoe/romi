@@ -138,6 +138,36 @@ test('the palette jumps to a node, and its inspector has stable tabs and English
   } finally { panel.close() }
 })
 
+test('unsaved inspector edits survive a change of tab, and leaving with them asks first', async ({ page, hub }) => {
+  await hub.node('Tokyo edge', true)
+  const panel = await securePanel(page, hub)
+  try {
+    await page.getByRole('button', { name: '管理 Tokyo edge', exact: true }).click()
+    const inspector = page.getByRole('dialog', { name: 'Tokyo edge', exact: true })
+    await inspector.getByRole('tab', { name: '设置', exact: true }).click()
+    const name = inspector.getByLabel('名称', { exact: true })
+    await name.fill('Tokyo edge renamed')
+    // The tab that holds the edit says so, and still does from another tab.
+    const edited = inspector.getByRole('tab', { name: /^设置/ })
+    await expect(edited.getByRole('img', { name: '有未保存的修改' })).toBeVisible()
+    await inspector.getByRole('tab', { name: '账单与流量', exact: true }).click()
+    await expect(name).toBeHidden()
+    await edited.click()
+    await expect(name).toHaveValue('Tokyo edge renamed')
+
+    await page.keyboard.press('Escape')
+    const ask = page.getByRole('dialog', { name: '放弃未保存的修改？', exact: true })
+    await expect(ask).toContainText('「设置」里的修改还没有保存')
+    await ask.getByRole('button', { name: '取消', exact: true }).click()
+    await expect(name).toHaveValue('Tokyo edge renamed')
+
+    await page.keyboard.press('Escape')
+    await ask.getByRole('button', { name: '放弃修改', exact: true }).click()
+    await expect(inspector).toBeHidden()
+    expect((await hub.request('/api/nodes')).nodes.map(node => node.name)).toEqual(['Tokyo edge'])
+  } finally { panel.close() }
+})
+
 test('a billing-only edit leaves unedited byte counters and allowance exact', async ({ page, hub }) => {
   const id = await hub.node('Exact accounting')
   await hub.request('/api/nodes/' + id, { method: 'PUT', body: { traffic_limit: 1234567 } })

@@ -103,10 +103,10 @@ export default function App() {
   // Only while there is nothing else to show; once `me` has loaded, a later
   // failure belongs beside the page rather than over it.
   const state = !me ? (meError ? "error" : "loading") : !nodes ? (error ? "error" : "loading") : "ready"
-  const reload = () => {
-    if (!me) void loadMe()
-    retry()
-    toast(T("已重新加载"))
+  // Says it reloaded once it has, and only if it did.
+  const reload = async () => {
+    const [, listed] = await Promise.all([me ? null : loadMe(), retry()])
+    if (listed) toast(T("已重新加载"))
   }
 
   let content
