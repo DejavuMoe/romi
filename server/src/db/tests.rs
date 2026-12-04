@@ -731,6 +731,47 @@ fn a_node_that_went_quiet_before_a_boundary_reads_as_zero_this_period() {
     assert_eq!((t.total_rx, t.total_tx), (8_000, 4_000), "the lifetime total never resets");
 }
 
+/// A clock set back -- an NTP correction across midnight, a changed timezone, a
+/// host that booted with its clock ahead -- leaves the counters stamped with a
+/// day and a period that have not come yet. The bytes were counted all the
+/// same: they stay, the next report adds to them and stamps them with the
+/// present, so the boundary restarts them when it really comes.
+#[test]
+fn a_clock_set_back_keeps_the_period_and_day_counters() {
+    let db = db();
+    let id = node(&db, 1);
+    let ahead = || {
+        db.exec(&format!(
+            "UPDATE traffic SET day_start='2999-01-02', month_start='2999-01-01' WHERE node_id={id}"
+        ))
+        .unwrap();
+    };
+    db.accumulate(id, "boot-a", Some((0, 0))).unwrap();
+    db.accumulate(id, "boot-a", Some((8_000, 4_000))).unwrap();
+    ahead();
+
+    let t = db.all_traffic()[&id].clone();
+    assert_eq!((t.month_rx, t.day_rx), (8_000, 8_000), "the panel still shows what was counted");
+
+    let t = db.accumulate(id, "boot-a", Some((9_000, 4_500))).unwrap();
+    assert_eq!((t.month_rx, t.month_tx), (9_000, 4_500), "the period counter carries on");
+    assert_eq!((t.day_rx, t.day_tx), (9_000, 4_500), "and so does the day's");
+    let today = Date::today();
+    let present = db
+        .scalar(&format!(
+            "SELECT COUNT(*) FROM traffic WHERE node_id={id} AND month_start='{}' AND day_start='{today}'",
+            period_start(today, 1)
+        ))
+        .unwrap();
+    assert_eq!(present, 1, "stamped with the present again, so the next boundary restarts them");
+
+    // A correction to one direction, made while the stamp is ahead, keeps the other.
+    ahead();
+    db.set_traffic(id, &TrafficPatch { month_rx: Some(100), ..Default::default() }).unwrap();
+    let t = db.all_traffic()[&id].clone();
+    assert_eq!((t.month_rx, t.month_tx), (100, 4_500));
+}
+
 #[test]
 fn period_start_handles_short_months_and_wraparound() {
     let d = |y, m, day| Date::new(y, m, day).unwrap();

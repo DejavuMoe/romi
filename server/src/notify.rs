@@ -566,6 +566,15 @@ fn mark(app: &App, id: i64, since: i64) -> bool {
     }
 }
 
+/// Every node's traffic, or the reason it could not be read.
+fn read_traffic(app: &App) -> Result<HashMap<i64, crate::db::Traffic>> {
+    #[cfg(test)]
+    if tests::FAIL_TRAFFIC.with(|fail| fail.get()) {
+        anyhow::bail!("refused on purpose");
+    }
+    app.db.try_all_traffic()
+}
+
 fn sweep(app: &App, watch: &mut Watch, now: i64) -> Result<Vec<Note>> {
     let online: HashSet<i64> = app.agents.read().unwrap_or_else(|e| e.into_inner()).keys().copied().collect();
     let nodes = app.db.nodes()?;
@@ -615,7 +624,22 @@ fn sweep(app: &App, watch: &mut Watch, now: i64) -> Result<Vec<Note>> {
 
     let percent = number(app, "notify_traffic");
     let mut metered = Vec::new();
-    let traffic = if percent > 0 && armed { app.db.all_traffic() } else { HashMap::new() };
+    let traffic = if percent > 0 && armed {
+        match read_traffic(app) {
+            Ok(traffic) => traffic,
+            Err(e) => {
+                // Returned before `primed` is set. The first sweep after a
+                // restart records the steps already reached without announcing
+                // them; one that could not read them recorded nothing, and
+                // counted as that first sweep it left every node already past
+                // its threshold to be announced again by the next.
+                warn!("reading traffic failed; traffic alerts wait for the next sweep: {e:#}");
+                return Ok(notes);
+            }
+        }
+    } else {
+        HashMap::new()
+    };
     for node in nodes.iter().filter(|n| n.traffic_limit > 0) {
         let Some(t) = traffic.get(&node.id) else { continue };
         let used = match node.traffic_mode.as_str() {
@@ -670,7 +694,7 @@ fn span(seconds: i64) -> String {
 }
 
 fn site_name(app: &App) -> String {
-    setting(app, "site_name").unwrap_or_else(|| "Monitor".into())
+    app.db.site_name()
 }
 
 /// Hub-local time with its offset: a hub in a container commonly runs on UTC
@@ -694,6 +718,8 @@ mod tests {
         /// The node whose next announcement mark fails, as a write refused
         /// behind a database replacement would.
         pub(super) static FAIL_MARK: std::cell::Cell<i64> = const { std::cell::Cell::new(0) };
+        /// Whether the next traffic read fails.
+        pub(super) static FAIL_TRAFFIC: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     }
 
     fn app() -> App {
@@ -898,6 +924,35 @@ mod tests {
         gone(t + 11_000);
         assert!(at(t + 11_000).is_empty());
         assert_eq!(at(t + 11_180), ["offline"], "the next absence keeps the ordinary grace period");
+    }
+
+    /// The first sweep after a restart records the traffic steps already reached
+    /// without announcing them. A sweep that could not read traffic recorded
+    /// nothing and is not that first sweep: the next one still is.
+    #[test]
+    fn a_sweep_that_cannot_read_traffic_does_not_make_old_crossings_news() {
+        let app = app();
+        with_channel(&app);
+        let gb = 1i64 << 30;
+        let id = node(&app, "metered", false, 0);
+        app.db.update_node(id, &NodePatch { traffic_limit: Some(100 * gb), ..Default::default() }).unwrap();
+        let used = |share: i64| {
+            let patch = TrafficPatch { month_rx: Some(share * gb), month_tx: Some(0), ..Default::default() };
+            app.db.set_traffic(id, &patch).unwrap();
+        };
+        used(90);
+        let mut watch = Watch::default();
+        let mut alerts = |now: i64| -> usize {
+            sweep(&app, &mut watch, now).unwrap().iter().filter(|n| n.event == "traffic").count()
+        };
+
+        FAIL_TRAFFIC.with(|fail| fail.set(true));
+        let failed = alerts(0);
+        FAIL_TRAFFIC.with(|fail| fail.set(false));
+        assert_eq!(failed, 0);
+        assert_eq!(alerts(30), 0, "a crossing from before the restart is not announced again");
+        used(100);
+        assert_eq!(alerts(60), 1, "one made since is");
     }
 
     /// A deleted node's id goes to the next node created, and a node's first

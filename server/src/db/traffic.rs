@@ -21,6 +21,17 @@ impl Db {
     /// offline since before a boundary still holds the previous period's bytes on
     /// disk. This is the only reader, so the rule lives in one place.
     pub fn all_traffic(&self) -> HashMap<i64, Traffic> {
+        // A failed read here is not worth failing the page over; the caller
+        // renders zeros and the log carries the reason.
+        self.try_all_traffic().unwrap_or_else(|e| {
+            warn!("reading traffic failed: {e:#}");
+            HashMap::new()
+        })
+    }
+
+    /// [`Db::all_traffic`] for a caller that must tell a failed read from a hub
+    /// with no traffic.
+    pub fn try_all_traffic(&self) -> Result<HashMap<i64, Traffic>> {
         let rows = self.read_short(|conn| {
             let mut stmt = conn.prepare(
                 "SELECT t.node_id, t.total_rx, t.total_tx, t.month_rx, t.month_tx, t.month_start,
@@ -42,21 +53,16 @@ impl Db {
                 ))
             })?;
             Ok(rows.collect::<duckdb::Result<Vec<_>>>()?)
-        });
-        let Ok(rows) = rows else {
-            // A failed read here is not worth failing the page over; the caller
-            // renders zeros and the log carries the reason.
-            warn!("reading traffic failed");
-            return HashMap::new();
-        };
+        })?;
         let today = Date::today();
         let day = today.to_string();
-        rows.into_iter()
+        Ok(rows
+            .into_iter()
             .map(|(id, total_rx, total_tx, m_rx, m_tx, m_start, d_rx, d_tx, d_start, reset_day)| {
                 // Zero rather than absent: a theme drawing a meter requires a
                 // number.
                 let current = |stored: &str, now: &str, rx: i64, tx: i64| {
-                    if stored == now {
+                    if still_counting(stored, now) {
                         (rx, tx)
                     } else {
                         (0, 0)
@@ -79,7 +85,7 @@ impl Db {
                 };
                 (id, traffic)
             })
-            .collect()
+            .collect())
     }
 
     /// Folds one report's raw kernel counters into the node's running totals.
@@ -125,8 +131,8 @@ impl Db {
             let period = period_start(Date::today(), reset_day.max(1) as u32).to_string();
             conn.execute(
                 "UPDATE traffic SET total_rx=COALESCE(?2,total_rx), total_tx=COALESCE(?3,total_tx),
-                     month_rx=COALESCE(?4,CASE WHEN month_start=?6 THEN month_rx ELSE 0 END),
-                     month_tx=COALESCE(?5,CASE WHEN month_start=?6 THEN month_tx ELSE 0 END), month_start=?6
+                     month_rx=COALESCE(?4,CASE WHEN month_start>=?6 THEN month_rx ELSE 0 END),
+                     month_tx=COALESCE(?5,CASE WHEN month_start>=?6 THEN month_tx ELSE 0 END), month_start=?6
                  WHERE node_id=?1",
                 params![node_id, total_rx, total_tx, month_rx, month_tx, period],
             )?;
@@ -219,13 +225,13 @@ fn accumulate_on(
     // allowance, the day a person means by "today" -- so both follow the
     // hub's local timezone rather than UTC.
     let period = period_start(Date::today(), reset_day.max(1) as u32).to_string();
-    if month_start != period {
+    if !still_counting(&month_start, &period) {
         // A new billing period restarts the month counter but not the total.
         month_rx = d_rx;
         month_tx = d_tx;
     }
     let today = Date::today().to_string();
-    if day_start != today {
+    if !still_counting(&day_start, &today) {
         day_rx = d_rx;
         day_tx = d_tx;
     }
@@ -288,7 +294,7 @@ pub(super) fn rebase_period(
         return Ok(());
     };
     // A counter written for an earlier period reads as zero, as in `all_traffic`.
-    let (rx, tx) = if start == old.to_string() { (rx, tx) } else { (0, 0) };
+    let (rx, tx) = if still_counting(&start, &old.to_string()) { (rx, tx) } else { (0, 0) };
     let (rx, tx) = if new < old {
         let (more_rx, more_tx) = recorded_bytes(conn, node_id, new, old)?;
         (rx.saturating_add(more_rx), tx.saturating_add(more_tx))
@@ -323,6 +329,19 @@ fn recorded_bytes(conn: &Connection, node_id: i64, from: Date, to: Date) -> Resu
         params![node_id, local_midnight(from), local_midnight(to)],
         |r| Ok((r.get(0)?, r.get(1)?)),
     )?)
+}
+
+/// Whether a counter stamped with the period or day `stored` still counts for
+/// the one starting at `now`. Both are `YYYY-MM-DD`, which orders as text.
+///
+/// Only a later start restarts a counter. A stamp from after `now` is a clock
+/// that has been set back -- an NTP correction across midnight, a changed
+/// timezone, a host that booted with its clock ahead -- and the bytes under it
+/// were counted by this hub all the same: they stay, and the next write stamps
+/// them with `now`, so the boundary restarts the counter when it really comes.
+/// Restarting on any difference lost the counter to every such step.
+fn still_counting(stored: &str, now: &str) -> bool {
+    stored >= now
 }
 
 /// The first moment of `date` in the hub's timezone, as unix seconds. A
