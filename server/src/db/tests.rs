@@ -1845,6 +1845,20 @@ fn a_writer_that_panicked_is_not_reported_healthy() {
     wait_until(|| db.health().is_err(), "the stopped writer to be reported");
 }
 
+/// A credential change and the logout it implies are one write: a job that can
+/// be refused between them leaves a new password with every old login valid.
+#[test]
+fn a_credential_change_ends_every_session_in_the_same_write() {
+    let db = db();
+    db.create_session("old-login", crate::clock::now() + 3_600).unwrap();
+    let before = db.queue_stats()["accepted_ops_total"].as_u64().unwrap();
+
+    db.set_credential("admin_username", "operator").unwrap();
+    assert_eq!(db.queue_stats()["accepted_ops_total"].as_u64().unwrap() - before, 1, "one job, not two");
+    assert_eq!(db.get("admin_username").as_deref(), Some("operator"));
+    assert!(!db.session_valid("old-login"));
+}
+
 // ---- new phase tests: snapshot backup, limits, queue accounting, shutdown ----
 
 /// Resets every test-only writer/backup hook even if an assertion fails, so one
