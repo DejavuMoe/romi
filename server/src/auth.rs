@@ -288,21 +288,31 @@ pub async fn login(
     if app.throttle.locked(ip) {
         return (StatusCode::TOO_MANY_REQUESTS, "too many attempts, try again later").into_response();
     }
-    // Held across the check below, which is its purpose.
-    let Ok(_permit) = app.password_gate.try_acquire() else {
-        return (StatusCode::TOO_MANY_REQUESTS, "too many attempts, try again later").into_response();
-    };
-    let Some(stored) = app.db.get("admin_password_hash") else {
-        return (StatusCode::FORBIDDEN, "password login is disabled").into_response();
-    };
-    if !verify_password(&body.password, &stored)
-        || body.username != app.db.get("admin_username").unwrap_or_else(|| "admin".into())
     {
-        app.throttle.record_failure(ip);
-        return (StatusCode::UNAUTHORIZED, "invalid account or password").into_response();
+        // Held across the check, which is its purpose, and released before the
+        // session is written: that write waits for the writer, which can sit
+        // behind a compaction for minutes, and holding the one permit through
+        // it answered every other sign-in with "too many attempts".
+        let Ok(_permit) = app.password_gate.try_acquire() else {
+            return (StatusCode::TOO_MANY_REQUESTS, "too many attempts, try again later").into_response();
+        };
+        let Some(stored) = app.db.get("admin_password_hash") else {
+            return (StatusCode::FORBIDDEN, "password login is disabled").into_response();
+        };
+        if !verify_password(&body.password, &stored)
+            || body.username != app.db.get("admin_username").unwrap_or_else(|| "admin".into())
+        {
+            app.throttle.record_failure(ip);
+            return (StatusCode::UNAUTHORIZED, "invalid account or password").into_response();
+        }
     }
     app.throttle.clear(ip);
-    match issue_session(&app, &headers) {
+    // On the blocking pool for the same reason: the wait is not a runtime worker's.
+    let (issue_app, issue_headers) = (app.clone(), headers.clone());
+    let issued = tokio::task::spawn_blocking(move || issue_session(&issue_app, &issue_headers))
+        .await
+        .unwrap_or_else(|e| Err(anyhow::anyhow!("数据库任务失败：{e}")));
+    match issued {
         Ok(cookie) => {
             crate::notify::signed_in(&app, "账号密码", ip);
             with_cookies(Json(serde_json::json!({"ok": true})), [cookie])

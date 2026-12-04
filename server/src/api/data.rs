@@ -273,6 +273,24 @@ fn restore_ticket(app: &App, headers: &HeaderMap) -> Option<String> {
     Some(offered)
 }
 
+/// Removes the file of an upload nobody can continue: one whose ticket idled
+/// out, or one left by a hub that stopped mid-upload. Run by housekeeping.
+///
+/// A chunk extends that file only under a live ticket, and a ticket only expires
+/// when a later request notices; an abandoned upload has no later request, so
+/// up to [`crate::db::MAX_ARCHIVE`] stayed beside the database until the next
+/// restore overwrote it. The ticket lock is held across the removal, so no
+/// upload can begin between the check and the unlink.
+pub fn discard_abandoned_upload(app: &App) {
+    let mut held = app.restore_upload.lock().unwrap_or_else(|e| e.into_inner());
+    let now = std::time::Instant::now();
+    if held.as_ref().is_some_and(|u| now.saturating_duration_since(u.touched) < RESTORE_TICKET_IDLE) {
+        return;
+    }
+    *held = None;
+    let _ = std::fs::remove_file(format!("{}.upload", app.db.file()));
+}
+
 /// Spends the ticket whose digest is `digest`, if it is still the live one. The
 /// upload it licensed is about to be acted on; a second restore needs a second
 /// confirmation, and an upload superseded while its last chunk was in flight
@@ -504,6 +522,40 @@ mod tests {
             })
             .collect();
         assert!(left.is_empty(), "left beside the database: {left:?}");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// An upload whose ticket idled out, or that a stopped hub left behind, has
+    /// nobody to finish it; one with a live ticket is still arriving.
+    #[test]
+    fn an_upload_nobody_can_continue_is_removed_and_a_live_one_is_kept() {
+        let dir = std::env::temp_dir().join(format!("romi-upload-{}", random_token()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let app = App::for_test(crate::db::Db::open(dir.join("romi.duckdb").to_str().unwrap()).unwrap());
+        let upload = format!("{}.upload", app.db.file());
+        let held = |touched| {
+            *app.restore_upload.lock().unwrap() = Some(RestoreUpload { digest: sha256("ticket"), touched });
+        };
+        let now = std::time::Instant::now();
+
+        std::fs::write(&upload, b"part of an archive").unwrap();
+        held(now);
+        discard_abandoned_upload(&app);
+        assert!(std::path::Path::new(&upload).exists(), "an upload in progress is left alone");
+
+        if let Some(long_ago) = now.checked_sub(RESTORE_TICKET_IDLE) {
+            held(long_ago);
+            discard_abandoned_upload(&app);
+            assert!(!std::path::Path::new(&upload).exists(), "an idled-out upload is removed");
+            assert!(app.restore_upload.lock().unwrap().is_none(), "with its ticket");
+        }
+
+        std::fs::write(&upload, b"left by a hub that stopped").unwrap();
+        *app.restore_upload.lock().unwrap() = None;
+        discard_abandoned_upload(&app);
+        assert!(!std::path::Path::new(&upload).exists(), "one without a ticket has nobody to finish it");
+
+        app.db.close().unwrap();
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
