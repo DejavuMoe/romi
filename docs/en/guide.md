@@ -24,6 +24,8 @@ Cumulative traffic, traffic in the current period and the instantaneous rate mea
 
 The online grace period and the wait before an offline alert are two separate settings. A node showing offline in the page does not mean an alert has been delivered.
 
+The badge at the top of the page says how fresh the data is: "Live" means a push arrives every 2 seconds; "Refreshing every 5 s" means the live connection is unavailable and the page is polling instead; "Data late" means pushes are arriving late; "Disconnected" means no update is arriving and the page is reconnecting.
+
 ### View history
 
 Click a node name to open its details, switch to the resources, monitors or traffic tab, and choose a time range. A gap in the history means there are no samples; do not read it as zero usage or zero latency. For retention and query ranges, see [Storage](storage.md#two-tier-history).
