@@ -1,11 +1,20 @@
 # 部署与升级
 
-Hub 只支持 glibc 2.36 或更高、以 systemd 为 init 的 Linux 主机（如 Debian 12+），只有 GNU 构建；
-Alpine 等 musl 或 OpenRC 系统不能运行 Hub，请在 GNU 发行版的 systemd 主机上运行它，安装器在没有 systemd 的主机上报错退出。
-Agent 支持 Debian（systemd）与 Alpine（OpenRC），Agent 安装器支持 `--init auto|systemd|openrc`；
-平台矩阵与工件见[发布](release.md)。Hub/Agent 都以独立非 root 账号运行。Hub 仅监听回环，外部 HTTPS 由反向代理终止。
-原生安装需要 shell、curl、sha256sum 和系统账号管理工具；Hub 需要系统 libstdc++。
-Agent Docker 镜像见下文「Agent Docker」一节；不提供 Hub Docker 交付，也不提供从可变 master 源码执行 `curl | sh` 的安装路径。
+本页说明 Hub 与 Agent 的安装方式、文件位置、反向代理、升级、卸载和故障排查。第一次安装先看[快速开始](quick-start.md)；
+选项的完整列表见[配置参考](configuration.md)，默认安装之外的调整见[进阶配置](advanced.md)。
+
+## 支持的环境
+
+| 组件 | 系统 | 交付方式 |
+| --- | --- | --- |
+| Hub | glibc 2.36 或更高、以 systemd 为 init 的 Linux（如 Debian 12+），需要系统 libstdc++ | 只有 GNU 构建的发布包；没有 Docker 镜像 |
+| Agent | systemd（Debian 等）或 OpenRC（Alpine）的 Linux | GNU 与静态 musl 构建，另有 [Docker 镜像](#agent-docker-linux-宿主机) |
+
+- Alpine 等 musl 或 OpenRC 系统不能运行 Hub；安装器在没有 systemd 的主机上报错退出。
+- Hub 和 Agent 都以独立的非 root 账号运行。Hub 仅监听回环，外部 HTTPS 由反向代理终止。
+- 原生安装需要 shell、curl、sha256sum 和系统账号管理工具。
+- Agent 安装器支持 `--init auto|systemd|openrc`；平台矩阵与工件见[发布](release.md)。
+- 不提供从可变 master 源码执行 `curl | sh` 的安装路径。
 
 ## 安装来源与校验
 

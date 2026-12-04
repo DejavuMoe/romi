@@ -190,6 +190,8 @@ docker compose up -d
 | 安装、首次登录、接入第一台主机 | [快速开始](docs/quick-start.md) |
 | 节点、监测、通知、状态页 | [日常使用](docs/guide.md) |
 | 代理、服务、Docker、升级、卸载 | [部署与升级](docs/deployment.md) |
+| 全部选项、默认值与上限 | [配置参考](docs/configuration.md) |
+| 端口、日志、接口、CDN、大量节点 | [进阶配置](docs/advanced.md) |
 | 指标、平台与限制 | [功能范围](docs/requirements.md) |
 | 历史保留、备份与恢复 | [存储](docs/storage.md) |
 | 身份验证与凭据 | [安全](docs/security-baseline.md) |
