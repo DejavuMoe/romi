@@ -24,6 +24,19 @@ pub(super) fn writer_loop(
     queue: Receiver<Job>,
     done: std::sync::mpsc::Sender<()>,
 ) {
+    // Cleared however this thread ends. A job that panics unwinds past the end
+    // of the loop, and a writer still marked alive keeps `/healthz` answering ok
+    // for a hub that can no longer store anything.
+    struct Stopped(std::sync::Weak<Inner>);
+    impl Drop for Stopped {
+        fn drop(&mut self) {
+            if let Some(inner) = self.0.upgrade() {
+                inner.writer_alive.store(false, Ordering::SeqCst);
+            }
+        }
+    }
+    let stopped = Stopped(inner.clone());
+
     let mut deferred: Option<Job> = None;
     loop {
         let first = match deferred.take() {
@@ -79,9 +92,7 @@ pub(super) fn writer_loop(
     // Drop the connection before announcing completion: a waiter must not be
     // told the writer is done while it still has the database file open.
     drop(conn);
-    if let Some(inner) = inner.upgrade() {
-        inner.writer_alive.store(false, Ordering::SeqCst);
-    }
+    drop(stopped);
     let _ = done.send(());
 }
 
