@@ -1,17 +1,23 @@
 // Review screenshots of the prototype. States and their steps come from exercise.cjs.
 //
-//   node designs/preview.mjs 4311
 //   node designs/romi-next/tools/shots.cjs [base] [outDir] [filter]
 //
-// CHROME=<path> uses an installed Chrome instead of Playwright's own browser.
+// The preview server is started for the run when none is listening.
+//
+// The browser is Playwright's own, or the installed Chrome where that is
+// missing; CHROME=<path> names one outright.
+// JOBS=<n> sets how many pages are open at once (default: half the cores, at
+// most 8). Every shot is attempted; the ones that failed are listed at the end.
 const fs = require('node:fs')
+const os = require('node:os')
 const path = require('node:path')
-const { chromium } = require('@playwright/test')
 const { STATES } = require('./exercise.cjs')
+const { ensurePreview, launch } = require('./harness.cjs')
 
 const BASE = process.argv[2] || 'http://127.0.0.1:4311/romi-next'
 const OUT = process.argv[3] || path.join(__dirname, '..', 'screenshots')
 const FILTER = process.argv[4] || ''
+const JOBS = Math.max(1, Number(process.env.JOBS) || Math.min(8, Math.ceil(os.availableParallelism() / 2)))
 
 const DESKTOP = { width: 1440, height: 900 }
 const MOBILE = { width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }
@@ -93,10 +99,10 @@ SHOTS.push(...[...RESTORE, 'admin-register-open'].flatMap((state) => [
 
 async function main() {
   fs.mkdirSync(OUT, { recursive: true })
-  const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {})
+  const stopPreview = await ensurePreview(BASE)
+  const browser = await launch()
   const failures = []
-  for (const [name, state, viewport, theme, fullPage, lang = 'zh-CN'] of SHOTS) {
-    if (FILTER && !name.includes(FILTER)) continue
+  const shoot = async ([name, state, viewport, theme, fullPage, lang = 'zh-CN']) => {
     const context = await browser.newContext({
       viewport: { width: viewport.width, height: viewport.height },
       isMobile: !!viewport.isMobile,
@@ -104,24 +110,34 @@ async function main() {
       deviceScaleFactor: viewport.deviceScaleFactor || 1,
       locale: lang === 'en' ? 'en-US' : 'zh-CN',
     })
-    const page = await context.newPage()
-    const errors = []
-    page.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errors.push(m.text()))
-    page.on('pageerror', (e) => errors.push(e.message))
-    const [file, step] = STATES[state]
-    const [base, hash] = file.split('#')
-    await page.goto(`${BASE}/${base}${base.includes('?') ? '&' : '?'}theme=${theme}&lang=${lang}${hash ? `#${hash}` : ''}`)
-    await page.waitForFunction(() => document.querySelector('#root')?.children.length > 0, null, { timeout: 15000 })
-    // The globe fades its land in over the first second.
-    await page.waitForTimeout(1800)
-    if (step) await step(page)
-    await page.waitForTimeout(400)
-    await page.screenshot({ path: path.join(OUT, `${name}.png`), fullPage: !!fullPage, caret: 'hide' })
-    if (errors.length) failures.push(`${name}: ${errors.join(' | ')}`)
-    console.log('wrote', `${name}.png`)
-    await context.close()
+    try {
+      const page = await context.newPage()
+      const errors = []
+      page.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errors.push(m.text()))
+      page.on('pageerror', (e) => errors.push(e.message))
+      const [file, step] = STATES[state]
+      const [base, hash] = file.split('#')
+      await page.goto(`${BASE}/${base}${base.includes('?') ? '&' : '?'}theme=${theme}&lang=${lang}${hash ? `#${hash}` : ''}`)
+      await page.waitForFunction(() => document.querySelector('#root')?.children.length > 0, null, { timeout: 15000 })
+      // The globe fades its land in over the first second.
+      await page.waitForTimeout(1800)
+      if (step) await step(page)
+      await page.waitForTimeout(400)
+      await page.screenshot({ path: path.join(OUT, `${name}.png`), fullPage: !!fullPage, caret: 'hide' })
+      if (errors.length) failures.push(`${name}: ${errors.join(' | ')}`)
+      console.log('wrote', `${name}.png`)
+    } catch (e) {
+      failures.push(`${name}: ${e.message.split('\nCall log:')[0].trim()}`)
+    } finally {
+      await context.close().catch(() => {})
+    }
   }
+  const queue = SHOTS.filter(([name]) => !FILTER || name.includes(FILTER))
+  await Promise.all(Array.from({ length: JOBS }, async () => {
+    for (let next = queue.shift(); next; next = queue.shift()) await shoot(next)
+  }))
   await browser.close()
+  stopPreview()
   if (failures.length) {
     console.error(failures.join('\n'))
     process.exitCode = 1

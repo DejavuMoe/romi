@@ -1,16 +1,25 @@
-// Measures the prototype in a real browser and captures its text for the content
-// inventory. Every assertion is taken live from the rendered page.
+// Measures the prototype in a real browser. Every assertion is taken live from
+// the rendered page. A run changes no file unless it is asked to record.
 //
-//   node designs/preview.mjs 4311
 //   node designs/romi-next/tools/exercise.cjs [base]
 //
-// CHROME=<path> uses an installed Chrome instead of Playwright's own browser.
-// ONLY=2,3 runs just those numbered checks; captures are written by check 1,
-// in Chinese and in English.
+// The preview server is started for the run when none is listening.
+//
+// The browser is Playwright's own, or the installed Chrome where that is
+// missing; CHROME=<path> names one outright.
+// ONLY=2,3 runs just those numbered checks.
+// MATCH=<regex> keeps the states whose name matches, for a look at one surface:
+//   MATCH='^admin-inspector' ONLY=1,2,3 node designs/romi-next/tools/exercise.cjs
+// RECORD=1 rewrites captures/, the text of every state in Chinese and English
+// that the content inventory is seeded from; it takes a full check 1.
+// JOBS=<n> sets how many pages are open at once (default: half the cores, at
+// most 8). Every check runs to its end and every failure is listed, so one run
+// shows all that is wrong; the exit status is 1 if anything failed.
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
+const os = require('node:os')
 const path = require('node:path')
-const { chromium } = require('@playwright/test')
+const { ensurePreview, launch } = require('./harness.cjs')
 
 const BASE = process.argv[2] || 'http://127.0.0.1:4311/romi-next'
 const CAPTURES = path.join(__dirname, '..', 'captures')
@@ -110,6 +119,10 @@ const OVERFLOW_PAGES = ['public-cards', 'public-list', 'public-detail', 'public-
 const TOUCH_PAGES = ['public-cards', 'public-list', 'public-detail', 'login', 'admin-nodes', 'admin-inspector-settings', 'admin-notify', 'admin-settings', 'admin-probe-dialog', 'admin-restore-filled', 'admin-restore-locked', 'admin-register-open']
 const LANGS = ['zh-CN', 'en']
 const ONLY = process.env.ONLY ? process.env.ONLY.split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7, 8]
+const JOBS = Math.max(1, Number(process.env.JOBS) || Math.min(8, Math.ceil(os.availableParallelism() / 2)))
+const MATCH = process.env.MATCH ? new RegExp(process.env.MATCH) : null
+const RECORD = process.env.RECORD === '1' && !MATCH && ONLY.includes(1)
+const wanted = (names) => (MATCH ? names.filter((name) => MATCH.test(name)) : names)
 // Admin-only facts that must never reach the status page, in either language.
 // Signed in, the page lists private nodes as well, so their names are the one
 // thing a signed-in state may show from this list.
@@ -120,34 +133,62 @@ const PRIVATE_NODE = /^(香港 · relay-03|Hong Kong · relay-03)(，在线|, On
 const CJK = /[\u3400-\u9fff\uff00-\uffef\u3000-\u303f]/
 const ENDONYMS = new Set(['中文', '中'])
 
-// One long-lived browser accumulates enough to crash a renderer after a few
-// hundred pages, so it is replaced every twenty.
-let opened = 0
-let shared = null
-async function freshBrowser() {
-  if (shared && opened % 20 !== 0) return shared
-  if (shared) await shared.close()
-  shared = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {})
-  return shared
+// Pages open on JOBS lanes at once. Each lane has its own browser: one
+// long-lived browser accumulates enough to crash a renderer after a few hundred
+// pages, so a lane replaces its own every twenty.
+const lanes = Array.from({ length: JOBS }, () => ({ browser: null, opened: 0, contexts: [] }))
+async function freshBrowser(lane) {
+  if (lane.browser && lane.opened % 20 !== 0) return lane.browser
+  if (lane.browser) await lane.browser.close()
+  lane.browser = await launch()
+  return lane.browser
 }
 
-async function open(_, name, options = {}) {
+// Runs job(item, lane) for every item, one per free lane, and returns what
+// failed in the order of the items. Every item is tried, and a page a failed
+// job left open is closed before its lane takes the next.
+async function each(items, job) {
+  const queue = [...items.entries()]
+  const failures = []
+  await Promise.all(lanes.map(async (lane) => {
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      const [index, item] = next
+      try {
+        await job(item, lane)
+      } catch (e) {
+        // A browser error carries its call log; the first lines say what failed.
+        failures.push([index, e.message.split('\nCall log:')[0].trim()])
+      } finally {
+        await Promise.all(lane.contexts.splice(0).map((context) => context.close().catch(() => {})))
+      }
+    }
+  }))
+  return failures.sort((a, b) => a[0] - b[0]).map((failure) => failure[1])
+}
+// Ends a check: its summary when nothing failed, otherwise every failure.
+function settle(failures, summary) {
+  if (failures.length) throw Object.assign(new Error(failures.join('\n')), { failures })
+  return summary
+}
+
+async function open(lane, name, options = {}) {
+  lane ||= lanes[0]
   try {
-    return await openOnce(name, options)
+    return await openOnce(lane, name, options)
   } catch (e) {
     if (!/crash/i.test(e.message)) throw e
     // A crashed renderer takes its browser with it; start again once.
-    opened = 0
-    await shared.close().catch(() => {})
-    shared = null
-    return openOnce(name, options)
+    lane.opened = 0
+    await lane.browser?.close().catch(() => {})
+    lane.browser = null
+    return openOnce(lane, name, options)
   }
 }
 
-async function openOnce(name, { width = 1440, height = 900, theme = 'light', mobile = false, reduced = false, lang = 'zh-CN' } = {}) {
+async function openOnce(lane, name, { width = 1440, height = 900, theme = 'light', mobile = false, reduced = false, lang = 'zh-CN' } = {}) {
   if (process.env.TRACE) console.error(`open ${name} ${theme} ${lang} ${width}`)
-  const browser = await freshBrowser()
-  opened++
+  const browser = await freshBrowser(lane)
+  lane.opened++
   const context = await browser.newContext({
     viewport: { width, height },
     isMobile: mobile,
@@ -155,6 +196,7 @@ async function openOnce(name, { width = 1440, height = 900, theme = 'light', mob
     reducedMotion: reduced ? 'reduce' : 'no-preference',
     locale: lang === 'en' ? 'en-US' : 'zh-CN',
   })
+  lane.contexts.push(context)
   const page = await context.newPage()
   const errors = []
   page.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errors.push(m.text()))
@@ -173,7 +215,7 @@ async function openOnce(name, { width = 1440, height = 900, theme = 'light', mob
 async function capture(page, name, lang) {
   await page.addScriptTag({ content: collector })
   const report = await page.evaluate(() => window.__prototypeFirstUICollectDOMContent())
-  fs.writeFileSync(path.join(CAPTURES, `${name}${lang === 'en' ? '.en' : ''}.json`), JSON.stringify(report, null, 2) + '\n')
+  if (RECORD) fs.writeFileSync(path.join(CAPTURES, `${name}${lang === 'en' ? '.en' : ''}.json`), JSON.stringify(report, null, 2) + '\n')
   return report
 }
 
@@ -184,10 +226,11 @@ if (require.main !== module) return
 // is captured once per language, and the English pages carry no Chinese.
 async function loads() {
   fs.mkdirSync(CAPTURES, { recursive: true })
-  for (const f of fs.readdirSync(CAPTURES)) if (f.endsWith('.json')) fs.unlinkSync(path.join(CAPTURES, f))
-  for (const name of Object.keys(STATES)) {
-    for (const [theme, lang] of [['light', 'zh-CN'], ['dark', 'zh-CN'], ['light', 'en']]) {
-      const { context, page, errors } = await open(null, name, { theme, lang })
+  const names = wanted(Object.keys(STATES))
+  if (RECORD) for (const f of fs.readdirSync(CAPTURES)) if (f.endsWith('.json')) fs.unlinkSync(path.join(CAPTURES, f))
+  const views = names.flatMap((name) => [['light', 'zh-CN'], ['dark', 'zh-CN'], ['light', 'en']].map(([theme, lang]) => ({ name, theme, lang })))
+  const failures = await each(views, async ({ name, theme, lang }, lane) => {
+      const { context, page, errors } = await open(lane, name, { theme, lang })
       assert.deepEqual(errors, [], `${name} (${theme}, ${lang}) logged errors`)
       // An open dialog or sheet holds all of its content inside its own surface.
       const spill = await page.evaluate(() => [...document.querySelectorAll('.dialog')].filter((d) => getComputedStyle(d).overflowY === 'visible').map((d) => [...d.children].filter((c) => !/absolute|fixed/.test(getComputedStyle(c).position)).reduce((t, c) => t + c.getBoundingClientRect().height, 0) - d.getBoundingClientRect().height).filter((over) => over > 1))
@@ -205,18 +248,16 @@ async function loads() {
         }
       }
       await context.close()
-    }
-  }
-  return `${Object.keys(STATES).length} states load cleanly in light and dark, in Chinese and English; dialogs hold their content; English pages carry no untranslated text; public states show no panel-only data`
+  })
+  return settle(failures, `${names.length} states load cleanly in light and dark, in Chinese and English; dialogs hold their content; English pages carry no untranslated text; public states show no panel-only data`)
 }
 
 // 2. No horizontal overflow from 320 to 1440, in either language.
 async function overflow() {
-  // Every page is measured before any is reported, so one run lists them all.
-  const failures = []
-  for (const name of OVERFLOW_PAGES) {
-    for (const width of WIDTHS) for (const lang of LANGS) {
-      const { context, page } = await open(null, name, { width, height: 860, mobile: width < 768, lang })
+  const names = wanted(OVERFLOW_PAGES)
+  const views = names.flatMap((name) => WIDTHS.flatMap((width) => LANGS.map((lang) => ({ name, width, lang }))))
+  const failures = await each(views, async ({ name, width, lang }, lane) => {
+      const { context, page } = await open(lane, name, { width, height: 860, mobile: width < 768, lang })
       const over = await page.evaluate(() => {
         const w = document.documentElement.clientWidth
         return {
@@ -238,18 +279,17 @@ async function overflow() {
             .map((el) => el.className || el.tagName),
         }
       })
-      if (over.scroll > 0 || over.items.length) failures.push(`${name} (${lang}) at ${width}px overflows: ${JSON.stringify(over)}`)
+      assert.ok(over.scroll <= 0 && !over.items.length, `${name} (${lang}) at ${width}px overflows: ${JSON.stringify(over)}`)
       await context.close()
-    }
-  }
-  assert.deepEqual(failures, [], 'pages overflow')
-  return `${OVERFLOW_PAGES.length} surfaces stay inside the viewport at ${WIDTHS.join(', ')} px in Chinese and English`
+  })
+  return settle(failures, `${names.length} surfaces stay inside the viewport at ${WIDTHS.join(', ')} px in Chinese and English`)
 }
 
 // 3. Touch targets on a phone are at least 44px.
 async function touch() {
-  for (const name of TOUCH_PAGES) {
-    const { context, page } = await open(null, name, { width: 390, height: 844, mobile: true })
+  const names = wanted(TOUCH_PAGES)
+  const failures = await each(names, async (name, lane) => {
+    const { context, page } = await open(lane, name, { width: 390, height: 844, mobile: true })
     // Measure once entrance animations have settled; looping ones never finish.
     await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))))
     const small = await page.evaluate(() =>
@@ -268,14 +308,15 @@ async function touch() {
     )
     assert.deepEqual(small, [], `${name} has touch targets under 44px`)
     await context.close()
-  }
-  return `${TOUCH_PAGES.length} phone surfaces keep every control at 44px or taller`
+  })
+  return settle(failures, `${names.length} phone surfaces keep every control at 44px or taller`)
 }
 
 // 4. Keyboard: skip link, visible focus, search palette, dialog return focus, tabs.
 async function keyboard() {
-  {
-    const { context, page } = await open(null, 'public-detail')
+  const paths = []
+  paths.push(async (lane) => {
+    const { context, page } = await open(lane, 'public-detail')
     await page.keyboard.press('Tab')
     assert.equal(await page.evaluate(() => document.activeElement.className), 'skip', 'first Tab reaches the skip link')
     await page.keyboard.press('Tab')
@@ -294,9 +335,9 @@ async function keyboard() {
     await page.waitForTimeout(250)
     assert.equal(await page.$('.palette'), null, 'Escape closes search')
     await context.close()
-  }
-  {
-    const { context, page } = await open(null, 'admin-nodes')
+  })
+  paths.push(async (lane) => {
+    const { context, page } = await open(lane, 'admin-nodes')
     const trigger = page.locator('tbody tr:nth-child(2) .at-actions button')
     await trigger.focus()
     await page.keyboard.press('Enter')
@@ -309,12 +350,12 @@ async function keyboard() {
     const unnamed = await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => !b.textContent.trim() && !b.getAttribute('aria-label')).length)
     assert.equal(unnamed, 0, 'every icon button has a name')
     await context.close()
-  }
-  {
+  })
+  paths.push(async (lane) => {
     // Restore: focus starts in the password; the order runs password, reveal,
     // kept-backup box, cancel, restore; restore waits for both; a refusal puts
     // focus back in the password and keeps what was typed.
-    const { context, page } = await open(null, 'admin-restore')
+    const { context, page } = await open(lane, 'admin-restore')
     const active = () => page.evaluate(() => { const a = document.activeElement; return a.getAttribute('autocomplete') || a.className || a.type })
     const submit = page.locator('.dialog-foot .btn-danger')
     assert.equal(await active(), 'current-password', 'the restore dialog opens with focus in the password')
@@ -343,8 +384,8 @@ async function keyboard() {
     await page.waitForTimeout(400)
     assert.equal(await page.$('.dialog'), null, 'Escape closes the restore dialog')
     await context.close()
-  }
-  return 'skip link, visible focus, history tab arrows, search open/close, inspector focus return, icon names and the restore dialog keyboard path hold'
+  })
+  return settle(await each(paths, (run, lane) => run(lane)), 'skip link, visible focus, history tab arrows, search open/close, inspector focus return, icon names and the restore dialog keyboard path hold')
 }
 
 // A fingerprint of what a canvas shows: how many pixels are painted, and a sum
@@ -388,9 +429,9 @@ async function reducedMotion() {
 // fill their rows evenly, and a card title stays on one line.
 async function alignment() {
   const out = []
-  for (const lang of LANGS) {
-    for (const width of [1440, 1100, 390]) {
-      const { context, page } = await open(null, 'public-cards', { width, height: 900, mobile: width < 768, lang })
+  const failures = []
+  failures.push(...await each(LANGS.flatMap((lang) => [1440, 1100, 390].map((width) => ({ lang, width }))), async ({ lang, width }, lane) => {
+      const { context, page } = await open(lane, 'public-cards', { width, height: 900, mobile: width < 768, lang })
       await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))))
       const report = await page.evaluate(() => {
         const mid = (el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2 }
@@ -424,14 +465,13 @@ async function alignment() {
       assert.equal(report.wrapped, 0, `public-cards (${lang}) at ${width}px: a card title wraps`)
       out.push(report.perRow.join('+'))
       await context.close()
-    }
-  }
+  }))
   // Two-column grids pair their cards: each row holds two of equal height, or
   // one that spans the row. No card is left alone beside an empty column.
   const GRIDS = '.chart-grid, .data-layout, .notify-layout, .security-layout, .settings-layout, .probe-grid'
-  for (const lang of LANGS) {
-    for (const name of ['public-detail', 'public-detail-latency', 'admin-data', 'admin-notify', 'admin-security', 'admin-settings', 'admin-probes']) {
-      const { context, page } = await open(null, name, { width: 1440, height: 900, lang })
+  const paired = ['public-detail', 'public-detail-latency', 'admin-data', 'admin-notify', 'admin-security', 'admin-settings', 'admin-probes']
+  failures.push(...await each(LANGS.flatMap((lang) => paired.map((name) => ({ lang, name }))), async ({ lang, name }, lane) => {
+      const { context, page } = await open(lane, name, { width: 1440, height: 900, lang })
       await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))))
       const bad = await page.evaluate((sel) => {
         const out = []
@@ -452,11 +492,10 @@ async function alignment() {
       }, GRIDS)
       assert.deepEqual(bad, [], `${name} (${lang}): unpaired cards`)
       await context.close()
-    }
-  }
+  }))
   // Switching the inspector's tabs leaves the sheet where it is, at its size.
-  for (const width of [1440, 390]) {
-    const { context, page } = await open(null, 'admin-inspector', { width, height: 900, mobile: width < 768 })
+  failures.push(...await each([1440, 390], async (width, lane) => {
+    const { context, page } = await open(lane, 'admin-inspector', { width, height: 900, mobile: width < 768 })
     const boxes = []
     for (const tab of ['overview', 'settings', 'billing', 'install', 'overview']) {
       await page.click(`#inspect-${tab}`)
@@ -465,8 +504,8 @@ async function alignment() {
     }
     assert.equal(new Set(boxes).size, 1, `inspector at ${width}px changes geometry across tabs: ${boxes.join(' / ')}`)
     await context.close()
-  }
-  return `marks centre on their text within 1.5px, status tiles fill rows evenly (${[...new Set(out)].join(', ')}), card titles stay on one line, grid cards pair up, the inspector keeps its geometry across tabs`
+  }))
+  return settle(failures, `marks centre on their text within 1.5px, status tiles fill rows evenly (${[...new Set(out)].sort().join(', ')}), card titles stay on one line, grid cards pair up, the inspector keeps its geometry across tabs`)
 }
 
 // 7. Computed type and radius stay on the scale on the busiest surfaces.
@@ -475,8 +514,8 @@ async function scale() {
   const EM = [0.75, 0.92, 1]
   const allowed = new Set(SIZES.flatMap((s) => EM.map((k) => Math.round(s * k * 100) / 100)))
   const RADII = new Set(['0px', '4px', '6px', '10px', '16px', '20px', '50%'])
-  for (const name of ['public-cards', 'public-detail', 'admin-nodes', 'admin-inspector', 'admin-notify', 'admin-data', 'admin-restore-refused', 'admin-restore-locked']) {
-    const { context, page } = await open(null, name)
+  const failures = await each(['public-cards', 'public-detail', 'admin-nodes', 'admin-inspector', 'admin-notify', 'admin-data', 'admin-restore-refused', 'admin-restore-locked'], async (name, lane) => {
+    const { context, page } = await open(lane, name)
     const found = await page.evaluate(() => {
       const sizes = new Set(), radii = new Set()
       for (const el of document.querySelectorAll('body *')) {
@@ -493,8 +532,8 @@ async function scale() {
     assert.deepEqual(offSize, [], `${name}: font sizes off the scale`)
     assert.deepEqual(offRadius, [], `${name}: radii off the scale`)
     await context.close()
-  }
-  return 'computed font sizes and radii on eight surfaces, the restore dialog included, all come from the scale'
+  })
+  return settle(failures, 'computed font sizes and radii on eight surfaces, the restore dialog included, all come from the scale')
 }
 
 // 8. The globe draws in both themes and moves while the page is live; the
@@ -526,13 +565,33 @@ async function globe() {
   return `the globe draws and moves (${out.join(', ')}), the detail and system globes draw, and flow level rises with the rate`
 }
 
+// The checks run one after another, each spreading its pages over the lanes;
+// the two that time a moving canvas (5 and 8) open one page at a time, so
+// nothing else is loading the machine while they sample frames.
 ;(async () => {
   const checks = [loads, overflow, touch, keyboard, reducedMotion, alignment, scale, globe]
-  const results = []
-  for (const [i, check] of checks.entries()) if (ONLY.includes(i + 1)) results.push(await check())
-  await shared?.close()
-  console.log(results.map((r) => `✓ ${r}`).join('\n'))
-  if (ONLY.includes(1)) console.log(`captures: ${fs.readdirSync(CAPTURES).length} files in ${path.relative(process.cwd(), CAPTURES)}`)
+  const started = Date.now()
+  const stopPreview = await ensurePreview(BASE)
+  let failed = 0
+  for (const [i, check] of checks.entries()) {
+    if (!ONLY.includes(i + 1)) continue
+    try {
+      console.log(`✓ ${i + 1} ${await check()}`)
+    } catch (e) {
+      failed++
+      // One entry per failure; an assertion's diff is kept to its first lines.
+      const list = e.failures || [e.message.split('\nCall log:')[0].trim()]
+      console.log(`✗ ${i + 1} ${check.name}: ${list.length} failed`)
+      for (const failure of list) console.log(`  - ${failure.split('\n').slice(0, 12).join('\n    ')}`)
+    } finally {
+      await Promise.all(lanes.flatMap((lane) => lane.contexts.splice(0)).map((context) => context.close().catch(() => {})))
+    }
+  }
+  await Promise.all(lanes.map((lane) => lane.browser?.close().catch(() => {})))
+  stopPreview()
+  if (RECORD) console.log(`captures: ${fs.readdirSync(CAPTURES).length} files in ${path.relative(process.cwd(), CAPTURES)}`)
+  console.log(`${failed ? `${failed} of ${ONLY.length} checks failed` : `${ONLY.length} checks passed`} in ${Math.round((Date.now() - started) / 1000)} s on ${JOBS} lanes`)
+  process.exit(failed ? 1 : 0)
 })().catch((e) => {
   console.error(e.message)
   process.exit(1)
