@@ -1,7 +1,7 @@
 import { bytes, CYCLES, money, monthUsage, significant, UNITS, unitOf } from "../../../shared/format.ts"
 import { getLocale, intl, T } from "../../../shared/i18n.ts"
 import type { Node } from "../../../shared/nodes.ts"
-export { continuousUptime, bytes, uptime, FOREVER, money, CYCLES, monthUsage } from "../../../shared/format.ts"
+export { continuousUptime, bytes, uptime, CYCLES, monthUsage } from "../../../shared/format.ts"
 export { usageTone as tone } from "../../../shared/usage.ts"
 
 /**
@@ -198,13 +198,6 @@ export const shortDate = (d: Date) => (getLocale() === "zh-CN" ? T("{m} 月 {d} 
 export function clockFor(hours: number): (ms: number) => string {
   const shape = hours <= 24 ? "hhmm" : "mdhhmm"
   return (ms) => dt(shape).format(ms)
-}
-
-export function ago(seconds: number): string {
-  if (seconds < 60) return T("刚刚")
-  if (seconds < 3600) return T("{n} 分钟前", { n: Math.floor(seconds / 60) })
-  if (seconds < 86400) return T("{n} 小时前", { n: Math.floor(seconds / 3600) })
-  return T("{n} 天前", { n: Math.floor(seconds / 86400) })
 }
 
 // Ticks on round clock values across `[from, to]`, in epoch milliseconds.

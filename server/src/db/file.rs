@@ -115,9 +115,9 @@ impl Db {
         self.read(move |conn| backup::write_archive(conn, &dest))
     }
 
-    /// Validates an uploaded archive and reports what it holds. Nothing is built
-    /// and nothing is touched: a caller that only wants to know whether a file is
-    /// a usable backup can ask here.
+    /// Validates an archive and reports what it holds, without building or
+    /// touching anything.
+    #[cfg(test)]
     pub fn check_backup(&self, src: &str) -> Result<BackupReport> {
         backup::inspect(src)
     }

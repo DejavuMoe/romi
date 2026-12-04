@@ -290,7 +290,7 @@ fn spend_restore_ticket(app: &App, digest: &str) -> bool {
 ///
 /// Every chunk carries the ticket from `db_restore_authorize`; see there. The
 /// upload streams to a file beside the database and is validated in full
-/// before a single page is copied; see `Db::check_backup`. The archive contains
+/// before a single page is copied; see `backup::extract_and_validate_with`. The archive contains
 /// no session rows and the staging database starts with an empty `session`
 /// table, so restoring cannot revive a login that was revoked after the archive
 /// was taken. The caller is issued a fresh session after the switch.

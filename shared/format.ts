@@ -44,8 +44,6 @@ export function uptime(seconds: number): string {
   return d > 0 ? T("{d} 天 {h} 小时", { d, h }) : h > 0 ? T("{h} 小时 {m} 分", { h, m }) : T("{m} 分钟", { m })
 }
 
-export const FOREVER = "永不到期"
-
 const SYMBOLS: Record<string, string> = { USD: "$", CNY: "¥", EUR: "€", GBP: "£", JPY: "¥" }
 
 export function money(amount: number, currency: string): string {
