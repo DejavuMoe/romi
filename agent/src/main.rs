@@ -431,7 +431,7 @@ async fn session(
             }
             // Rebuilt each pass from the last frame, so silence costs exactly
             // HUB_SILENCE rather than a polling interval more. Kept separate
-            // from the report tick, which --interval can stretch to an hour.
+            // from the report tick, which --interval can stretch to a minute.
             _ = tokio::time::sleep(remaining(last_frame)) => {
                 break Err(anyhow!("no frame from the hub in {}s", HUB_SILENCE.as_secs()));
             }
@@ -513,9 +513,10 @@ fn respawn_ping_tasks(
             // so every round, and the resulting gap would otherwise be
             // unexplained.
             let mut said = false;
+            let mut lookup = None;
             loop {
                 ticker.tick().await;
-                let Some(latency) = tcp_ping(&spawned.target).await else {
+                let Some(latency) = tcp_ping(&spawned.target, &mut lookup).await else {
                     if !std::mem::replace(&mut said, true) {
                         eprintln!(
                             "{}: name resolution runs past {}ms, so these rounds report no sample \
@@ -569,24 +570,46 @@ const MAX_PING_ADDRS: usize = 3;
 /// hostname resolves first and connects second, which would fold resolver
 /// latency into every sample. glibc caches nothing, so this happens each round.
 ///
-/// ponytail: the `None` arm has no runtime reproduction; forcing it would
-/// require either a genuinely overrunning resolver or a test-only deadline
-/// parameter. The assertions below spell `Some(-1)`, so collapsing the two
-/// answers back into one `i32` fails to compile.
-async fn tcp_ping(target: &str) -> Option<i32> {
-    // Bounded by the handshake deadline: a resolution slower than a connect is
-    // useless as a latency sample, and `lookup_host` has no deadline of its own
-    // -- glibc against a black-holed nameserver takes tens of seconds.
-    //
-    // This does not cancel the underlying `getaddrinfo`, which runs to
-    // completion on a blocking thread; it only keeps this probe on cadence.
-    let Ok(resolved) = tokio::time::timeout(HANDSHAKE_DEADLINE, tokio::net::lookup_host(target)).await else {
-        return None;
-    };
+/// `lookup` is the probe's resolution still running from an earlier round; see
+/// [`resolved`].
+async fn tcp_ping(target: &str, lookup: &mut Option<Lookup>) -> Option<i32> {
+    let name = target.to_owned();
+    let found =
+        resolved(lookup, || tokio::spawn(async move { Ok(tokio::net::lookup_host(name).await?.collect()) }))
+            .await?;
     // A resolution error is an unreachable target, which is what -1 reports.
-    // Only the deadline above is ambiguous.
-    let Ok(addresses) = resolved else { return Some(-1) };
-    Some(handshake(addresses).await)
+    // Only the deadline is ambiguous.
+    let Ok(addresses) = found else { return Some(-1) };
+    Some(handshake(addresses.into_iter()).await)
+}
+
+/// A name resolution running on its own task, so it outlives the round that
+/// started it.
+type Lookup = tokio::task::JoinHandle<std::io::Result<Vec<std::net::SocketAddr>>>;
+
+/// The addresses of a probe's target, or `None` when they are not known within
+/// [`HANDSHAKE_DEADLINE`]: a resolution slower than a connect is useless as a
+/// latency sample, and `lookup_host` has no deadline of its own -- glibc
+/// against a black-holed nameserver takes tens of seconds.
+///
+/// The deadline cannot cancel `getaddrinfo`, which runs to completion on one of
+/// the four blocking threads. So an overrunning resolution is kept in `pending`
+/// and the next round waits on the same one instead of starting another: a
+/// probe has at most one in flight. Starting one every round queued them
+/// faster than a dead resolver returns them, without bound, and the agent's own
+/// reconnect to the hub resolved behind that queue.
+async fn resolved(
+    pending: &mut Option<Lookup>,
+    start: impl FnOnce() -> Lookup,
+) -> Option<std::io::Result<Vec<std::net::SocketAddr>>> {
+    let mut lookup = pending.take().unwrap_or_else(start);
+    match tokio::time::timeout(HANDSHAKE_DEADLINE, &mut lookup).await {
+        Ok(joined) => Some(joined.unwrap_or_else(|e| Err(std::io::Error::other(e)))),
+        Err(_) => {
+            *pending = Some(lookup);
+            None
+        }
+    }
 }
 
 /// Round-trip time of the first address that completes a handshake.
@@ -750,12 +773,18 @@ mod tests {
         // A loopback handshake completes within a millisecond, so this reads 0
         // either way; what it pins is the contract that reachable is
         // non-negative and unreachable is -1.
-        assert!(tcp_ping(&addr.to_string()).await.unwrap() >= 0);
-        assert_eq!(tcp_ping("127.0.0.1:1").await, Some(-1), "nothing is listening there");
+        let mut lookup = None;
+        assert!(tcp_ping(&addr.to_string(), &mut lookup).await.unwrap() >= 0);
+        assert_eq!(tcp_ping("127.0.0.1:1", &mut lookup).await, Some(-1), "nothing is listening there");
         // A failed resolution is an unreachable target, not a missing sample.
         // std rejects this port before the resolver is reached, so the
         // assertion needs no network.
-        assert_eq!(tcp_ping("127.0.0.1:99999").await, Some(-1), "an unresolvable target is unreachable");
+        assert_eq!(
+            tcp_ping("127.0.0.1:99999", &mut lookup).await,
+            Some(-1),
+            "an unresolvable target is unreachable"
+        );
+        assert!(lookup.is_none(), "a resolution that answered is not kept");
 
         // First address dead: a dual-stack target on a host whose v6 goes
         // nowhere. The probe advances rather than reporting it unreachable.
@@ -769,6 +798,34 @@ mod tests {
             -1,
             "a fourth address is not tried"
         );
+    }
+
+    /// A resolver that does not answer costs a probe its samples and nothing
+    /// more: every round waits on the one resolution already running instead of
+    /// starting another, and the answer is used in whichever round it arrives.
+    #[tokio::test(start_paused = true)]
+    async fn a_probe_never_has_two_resolutions_in_flight() {
+        let (answer, wait) = tokio::sync::oneshot::channel::<Vec<std::net::SocketAddr>>();
+        let mut wait = Some(wait);
+        let mut pending = None;
+        let mut started = 0;
+        for _ in 0..5 {
+            let found = resolved(&mut pending, || {
+                started += 1;
+                let wait = wait.take().expect("a second resolution was started");
+                tokio::spawn(async move { Ok(wait.await.unwrap()) })
+            })
+            .await;
+            assert!(found.is_none(), "an overrun resolution is a sample not taken");
+            assert!(pending.is_some());
+        }
+        assert_eq!(started, 1);
+
+        let address: std::net::SocketAddr = "192.0.2.1:443".parse().unwrap();
+        answer.send(vec![address]).unwrap();
+        let found = resolved(&mut pending, || unreachable!("the one in flight is the one to wait on")).await;
+        assert_eq!(found.unwrap().unwrap(), [address]);
+        assert!(pending.is_none(), "the next round resolves afresh");
     }
 
     /// The deadline must stay under the kernel's first SYN retransmit, or a
