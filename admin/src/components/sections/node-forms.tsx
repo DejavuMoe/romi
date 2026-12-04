@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from "react"
 import { T } from "../../../../shared/i18n.ts"
 import { numericError } from "../../../../shared/validate.ts"
 import { agentCommand, api, changes, DEFAULT_REPORT_INTERVAL, GIB, pendingEdits, registrationCommand, trafficCorrection, type Node } from "@/lib/api"
@@ -39,12 +39,14 @@ function BandwidthField({ label, value, onChange }: { label: string; value: numb
 }
 
 // Tells the inspector whether a form holds edits, and stops telling it when
-// the form goes away.
+// the form goes away. Told before the page is shown again rather than after:
+// a save is confirmed in the same update that empties the form's edits, and
+// leaving at that moment must not be asked about edits that were just stored.
 function useDirtyReport(dirty: boolean, onDirty: (dirty: boolean) => void) {
   // The latest handler, kept for the effect below without re-running it.
   const report = useRef(onDirty)
-  useEffect(() => { report.current = onDirty })
-  useEffect(() => {
+  useLayoutEffect(() => { report.current = onDirty })
+  useLayoutEffect(() => {
     report.current(dirty)
     return () => report.current(false)
   }, [dirty])
