@@ -1,5 +1,4 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
-import { Toaster } from "sonner"
 import { T } from "../../shared/i18n.ts"
 import { Sidebar, MobileNavigation, SECTIONS } from "@/components/Navigation"
 import { Admin } from "@/components/Admin"
@@ -88,7 +87,7 @@ export default function App() {
   </div>
   if (!me.authed || admin === false) return <>
     <Login notice={notice} onDone={() => { setNotice(""); setInspect(null); setAdding(false); setRegistering(false); setPalette(false); void loadMe(); refresh() }} siteName={siteName} theme={theme} onTheme={toggleTheme} publicOpen={me.public_page} />
-    <Toaster position="top-center" theme={theme} /><Toasts />
+    <Toasts />
   </>
 
   const site = me.site || location.origin
@@ -152,6 +151,6 @@ export default function App() {
     {adding && <CreateNode nodes={sorted} beat={tick} onClose={() => setAdding(false)} onOpen={open} onSaved={refresh} {...access} />}
     {registering && <RegisterDialog nodes={sorted} beat={tick} reg={reg} onClose={() => setRegistering(false)} {...access} />}
     {palette && <Palette items={items} placeholder={T("搜索节点、页面或操作")} onClose={() => setPalette(false)} />}
-    <Toaster position="top-center" theme={theme} /><Toasts />
+    <Toasts />
   </>
 }

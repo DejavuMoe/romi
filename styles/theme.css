@@ -214,74 +214,6 @@
   --shadow-thumb: 0 1px 3px rgba(0, 0, 0, 0.45);
 }
 
-/* The names the panels built on the earlier components still read, pointed at
-   the tokens above so those panels share the palette until they move over. */
-:root {
-  --radius: var(--r-md);
-  --background: var(--bg);
-  --foreground: var(--text);
-  --card: var(--surface);
-  --card-foreground: var(--text);
-  --popover: var(--surface);
-  --popover-foreground: var(--text);
-  --primary: var(--accent);
-  --primary-foreground: var(--on-accent);
-  --secondary: var(--surface-3);
-  --secondary-foreground: var(--text-2);
-  --muted: var(--surface-3);
-  --muted-foreground: var(--text-3);
-  --destructive: var(--bad);
-  --border: var(--line-2);
-  --input: var(--line-3);
-  --ring: var(--focus);
-  --selection: var(--accent-soft);
-}
-
-@theme inline {
-  --default-font-family: var(--font-sans);
-  --default-transition-duration: 120ms;
-  --text-sm: 13px;
-  --text-sm--line-height: 1.5;
-  --radius-xs: var(--r-xs);
-  --radius-sm: var(--r-sm);
-  --radius-md: var(--r-md);
-  --radius-lg: var(--r-lg);
-  --radius-xl: var(--r-xl);
-  --shadow-xs: var(--shadow-1);
-  --shadow-sm: var(--shadow-1);
-  --shadow-md: var(--shadow-2);
-  --shadow-lg: var(--shadow-3);
-  --color-background: var(--bg);
-  --color-foreground: var(--text);
-  --color-card: var(--surface);
-  --color-card-foreground: var(--text);
-  --color-popover: var(--surface);
-  --color-popover-foreground: var(--text);
-  --color-primary: var(--accent);
-  --color-primary-foreground: var(--on-accent);
-  --color-secondary: var(--surface-3);
-  --color-secondary-foreground: var(--text-2);
-  --color-muted: var(--surface-3);
-  --color-muted-foreground: var(--text-3);
-  --color-accent: var(--surface-3);
-  --color-accent-foreground: var(--text);
-  --color-destructive: var(--bad);
-  --color-border: var(--line-2);
-  --color-input: var(--line-3);
-  --color-ring: var(--focus);
-  --color-chart-1: var(--series-1);
-  --color-chart-2: var(--series-2);
-  --color-chart-3: var(--series-3);
-  --color-chart-4: var(--series-4);
-  --color-chart-5: var(--series-5);
-  --color-ok: var(--ok-ink);
-  --color-warn: var(--warn-ink);
-}
-
-@layer base {
-  * { @apply border-border; }
-}
-
 /* ---- document --------------------------------------------------------------- */
 *,
 *::before,
@@ -432,8 +364,10 @@ textarea::-webkit-resizer {
   position: absolute;
   width: 1px;
   height: 1px;
+  margin: -1px;
   overflow: hidden;
   clip: rect(0 0 0 0);
+  clip-path: inset(50%);
   white-space: nowrap;
 }
 .icon {

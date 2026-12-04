@@ -1,5 +1,104 @@
 /* romi v15 — the panel: shell, node management, sections, sign-in. */
 
+/* ---- carried from the earlier panel stylesheet -------------------------------
+   Declarations the panel still renders with, kept ahead of every other rule in
+   this file. Element rules are wrapped in :where() so they never outrank a
+   control. */
+.admin-route {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.admin-route-body {
+  flex: 1;
+  min-width: 0;
+  max-width: 100%;
+}
+a {
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+.copy-value {
+  justify-self: start;
+  width: fit-content;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  font: 13px/20px var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.copy-value > span {
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.copy-value:hover {
+  color: var(--accent);
+}
+@media (max-width: 1100px) {
+  .copy-value {
+    min-height: 44px;
+  }
+}
+:where(input[type="checkbox"]) {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1.5px solid var(--line-3);
+  border-radius: var(--r-xs);
+  background: var(--surface);
+  color: var(--text);
+  vertical-align: middle;
+}
+:where(input[type="checkbox"]):checked {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+:where(input[type="checkbox"]):checked::before {
+  content: "";
+  width: 8px;
+  height: 4px;
+  border: solid currentColor;
+  border-width: 0 0 2px 2px;
+  transform: translateY(-1px) rotate(-45deg);
+}
+:where(input[type="checkbox"]):disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+:where(input[type="checkbox"]):focus-visible {
+  outline: none;
+}
+:where(summary) {
+  list-style: none;
+}
+:where(summary)::-webkit-details-marker {
+  display: none;
+}
+:where(summary)::marker {
+  content: "";
+}
+label:has(> input[type="checkbox"]) {
+  min-height: 32px;
+}
+@media (max-width: 767px), (pointer: coarse) {
+  label:has(> input[type="checkbox"]) {
+    min-height: 44px;
+  }
+}
+@media (forced-colors: active) {
+  :where(input[type="checkbox"]) {
+    appearance: auto;
+  }
+}
+
 /* ---- shell ------------------------------------------------------------------ */
 .admin {
   display: grid;

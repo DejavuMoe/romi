@@ -11,7 +11,7 @@ image carry this file.
 Inputs are the lockfiles resolved in a prepared build environment: crate
 sources from the cargo registry (`cargo metadata --locked`), bundled npm
 packages from `pnpm licenses list --prod`, and the license files in
-`licenses/`, which DuckDB's crate, the copied shadcn/ui components and the
+`licenses/`, which DuckDB's crate, the reset adapted from Tailwind CSS and the
 map data derived from world-atlas do not ship themselves. `check` regenerates
 the file and fails on any difference, so a dependency change cannot leave it
 behind.
@@ -34,9 +34,6 @@ TARGETS = (
 )
 BINARIES = (("server/Cargo.toml", "romi-hub", "Hub"), ("agent/Cargo.toml", "romi-agent", "Agent"))
 FRONTENDS = ("admin", "web")
-# Built from, not bundled as a package: the generated stylesheet carries
-# Tailwind's base layer, and shadcn/ui components were copied into admin/src.
-BUILD_INPUTS = ("tailwindcss",)
 LICENSE_FILE = re.compile(r"^(licen[cs]e|copying|notice|copyright)([-._].*)?$", re.IGNORECASE)
 
 
@@ -142,11 +139,6 @@ def npm_packages():
             for item in items:
                 for version, path in zip(item["versions"], item["paths"]):
                     add(item, version, path, label)
-    for name in BUILD_INPUTS:
-        path = (ROOT / "admin" / "node_modules" / name).resolve()
-        manifest = json.loads((path / "package.json").read_text(encoding="utf-8"))
-        add({"name": name, "license": manifest.get("license"), "homepage": manifest.get("homepage")},
-            manifest["version"], path, "generated stylesheet")
     return packages
 
 
@@ -162,7 +154,7 @@ def static_components():
         entry.append((path.name, normalized(path.read_text(encoding="utf-8"))))
     copied = {
         name: [(file, normalized((LICENSES / file).read_text(encoding="utf-8")))]
-        for name, file in (("shadcn", "shadcn-ui.txt"), ("world-atlas", "world-atlas.txt"))
+        for name, file in (("tailwindcss", "tailwindcss.txt"), ("world-atlas", "world-atlas.txt"))
     }
     return duckdb, copied
 
@@ -207,8 +199,11 @@ def render():
         rows.append((f"{name} {version}", entry["license"], ", ".join(sorted(entry["used_by"])),
                      entry["source"], entry["texts"]))
         collect(f"{name} {version}", entry["texts"])
-    rows.append(("shadcn/ui components", "MIT", "admin panel", "https://github.com/shadcn-ui/ui", copied["shadcn"]))
-    collect("shadcn/ui components", copied["shadcn"])
+    # styles/reset.css is adapted from Tailwind's Preflight; the package itself
+    # is not a dependency.
+    rows.append(("Tailwind CSS 4.3.3 Preflight", "MIT", "admin panel, status page",
+                 "https://github.com/tailwindlabs/tailwindcss", copied["tailwindcss"]))
+    collect("Tailwind CSS 4.3.3 Preflight", copied["tailwindcss"])
     # shared/land.ts rasterises land-110m.json, itself Natural Earth's public
     # domain 1:110m land; the ISC notice travels with the derived cells.
     rows.append(("world-atlas 2.0.2 land-110m", "ISC", "status page",

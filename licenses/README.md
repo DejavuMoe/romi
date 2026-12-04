@@ -6,7 +6,7 @@
 | 路径 | 来源 |
 | --- | --- |
 | `duckdb-v2.0.1/<组件>.txt` | [duckdb/duckdb](https://github.com/duckdb/duckdb/tree/v2.0.1/third_party) `v2.0.1` 标签下 `third_party/<组件>/` 的许可文件；`libduckdb-sys` 的 `bundled` + `parquet` 构建编入这些 C/C++ 组件（以 crate 内 `duckdb.tar.gz` 的 `manifest.json` 中 base、`core_functions` 与 `parquet` 引用的 `third_party` 目录为准），但发布的 crate 不含其许可 |
-| `shadcn-ui.txt` | [shadcn-ui/ui](https://github.com/shadcn-ui/ui) 的 `LICENSE.md`；`admin/src/components/ui/` 中的部分组件由其生成；这些文件仍在仓库中，但当前界面改用 `web/src/components/ui/` 的 v15 控件，不再渲染它们。`web/src/components/ui/` 不含其组件 |
+| `tailwindcss.txt` | [tailwindlabs/tailwindcss](https://github.com/tailwindlabs/tailwindcss) `v4.3.3` 的 `LICENSE`（MIT）；`styles/reset.css` 的元素重置改写自其 Preflight，项目不再依赖该包 |
 | `world-atlas.txt` | [topojson/world-atlas](https://github.com/topojson/world-atlas) `v2.0.2` 的 `LICENSE`（ISC）；`shared/land.ts` 的陆地格点由其 `land-110m.json` 栅格化而来，底层数据为 Natural Earth 1:110m 陆地（公有领域） |
 | `packages/<包名>.txt` | 发布包未附许可文件时，取自该包上游仓库的许可文件（`duckdb`、`react-remove-scroll-bar`） |
 
