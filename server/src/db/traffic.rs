@@ -65,7 +65,19 @@ impl Db {
                 let period = period_start(today, reset_day.max(1) as u32).to_string();
                 let (month_rx, month_tx) = current(&m_start, &period, m_rx, m_tx);
                 let (day_rx, day_tx) = current(&d_start, &day, d_rx, d_tx);
-                (id, Traffic { total_rx, total_tx, month_rx, month_tx, month_start: period, day_rx, day_tx })
+                let traffic = Traffic {
+                    total_rx,
+                    total_tx,
+                    month_rx,
+                    month_tx,
+                    month_start: period,
+                    day_rx,
+                    day_tx,
+                    // Nothing was folded to produce this reading.
+                    moved_rx: 0,
+                    moved_tx: 0,
+                };
+                (id, traffic)
             })
             .collect()
     }
@@ -228,7 +240,17 @@ fn accumulate_on(
             node_id, boot_id, rx, tx, total_rx, total_tx, month_rx, month_tx, period, day_rx, day_tx, today
         ])?;
     }
-    Ok(Traffic { total_rx, total_tx, month_rx, month_tx, month_start: period, day_rx, day_tx })
+    Ok(Traffic {
+        total_rx,
+        total_tx,
+        month_rx,
+        month_tx,
+        month_start: period,
+        day_rx,
+        day_tx,
+        moved_rx: d_rx,
+        moved_tx: d_tx,
+    })
 }
 
 /// Moves a node's period counters onto the period a changed reset day defines.

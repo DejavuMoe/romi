@@ -114,8 +114,11 @@ impl Distribution {
             bail!("{}: expected filename romi-agent, got {filename:?}", metadata_path.display());
         }
         let sha256 = field("sha256")?;
-        if sha256.len() != 64 || !sha256.bytes().all(|b| b.is_ascii_hexdigit()) {
-            bail!("{}: sha256 must be 64 hexadecimal characters", metadata_path.display());
+        // Lower case only. The digest is served as written and the Agent
+        // installer accepts nothing outside [0-9a-f], so an upper-case one would
+        // start a Hub whose every install then fails on the node.
+        if sha256.len() != 64 || !sha256.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) {
+            bail!("{}: sha256 must be 64 lower-case hexadecimal characters", metadata_path.display());
         }
         let size = metadata
             .get("size")
@@ -142,7 +145,7 @@ impl Distribution {
             bail!("{}: binary is {} bytes, metadata says {size}", binary_path.display(), bytes.len());
         }
         let actual = hex::encode(Sha256::digest(&bytes));
-        if actual != sha256.to_ascii_lowercase() {
+        if actual != sha256 {
             bail!("{}: binary SHA-256 does not match distribution metadata", binary_path.display());
         }
         if !is_elf(&bytes, &architecture) {
@@ -339,6 +342,26 @@ mod tests {
         not_elf[18] = 0xb7;
         fixture(&base, "0.1.0", &not_elf, &[]);
         assert!(Distribution::load(&base, "0.1.0").is_err());
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    /// The digest is served to the installer exactly as the metadata spells it,
+    /// and the installer refuses anything but lower-case hex. The digest here is
+    /// the right one in every respect but its case.
+    #[test]
+    fn an_upper_case_digest_is_refused_because_the_installer_would_refuse_it() {
+        let base = std::env::temp_dir().join(format!("romi-dist-case-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let bytes = elf();
+        let digest = hex::encode(Sha256::digest(&bytes));
+        fixture(&base, "0.1.0", &bytes, &[("sha256", json!(digest))]);
+        assert!(Distribution::load(&base, "0.1.0").is_ok(), "the same digest in lower case loads");
+
+        let upper = digest.to_ascii_uppercase();
+        assert_ne!(upper, digest, "a digest of digits alone would test nothing");
+        fixture(&base, "0.1.0", &bytes, &[("sha256", json!(upper))]);
+        let refused = Distribution::load(&base, "0.1.0").unwrap_err();
+        assert!(format!("{refused:#}").contains("lower-case"), "{refused:#}");
         let _ = fs::remove_dir_all(&base);
     }
 

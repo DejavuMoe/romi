@@ -68,10 +68,14 @@ pub(crate) struct AgentState {
     /// Wall-clock minute this session has already accounted for. A history row
     /// is written when a report arrives past it.
     pub last_minute: i64,
-    /// `(monotonic instant, total_rx, total_tx)` as of the last history row, so
-    /// the next one carries the average rate over the interval. Without it a row
-    /// would hold a single instantaneous reading -- a 1-in-60 sample of the
-    /// minute it describes. See [`report`].
+    /// `(monotonic instant of the last history row, rx, tx the agent's counters
+    /// have moved since)`, so the next row carries the average rate over the
+    /// interval. Without it a row would hold a single instantaneous reading -- a
+    /// 1-in-60 sample of the minute it describes. See [`report`].
+    ///
+    /// Bytes moved rather than the totals as they stood: the panel can correct a
+    /// total while the node is online, and a difference of totals would file
+    /// that correction as traffic in the minute it was made.
     ///
     /// An `Instant` rather than the wall clock the stamp comes from, because this
     /// is a duration. NTP stepping the clock backwards -- a fresh boot correcting
@@ -495,7 +499,7 @@ fn dispatch(app: &App, node_id: i64, session: u64, ip: &str, text: &str) -> Resu
             // every negative latency as a lost packet, so defaulting here would
             // render a malformed frame as an outage. The accumulator follows the
             // same rule for a counter it cannot read.
-            let latency = rpc.params.get("latency_ms").and_then(|v| v.as_i64());
+            let latency = rpc.params.get("latency_ms").and_then(|v| v.as_i64()).map(probe_latency);
             if let (true, Some(latency)) = (task_id > 0, latency) {
                 app.db.insert_ping(node_id, task_id, clock::now(), latency)?;
             }
@@ -503,6 +507,30 @@ fn dispatch(app: &App, node_id: i64, session: u64, ip: &str, text: &str) -> Resu
         other => debug!("node {node_id} sent unknown method {other}"),
     }
     Ok(false)
+}
+
+/// The longest round trip an agent can have measured, in milliseconds.
+///
+/// The agent abandons a handshake after 900 ms, deliberately under the kernel's
+/// one-second SYN retransmit, and reports -1 for it. A second is that deadline
+/// with room for a scheduler that was late reading the clock; nothing above it
+/// is a handshake this protocol lets an agent complete.
+const MAX_LATENCY_MS: i64 = 1_000;
+
+/// One probe reading as history stores it: a round trip within what an agent
+/// can measure, or -1 for a target that did not answer.
+///
+/// The figure is chosen by the reporter and reaches the chart unexamined. Any
+/// negative value is a timeout by contract, so it is stored as the one the
+/// contract names. A value past the ceiling is no measurement either, and
+/// keeping it would let a single frame set the scale of a probe's chart; it is
+/// filed as the timeout it must have been.
+fn probe_latency(reported: i64) -> i64 {
+    if (0..=MAX_LATENCY_MS).contains(&reported) {
+        reported
+    } else {
+        -1
+    }
 }
 
 /// Resolves one address against the local country database and stores the
@@ -623,29 +651,38 @@ fn report(app: &App, node_id: i64, mut metrics: serde_json::Value, entry: &mut A
     entry.metrics = metrics.clone();
     entry.last_seen = now;
     entry.minute.add(&metrics);
+    // Only what this report's counters added, never a difference of totals: a
+    // total also moves when the panel corrects it, and that is not traffic. A
+    // row built from it would show a spike nobody sent, and a later change of
+    // reset day would count the spike into the billing period.
+    if let Some((_, rx, tx)) = entry.mark.as_mut() {
+        *rx = rx.saturating_add(traffic.moved_rx);
+        *tx = tx.saturating_add(traffic.moved_tx);
+    }
 
     // The stored row summarises the interval since the previous row rather than
-    // the instant it is stamped with: the network rate from the totals this hub
-    // observed climb, every other averaged field from the mean of the reports in
-    // between. This is what makes the chart integrate to the totals beside it.
-    // The live view retains the report as it arrived.
+    // the instant it is stamped with: the network rate from the bytes this hub
+    // observed the counters climb, every other averaged field from the mean of
+    // the reports in between. This is what makes the chart integrate to the
+    // totals beside it. The live view retains the report as it arrived.
     let row = store.then(|| {
         let mut row = metrics.clone();
         entry.minute.write_into(&mut row);
-        if let (Some((since, rx0, tx0)), Some(obj)) = (entry.mark, row.as_object_mut()) {
+        if let (Some((since, rx, tx)), Some(obj)) = (entry.mark, row.as_object_mut()) {
             let elapsed = tick.saturating_duration_since(since).as_secs().max(1) as i64;
-            obj.insert("net_rx".into(), json!((traffic.total_rx - rx0).max(0) / elapsed));
-            obj.insert("net_tx".into(), json!((traffic.total_tx - tx0).max(0) / elapsed));
+            obj.insert("net_rx".into(), json!(rx / elapsed));
+            obj.insert("net_tx".into(), json!(tx / elapsed));
         }
         entry.last_minute = minute;
-        entry.mark = Some((tick, traffic.total_rx, traffic.total_tx));
+        entry.mark = Some((tick, 0, 0));
         entry.minute = Minute::default();
         row
     });
     // A session that has just started measures the next row's rate from its own
     // first report; without a mark the row would carry the agent's instantaneous
-    // reading rather than the average over the interval.
-    entry.mark.get_or_insert((tick, traffic.total_rx, traffic.total_tx));
+    // reading rather than the average over the interval. What that first report
+    // booked is left out, as it was moved before this session was watching.
+    entry.mark.get_or_insert((tick, 0, 0));
 
     if let Some(row) = &row {
         app.db.insert_metric(node_id, minute * 60, row)?;
@@ -936,8 +973,8 @@ mod tests {
     }
 
     /// A history row describes the minute preceding it rather than the instant it
-    /// is stamped with: the network rate from the totals the hub observed climb,
-    /// everything else from the mean of the reports in between.
+    /// is stamped with: the network rate from the bytes the hub observed the
+    /// counters climb, everything else from the mean of the reports in between.
     #[test]
     fn a_history_row_describes_its_whole_minute_not_one_instant() {
         let app = app();
@@ -975,6 +1012,34 @@ mod tests {
         // The live view still shows the instantaneous reading, which is its
         // purpose.
         assert_eq!(live_metrics(&app, id)["net_rx"], 0);
+    }
+
+    /// A total the panel corrects while the node is online is not traffic. The
+    /// minute's rate is what the agent's counters moved; taken from the totals,
+    /// the correction lands in the next row as a spike, and a later change of
+    /// reset day sums that row into the billing period.
+    #[test]
+    fn a_corrected_total_does_not_appear_in_history_as_traffic() {
+        let app = app();
+        let (id, _held) = connect(&app);
+        dispatch(&app, id, "ip", &report_json("boot-a", 1_000, 0)).unwrap();
+        // A minute of elapsed time behind the next report, as in the test above.
+        with_state(&app, id, |state| {
+            state.last_minute -= 1;
+            state.mark = Some((Instant::now() - Duration::from_secs(60), 0, 0));
+        });
+        // The node moved to new hardware and its lifetime figure is carried over.
+        let moved_in = 60_000_000_000;
+        app.db
+            .set_traffic(id, &crate::db::TrafficPatch { total_rx: Some(moved_in), ..Default::default() })
+            .unwrap();
+        // Meanwhile 60 MB actually arrived.
+        dispatch(&app, id, "ip", &report_json("boot-a", 1_000 + 60_000_000, 0)).unwrap();
+
+        let row = &app.db.metrics(id, 0, 60).unwrap()[0];
+        assert_eq!(row["net_rx"], 1_000_000, "60 MB over 60 s, without the 60 GB nobody sent");
+        // The correction itself stands, with the minute's bytes on top of it.
+        assert_eq!(live_metrics(&app, id)["total_rx"], moved_in + 60_000_000);
     }
 
     /// A reconnect arrives mid-minute, and that minute's row already holds the
@@ -1102,6 +1167,51 @@ mod tests {
             .collect();
         seen.sort();
         assert_eq!(seen, vec![(one, 42), (two, 15)], "each real task keeps its own result, and only those");
+    }
+
+    /// The latency is the reporter's to choose, and history keeps it for as long
+    /// as it keeps anything. Only two kinds of reading exist: a round trip the
+    /// agent could have measured before its own deadline, and the -1 that says
+    /// the target did not answer.
+    #[test]
+    fn a_latency_no_handshake_could_produce_is_stored_as_a_timeout() {
+        assert_eq!(probe_latency(i64::MAX), -1, "no handshake outlasts the agent's deadline");
+        assert_eq!(probe_latency(MAX_LATENCY_MS + 1), -1);
+        assert_eq!(probe_latency(-2), -1, "every negative reading is the one timeout value");
+        assert_eq!(probe_latency(i64::MIN), -1);
+        assert_eq!(probe_latency(-1), -1);
+        assert_eq!(probe_latency(0), 0, "a loopback handshake does round to zero");
+        assert_eq!(probe_latency(MAX_LATENCY_MS), MAX_LATENCY_MS);
+
+        // And through the frame an agent actually sends, one probe per reading
+        // because results in the same second replace one another.
+        let app = app();
+        let id = node(&app);
+        let send = |name: &str, latency: i64| {
+            let task = app
+                .db
+                .save_ping_task(&PingTask {
+                    id: 0,
+                    name: name.into(),
+                    target: "1.1.1.1:443".into(),
+                    interval: 60,
+                    nodes: vec![id],
+                })
+                .unwrap();
+            let frame = json!({"jsonrpc": "2.0", "method": "ping.result",
+                               "params": {"task_id": task, "latency_ms": latency}});
+            dispatch(&app, id, "ip", &frame.to_string()).unwrap();
+            task
+        };
+        let (huge, negative, slow) = (send("huge", i64::MAX), send("negative", -2), send("slow", 900));
+
+        let (rows, _) = app.db.ping_records(id, 0, 60).unwrap();
+        let row = |task: i64| rows.iter().find(|r| r["task_id"] == task).expect("one row per probe");
+        for lost in [huge, negative] {
+            assert!(row(lost)["latency"].is_null(), "filed as a timeout, so the bucket has no latency");
+            assert_eq!(row(lost)["loss"], 100);
+        }
+        assert_eq!(row(slow)["latency"], 900, "a slow answer inside the deadline is still an answer");
     }
 
     #[test]

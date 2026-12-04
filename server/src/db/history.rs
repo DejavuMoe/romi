@@ -289,7 +289,14 @@ fn close_bucket(out: &mut Vec<serde_json::Value>, open: &mut Vec<PingBucket>, ts
         let middle = match count {
             0 => None,
             n if n % 2 == 1 => Some(at(n / 2)),
-            n => Some((at(n / 2 - 1) + at(n / 2)) / 2),
+            // The midpoint from the gap rather than the sum: the values are
+            // sorted and none is negative, so the gap always fits, while two
+            // readings near i64::MAX added together wrap in a release build and
+            // panic in a debug one. The column holds whatever was once written.
+            n => {
+                let (lower, upper) = (at(n / 2 - 1), at(n / 2));
+                Some(lower + (upper - lower) / 2)
+            }
         };
         let mut row = serde_json::json!({"task_id": task, "ts": ts, "latency": middle});
         // Only when the bucket actually varied. At the hour and six-hour windows a

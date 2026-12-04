@@ -153,6 +153,14 @@ pub struct Traffic {
     pub month_start: String,
     pub day_rx: i64,
     pub day_tx: i64,
+    /// What the report `accumulate` just folded added to the counters above;
+    /// zero from any other reader. The totals cannot stand in for it: the panel
+    /// may correct them between two reports, and the difference would then read
+    /// as bytes the node moved. Not part of the public view.
+    #[serde(skip)]
+    pub moved_rx: i64,
+    #[serde(skip)]
+    pub moved_tx: i64,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
