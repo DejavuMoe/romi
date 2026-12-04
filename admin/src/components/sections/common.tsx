@@ -1,6 +1,6 @@
 import { useEffect, useId, useState, type ReactNode } from "react"
 
-import { api, ApiError } from "@/lib/api"
+import { api, ApiError, saveSettings } from "@/lib/api"
 import { intl, T } from "../../../../shared/i18n.ts"
 import { Button } from "../../../../web/src/components/ui/controls"
 import { Empty, Skeleton, toast } from "../../../../web/src/components/ui/feedback"
@@ -127,12 +127,18 @@ export function useSettings() {
     save: async (patch: Record<string, string>, options: { success?: string; quietStatus?: number } = {}): Promise<Error | null> => {
       setError("")
       try {
-        await api("/settings", { method: "PUT", body: JSON.stringify(patch) })
-        toast(options.success ?? T("已保存"))
+        const { fresh, stale } = await saveSettings<Settings>(patch, () => toast(options.success ?? T("已保存")))
+        if (!fresh) {
+          // The save landed and only the read after it failed. What was sent is
+          // what is saved, so the form is no longer pending; the failed read is
+          // a load error, not a refusal of the save.
+          setSaved((old) => ({ ...old, ...patch }))
+          setError(stale?.message || "网络错误")
+          return null
+        }
         // Only the saved keys and the `*_set` flags are taken from the hub: a
         // credential comes back as a flag, so the typed value must not linger,
         // while another card's unsaved edits on the same page must survive.
-        const fresh = await api<Settings>("/settings")
         setSaved(fresh)
         setS((old) => {
           const next = { ...old }

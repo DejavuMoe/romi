@@ -30,6 +30,26 @@ for (const file of files) {
     if (/[一-鿿]/.test(key) && !Object.hasOwn(en, key)) missing.push(`${relative(root, file)}: ${key}`)
   }
 }
+// A message an ApiError is constructed with reaches T() as `error.message`, not
+// as a literal, so the scan above cannot see it. Every Chinese literal among
+// the arguments of `new ApiError(...)` is held to the same rule.
+for (const file of files) {
+  const source = readFileSync(file, "utf8")
+  for (const call of source.matchAll(/\bnew ApiError\(/g)) {
+    let depth = 1
+    for (let i = call.index + call[0].length; i < source.length && depth > 0; i++) {
+      if (source[i] === "(") depth++
+      else if (source[i] === ")") depth--
+      else if (source[i] === '"') {
+        const end = /^(?:[^"\\\n]|\\.)*"/.exec(source.slice(i + 1))
+        if (!end) break
+        const key = JSON.parse(`"${end[0]}`) as string
+        if (/[一-鿿]/.test(key) && !Object.hasOwn(en, key)) missing.push(`${relative(root, file)}: ${key}`)
+        i += end[0].length
+      }
+    }
+  }
+}
 assert.deepEqual(missing, [], "texts without an English entry")
 
 const holes = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort()

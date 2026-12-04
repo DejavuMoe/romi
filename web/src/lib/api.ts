@@ -51,7 +51,7 @@ export function useNodes() {
   // Set when the hub answers 401: the status page has been closed to anonymous
   // callers since this tab loaded. The hub also ends the stream, so this surfaces
   // on the fallback fetch the reconnect starts; a close allows a client to
-  // re-query its state but cannot compel it.
+  // re-query its state but cannot compel it. It clears when a list arrives again.
   const [closed, setClosed] = useState(false)
   // One more on every list received, for the marks that pulse with the stream.
   const [tick, setTick] = useState(0)
@@ -69,6 +69,12 @@ export function useNodes() {
     let poll: ReturnType<typeof setInterval> | null = null
     let retry: ReturnType<typeof setTimeout> | null = null
     let closed = false
+    // The hub answered 401. Unlike the panel, which stops asking until someone
+    // signs in, this page keeps the poll: nothing else tells it the status page
+    // was opened again. The stream would be refused the same way, so it is not
+    // attempted until the poll succeeds -- one request every five seconds, not
+    // that and a failed handshake.
+    let refused = false
 
     const receive = (list: Node[]) => {
       const safe = safeNodes(list)
@@ -82,10 +88,28 @@ export function useNodes() {
 
     const fetchOnce = () =>
       api<{ nodes: Node[] }>("/nodes")
-        .then((d) => receive(d.nodes))
+        .then((d) => {
+          receive(d.nodes)
+          if (refused && !closed) {
+            refused = false
+            connect()
+          }
+        })
         .catch((e: Error) => {
           setError(e.message)
-          if (e instanceof ApiError && e.status === 401) setClosed(true)
+          if (e instanceof ApiError && e.status === 401) {
+            setClosed(true)
+            if (closed || refused) return
+            refused = true
+            setStreaming(false)
+            if (retry) {
+              clearTimeout(retry)
+              retry = null
+            }
+            socket?.close()
+            socket = null
+            poll ??= setInterval(fetchOnce, 5000)
+          }
         })
 
     fetchOnce()
@@ -96,14 +120,17 @@ export function useNodes() {
     // outlives a deploy would remain on the fallback poll for the rest of its
     // life, refreshing at a fifth of the live rate with no indication.
     const connect = () => {
+      let ws: WebSocket
       try {
-        socket = new WebSocket(url)
+        ws = new WebSocket(url)
       } catch {
         setStreaming(false)
         poll ??= setInterval(fetchOnce, 5000)
         return
       }
-      socket.onmessage = (event) => {
+      socket = ws
+      ws.onmessage = (event) => {
+        if (socket !== ws) return
         receive(JSON.parse(event.data).nodes)
         setStreaming(true)
         // The stream has returned; the poll was only covering for it.
@@ -112,9 +139,10 @@ export function useNodes() {
           poll = null
         }
       }
-      socket.onerror = () => socket?.close()
-      socket.onclose = () => {
-        if (closed) return
+      ws.onerror = () => ws.close()
+      ws.onclose = () => {
+        // A stream this effect has already let go of has nothing to restart.
+        if (closed || socket !== ws) return
         setStreaming(false)
         poll ??= setInterval(fetchOnce, 5000)
         retry = setTimeout(connect, 5000)

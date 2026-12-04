@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 
 import type { Node } from "../../../shared/nodes.ts"
-import { api, ApiError } from "../../../shared/http.ts"
+import { api, ApiError, refusal, unreachable } from "../../../shared/http.ts"
 import { record, safeNodes } from "../../../web/src/lib/api.ts"
 export type { Node, Metrics } from "../../../shared/nodes.ts"
 export { api, ApiError } from "../../../shared/http.ts"
@@ -34,6 +34,15 @@ export function trafficCorrection(
       .filter(([, value]) => String(value).trim() !== "")
       .map(([key, value]) => [key, Math.round(Number(value) * GIB)]),
   )
+}
+
+/**
+ * Whether a form holds anything to send. An emptied counter means "leave it
+ * unchanged" and sends nothing (see `trafficCorrection`), so on its own it is
+ * not a pending edit: saving it would report a save that never happened.
+ */
+export function pendingEdits<T extends Record<string, string>>(pristine: T, typed: T, counters: readonly (keyof T)[]): boolean {
+  return (Object.keys(changes(pristine, typed)) as (keyof T)[]).some((key) => !counters.includes(key) || typed[key].trim() !== "")
 }
 
 /** Private, carrier-grade NAT, loopback or link-local: unreachable from outside the machine's own network. */
@@ -103,26 +112,52 @@ export async function upload<T>(
     // the hub may be applying. Earlier chunks change nothing and stay abortable.
     const final = offset + CHUNK >= file.size
     if (final) onFinalChunk?.()
-    const res = await fetch(`/api${path}?offset=${offset}&total=${file.size}`, {
-      method: "POST",
-      headers: { ...headers, "content-type": "application/octet-stream" },
-      body: file.slice(offset, offset + CHUNK),
-      signal: final ? undefined : signal,
-    })
+    const chunkSignal = final ? undefined : signal
+    let res: Response
+    try {
+      res = await fetch(`/api${path}?offset=${offset}&total=${file.size}`, {
+        method: "POST",
+        headers: { ...headers, "content-type": "application/octet-stream" },
+        body: file.slice(offset, offset + CHUNK),
+        signal: chunkSignal,
+      })
+    } catch (e) {
+      // As api() reports it: an abort is passed on, anything else is the
+      // connection, in the interface's words rather than the browser's.
+      if (chunkSignal?.aborted || (e as Error)?.name === "AbortError") throw e
+      throw unreachable(e)
+    }
     if (!res.ok) {
       // A 413 never reached the hub: the proxy in front answered, and only its
       // own logs record it. The message names the setting responsible.
-      throw new ApiError(
-        res.status,
-        res.status === 413
-          ? "反向代理拒收了 4 MiB 的分片，把 nginx 的 client_max_body_size 调到 8m"
-          : (await res.text()) || res.statusText,
-      )
+      if (res.status === 413) throw new ApiError(413, "反向代理拒收了 4 MiB 的分片，把 nginx 的 client_max_body_size 调到 8m")
+      // Any other refusal is worded as api() words it: the hub's own text is
+      // shown, a proxy's page is not.
+      throw await refusal(res)
     }
     last = res
     onProgress?.(Math.min(offset + CHUNK, file.size))
   }
   return last!.json()
+}
+
+/**
+ * Saves a settings patch, then reads the settings back. The two answers are
+ * kept apart: a refused save rejects, while a save that landed resolves even
+ * when the read after it fails -- `stale` then carries that failure and `fresh`
+ * is null. `onSaved` runs between the two, once the save is known to have landed.
+ */
+export async function saveSettings<S>(
+  patch: Record<string, string>,
+  onSaved?: () => void,
+): Promise<{ fresh: S; stale: null } | { fresh: null; stale: Error }> {
+  await api("/settings", { method: "PUT", body: JSON.stringify(patch) })
+  onSaved?.()
+  try {
+    return { fresh: await api<S>("/settings"), stale: null }
+  } catch (e) {
+    return { fresh: null, stale: e as Error }
+  }
 }
 
 /**

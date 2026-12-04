@@ -4,7 +4,7 @@ import { place } from "../../../shared/geo.ts"
 import { T } from "../../../shared/i18n.ts"
 import { api, spark, type Node } from "../lib/api"
 import { bandwidth, bytes, continuousUptime, date, dateTime, expiry, MODES, osName, pair, price, tone, uptime } from "../lib/format"
-import { cx, useNow } from "../lib/hooks"
+import { cx, plainClick, useNow } from "../lib/hooks"
 import { HistoryChart, HistoryTable, QuotaBar, Ring, type ChartKind, type ChartSeries, type ColumnKind } from "./charts"
 import { nodeFacts, outage, systemLine } from "./Fleet"
 import { Globe } from "./Globe"
@@ -483,7 +483,7 @@ export function NodeDetail({ node, beat, theme, admin = false, onBack, backLabel
   }
   return (
     <article className="detail" data-status={f.status}>
-      <a className="back-link" href={backHref} onClick={(e) => { e.preventDefault(); onBack() }}>
+      <a className="back-link" href={backHref} onClick={(e) => { if (!plainClick(e)) return; e.preventDefault(); onBack() }}>
         <Icon name="arrow-left" size={16} />
         {backLabel ?? T("全部节点")}
       </a>
