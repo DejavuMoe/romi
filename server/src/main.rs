@@ -1271,4 +1271,43 @@ mod tests {
         assert!(!version_line().contains("monitor"), "the inherited product name must be gone");
         assert_eq!(DEFAULT_DATABASE, "romi.db");
     }
+
+    /// Over random dates, cycles and anchors: a renewal lands on the anchor's
+    /// schedule, on the first date of it that is not in the past, and reaches the
+    /// same date whether the node was seen once or at a step on the way.
+    #[test]
+    fn a_renewal_is_the_first_date_of_the_anchors_schedule_that_is_not_past() {
+        use rand::{rngs::StdRng, Rng, SeedableRng};
+        let mut rng = StdRng::seed_from_u64(6);
+        let cycles = ["monthly", "quarterly", "semiannual", "yearly", "biennial", "triennial"];
+        for _ in 0..20_000 {
+            let cycle = cycles[rng.random_range(0..cycles.len())];
+            let step = cycle_months(cycle).unwrap();
+            let anchor = Date::from_days(rng.random_range(10_000..30_000)).unwrap();
+            // A stored date on the anchor's schedule, as earlier renewals leave it.
+            let expires = anchor.add_months(step * rng.random_range(0..6)).unwrap();
+            let today = Date::from_days(expires.days() + rng.random_range(-30..2_000)).unwrap();
+            let case = format!("{cycle} from {anchor}, due {expires}, seen {today}");
+
+            assert_eq!(renewed(expires, Some(anchor), "once", today), None, "{case}");
+            let rolled = renewed(expires, Some(anchor), cycle, today);
+            if expires >= today {
+                assert_eq!(rolled, None, "{case}: a date not yet past was moved");
+                continue;
+            }
+            let (next, kept) = rolled.unwrap();
+            assert_eq!(kept, anchor, "{case}");
+            assert!(next >= today, "{case}: renewed to {next}, already past");
+            let months = (next.year() - anchor.year()) * 12 + next.month() as i32 - anchor.month() as i32;
+            assert!(months > 0 && months % step as i32 == 0, "{case}: {next} is {months} months on");
+            assert_eq!(anchor.add_months(months as u32), Some(next), "{case}: off the anchor's day");
+            let before = anchor.add_months(months as u32 - step).unwrap();
+            assert!(before < today, "{case}: {before} was already enough");
+
+            let midway = Date::from_days(rng.random_range(expires.days() + 1..=today.days())).unwrap();
+            let (first, anchored) = renewed(expires, Some(anchor), cycle, midway).unwrap();
+            let stepped = renewed(first, Some(anchored), cycle, today).map_or(first, |(date, _)| date);
+            assert_eq!(stepped, next, "{case}: seen on {midway} first");
+        }
+    }
 }

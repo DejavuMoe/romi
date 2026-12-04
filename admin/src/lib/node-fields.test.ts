@@ -81,4 +81,30 @@ for (const [text, from, to] of [["750", "Mbps", "Gbps"], ["0.3", "Gbps", "Mbps"]
   assert.equal(next.value, bandwidthMbps(text, from))
 }
 
+// Over byte counts of every size, drawn from a fixed seed: the text shown for a
+// stored allowance saves back to the same bytes, and switching the unit any
+// number of times keeps them.
+{
+  let state = 0x726f6d69
+  const random = () => {
+    state = (state + 0x6d2b79f5) | 0
+    let t = Math.imul(state ^ (state >>> 15), 1 | state)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+  const units = ["GB", "TB"] as const
+  for (let i = 0; i < 5000; i++) {
+    const bytes = Math.floor(random() * 2 ** Math.floor(random() * 54))
+    let unit: (typeof units)[number] = units[Math.floor(random() * 2)]
+    let text = quotaText(bytes, unit)
+    assert.equal(quotaBytes(text, unit), bytes, `${bytes} bytes shown as ${text} ${unit}`)
+    for (let hop = 0; hop < 4; hop++) {
+      const to = units[Math.floor(random() * 2)]
+      text = switchQuotaUnit(text, unit, to)
+      unit = to
+      assert.equal(quotaBytes(text, unit), bytes, `${bytes} bytes after switching to ${unit}: ${text}`)
+    }
+  }
+}
+
 console.log("quota unit switch and bandwidth field conversions passed")
