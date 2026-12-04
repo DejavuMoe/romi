@@ -119,6 +119,28 @@ export const test = base.extend({
 
 export { expect }
 
+/**
+ * For a test that rewrites the frames of a real stream: returns a function that
+ * takes each message the hub sent and gives back the whole node list after it,
+ * as `{ nodes, admin }`. The hub sends the whole list once and then only what
+ * changed, which a rewrite of `nodes` cannot be applied to.
+ */
+export function wholeFrames() {
+  let nodes = []
+  let admin
+  return (message) => {
+    const frame = JSON.parse(message)
+    if (typeof frame.admin === 'boolean') admin = frame.admin
+    if (frame.nodes) nodes = frame.nodes
+    else if (frame.ids) {
+      const held = new Map(nodes.map((node) => [node.id, node]))
+      for (const patch of frame.changed) held.set(patch.id, { ...held.get(patch.id), ...patch })
+      nodes = frame.ids.map((id) => held.get(id))
+    }
+    return { nodes, admin }
+  }
+}
+
 export async function signIn(page) {
   await page.goto('/admin/')
   await page.getByLabel('账号', { exact: true }).fill('admin')

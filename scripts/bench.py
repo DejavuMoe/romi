@@ -312,7 +312,9 @@ class Bench:
         unmatched = [0]
         def observe(payload):
             now = time.monotonic()
-            for node in json.loads(payload).get('nodes', []):
+            frame = json.loads(payload)
+            # A stream of changes carries the reports that moved in `changed`.
+            for node in frame.get('nodes') or frame.get('changed', []):
                 history = recent.get(node['id'])
                 if history and node.get('metrics'):
                     marker = node['metrics'].get('uptime')
@@ -323,7 +325,8 @@ class Bench:
                     else:
                         unmatched[0] += 1
         cookie = '; '.join(f'{c.name}={c.value}' for c in self.cookies)
-        viewers = [Socket('127.0.0.1', self.hub.port, '', '/api/ws', cookie, observe if i == 0 else None)
+        stream = '/api/ws?delta=1' if args.delta else '/api/ws'
+        viewers = [Socket('127.0.0.1', self.hub.port, '', stream, cookie, observe if i == 0 else None)
                    for i in range(args.viewers)]
         storage = self.db_stats()
         engine = storage.get('engine', 'unknown')
@@ -482,7 +485,7 @@ class Bench:
             'engine': engine,
             'binary_bytes': self.binary.stat().st_size,
             'workload': {'nodes': args.nodes, 'interval_s': args.interval, 'readers': args.readers,
-                         'seconds': args.seconds, 'target_report_rate': args.rate, 'viewers': args.viewers,
+                         'seconds': args.seconds, 'target_report_rate': args.rate, 'viewers': args.viewers, 'delta': args.delta,
                          'staggered_reports': args.stagger},
             'live_view': {
                 'frames': viewer_frames, 'bytes_per_second': round(viewer_bytes / elapsed, 1),
@@ -535,6 +538,8 @@ def main():
                         help='target total reports per second; sets interval = nodes / rate')
     parser.add_argument('--readers', type=int, default=4)
     parser.add_argument('--viewers', type=int, default=0)
+    parser.add_argument('--delta', action='store_true',
+                        help='viewers ask for changes only after the first frame, as the pages do')
     parser.add_argument('--stagger', action='store_true', help='deterministic distributed Agent phases')
     parser.add_argument('--seconds', type=float, default=20.0, help='measured ingest window')
     parser.add_argument('--samples', type=int, default=30, help='probe requests per latency figure')

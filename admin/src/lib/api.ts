@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react"
 
 import type { Node } from "../../../shared/nodes.ts"
 import { api, ApiError, refusal, unreachable } from "../../../shared/http.ts"
-import { record, reportPolling, safeNodes } from "../../../web/src/lib/api.ts"
+import { follower, PARK_AFTER, record, reportPolling, safeNodes, streamUrl } from "../../../web/src/lib/api.ts"
 export type { Node, Metrics } from "../../../shared/nodes.ts"
 export { api, ApiError } from "../../../shared/http.ts"
 
@@ -227,12 +227,17 @@ export function useNodes() {
     let poll: ReturnType<typeof setInterval> | null = null
     let retry: ReturnType<typeof setTimeout> | null = null
     let closed = false
-    const receive = (frame: { nodes: Node[]; admin: boolean }) => {
+    // A hidden tab lets its stream go after half a minute and takes it up
+    // again when shown; see the status page's `useNodes`.
+    let parked = false
+    let park: ReturnType<typeof setTimeout> | null = null
+    const receive = (nodes: Node[], admin?: boolean) => {
       settle()
-      const list = safeNodes(frame.nodes)
+      const list = safeNodes(nodes)
       record(list)
       setNodes(list)
-      setAdmin(frame.admin)
+      // A frame that only says nothing changed does not repeat it.
+      if (typeof admin === "boolean") setAdmin(admin)
       setError(null)
       setTick((n) => n + 1)
       setUpdated(Date.now())
@@ -243,8 +248,7 @@ export function useNodes() {
     // in -- retrying would ask the same refused question every five seconds and
     // reopen the stream forever behind an unattended login form. Retrying is
     // what covers an unreachable hub; it cannot make a refusal succeed.
-    const stop = () => {
-      closed = true
+    const halt = () => {
       socket?.close()
       socket = null
       if (poll) {
@@ -256,10 +260,14 @@ export function useNodes() {
         retry = null
       }
     }
+    const stop = () => {
+      closed = true
+      halt()
+    }
 
     const fetchOnce = () =>
       api<{ nodes: Node[]; admin: boolean }>("/nodes")
-        .then((frame) => { receive(frame); setPolled(true) })
+        .then((frame) => { receive(frame.nodes, frame.admin); setPolled(true) })
         .catch((e: Error) => {
           settle()
           setError(e.message)
@@ -274,21 +282,27 @@ export function useNodes() {
 
     fetchOnce()
 
-    const url = `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/ws`
     // A hub restart closes every stream. Without reconnecting, a page that
     // outlives a deploy would remain on the fallback poll for the rest of its
     // life, refreshing at a fifth of the live rate with no indication.
     const connect = () => {
+      let ws: WebSocket
       try {
-        socket = new WebSocket(url)
+        ws = new WebSocket(streamUrl())
       } catch {
         setStreaming(false); setPolled(false)
         poll ??= setInterval(fetchOnce, 5000)
         return
       }
-      socket.onmessage = (event) => {
+      socket = ws
+      const follow = follower()
+      ws.onmessage = (event) => {
+        if (socket !== ws) return
         const frame = JSON.parse(event.data)
-        receive(frame)
+        const list = follow(frame)
+        // A frame that does not follow the last: start over from a whole list.
+        if (!list) return ws.close()
+        receive(list, frame.admin)
         setStreaming(true); setPolled(false)
         // The stream has returned; the poll was only covering for it.
         if (poll) {
@@ -296,9 +310,10 @@ export function useNodes() {
           poll = null
         }
       }
-      socket.onerror = () => socket?.close()
-      socket.onclose = () => {
-        if (closed) return
+      ws.onerror = () => ws.close()
+      ws.onclose = () => {
+        // A stream this effect has already let go of has nothing to restart.
+        if (closed || socket !== ws) return
         setStreaming(false); setPolled(false)
         poll ??= setInterval(fetchOnce, 5000)
         retry = setTimeout(connect, 5000)
@@ -306,7 +321,30 @@ export function useNodes() {
     }
     connect()
 
-    return stop
+    const visibility = () => {
+      if (document.hidden) {
+        park ??= setTimeout(() => {
+          park = null
+          if (closed) return
+          parked = true
+          halt()
+        }, PARK_AFTER)
+        return
+      }
+      if (park) clearTimeout(park)
+      park = null
+      if (!parked || closed) return
+      parked = false
+      fetchOnce()
+      connect()
+    }
+    document.addEventListener("visibilitychange", visibility)
+
+    return () => {
+      document.removeEventListener("visibilitychange", visibility)
+      if (park) clearTimeout(park)
+      stop()
+    }
   }, [reload])
 
   // `refresh` is also how the panel resumes after signing in: the effect reruns,

@@ -55,7 +55,7 @@ pub struct App {
     /// Last rendered node list per audience, `[public, admin]`, with the
     /// millisecond it was built. Shared by every browser stream so viewers do
     /// not multiply the query load. See `api::live_snapshot`.
-    pub snapshot: Mutex<[(i64, axum::extract::ws::Utf8Bytes); 2]>,
+    pub snapshot: Mutex<[api::Snapshot; 2]>,
     /// Expensive password verification is bounded per Hub instance. Keeping the
     /// permit in application state isolates independent test/runtime instances
     /// without changing the production limit.
@@ -104,7 +104,7 @@ impl App {
             db,
             agents: RwLock::default(),
             agents_admin: Mutex::new(()),
-            snapshot: Mutex::new([(0, Default::default()), (0, Default::default())]),
+            snapshot: Mutex::new(Default::default()),
             password_gate: tokio::sync::Semaphore::new(auth::PASSWORD_CHECKS),
             history_gate: [
                 Arc::new(tokio::sync::Semaphore::new(api::HISTORY_SLOTS)),

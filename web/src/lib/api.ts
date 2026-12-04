@@ -17,6 +17,47 @@ export function safeNodes(nodes: Node[]): Node[] {
   })
 }
 
+/**
+ * A stream frame: the whole list, or the fields that changed since the frame
+ * numbered `base`. `ids` is the list's order after the change, and is absent
+ * from a frame that only says nothing was built since the last one.
+ */
+export type Frame =
+  | { seq?: number; nodes: Node[]; admin?: boolean }
+  | { seq: number; base: number; ids?: number[]; changed: (Partial<Node> & { id: number })[]; admin?: boolean }
+
+/** Where the stream is, asking for changes only after its first frame. */
+export const streamUrl = () => `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/ws?delta=1`
+
+/** How long a tab stays hidden before it lets go of its stream. */
+export const PARK_AFTER = 30_000
+
+/**
+ * Follows one stream: takes each frame and returns the whole list after it.
+ * Null means the frame does not follow the one held; the caller drops the
+ * stream, and the next one starts from a whole list.
+ */
+export function follower() {
+  let seq: number | null = null
+  let list: Node[] = []
+  return (frame: Frame): Node[] | null => {
+    if ("nodes" in frame) {
+      seq = frame.seq ?? null
+      list = frame.nodes
+      return list
+    }
+    if (seq === null || frame.base !== seq) return null
+    if (!frame.ids) return list
+    const held = new Map(list.map((node) => [node.id, node]))
+    for (const patch of frame.changed) held.set(patch.id, { ...held.get(patch.id), ...patch } as Node)
+    const next = frame.ids.map((id) => held.get(id))
+    if (next.some((node) => !node)) return null
+    seq = frame.seq
+    list = next as Node[]
+    return list
+  }
+}
+
 /** One live sample of a node, as the hub pushed it. */
 export type Spark = { t: number; cpu: number | null; mem: number | null; rx: number | null; tx: number | null; tcp: number | null; procs: number | null }
 
@@ -95,6 +136,11 @@ export function useNodes() {
     // attempted until the poll succeeds -- one request every five seconds, not
     // that and a failed handshake.
     let refused = false
+    // A tab nobody is looking at has no use for a list every two seconds, and
+    // the hub pays for each one it sends. Hidden for half a minute, the page
+    // lets the stream go; shown again, it asks for the list and reconnects.
+    let parked = false
+    let park: ReturnType<typeof setTimeout> | null = null
 
     const receive = (list: Node[]) => {
       const safe = safeNodes(list)
@@ -111,7 +157,7 @@ export function useNodes() {
         .then((d) => {
           receive(d.nodes)
           setPolled(true)
-          if (refused && !closed) {
+          if (refused && !closed && !parked) {
             refused = false
             connect()
           }
@@ -121,7 +167,7 @@ export function useNodes() {
           setError(e.message)
           if (e instanceof ApiError && e.status === 401) {
             setClosed(true)
-            if (closed || refused) return false
+            if (closed || refused || parked) return false
             refused = true
             setStreaming(false); setPolled(false)
             if (retry) {
@@ -138,23 +184,26 @@ export function useNodes() {
     void fetchOnce()
     again.current = fetchOnce
 
-    const url = `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/ws`
     // A hub restart closes every stream. Without reconnecting, a page that
     // outlives a deploy would remain on the fallback poll for the rest of its
     // life, refreshing at a fifth of the live rate with no indication.
     const connect = () => {
       let ws: WebSocket
       try {
-        ws = new WebSocket(url)
+        ws = new WebSocket(streamUrl())
       } catch {
         setStreaming(false); setPolled(false)
         poll ??= setInterval(fetchOnce, 5000)
         return
       }
       socket = ws
+      const follow = follower()
       ws.onmessage = (event) => {
         if (socket !== ws) return
-        receive(JSON.parse(event.data).nodes)
+        const list = follow(JSON.parse(event.data))
+        // A frame that does not follow the last: start over from a whole list.
+        if (!list) return ws.close()
+        receive(list)
         setStreaming(true); setPolled(false)
         // The stream has returned; the poll was only covering for it.
         if (poll) {
@@ -173,11 +222,37 @@ export function useNodes() {
     }
     connect()
 
+    const visibility = () => {
+      if (document.hidden) {
+        park ??= setTimeout(() => {
+          park = null
+          parked = true
+          // Let go of, not lost: `onclose` ignores a socket no longer held.
+          socket?.close()
+          socket = null
+          if (poll) clearInterval(poll)
+          if (retry) clearTimeout(retry)
+          poll = retry = null
+        }, PARK_AFTER)
+        return
+      }
+      if (park) clearTimeout(park)
+      park = null
+      if (!parked) return
+      parked = false
+      void fetchOnce()
+      if (refused) poll ??= setInterval(fetchOnce, 5000)
+      else connect()
+    }
+    document.addEventListener("visibilitychange", visibility)
+
     return () => {
       closed = true
+      document.removeEventListener("visibilitychange", visibility)
       socket?.close()
       if (poll) clearInterval(poll)
       if (retry) clearTimeout(retry)
+      if (park) clearTimeout(park)
     }
   }, [])
 

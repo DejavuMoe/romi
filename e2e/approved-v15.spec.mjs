@@ -1,5 +1,5 @@
 // The approved v15 status page, measured on a disposable real Hub.
-import { test, expect, signIn } from './fixtures.mjs'
+import { test, expect, signIn, wholeFrames } from './fixtures.mjs'
 
 const NAMES = ['Tokyo edge-01', 'Singapore core-02', 'Frankfurt eu-01']
 // A test Hub has no country database, so the stream is given places to put the
@@ -18,9 +18,10 @@ async function located(page) {
     const response = await route.fetch()
     await route.fulfill({ response, json: locate(await response.json()) })
   })
-  await page.routeWebSocket('**/api/ws', (ws) => {
+  await page.routeWebSocket(/\/api\/ws(\?|$)/, (ws) => {
     const server = ws.connectToServer()
-    server.onMessage((message) => ws.send(JSON.stringify(locate(JSON.parse(message)))))
+    const whole = wholeFrames()
+    server.onMessage((message) => ws.send(JSON.stringify(locate(whole(message)))))
   })
 }
 
@@ -322,10 +323,54 @@ test('status tiles filter the fleet and search narrows it', async ({ page, hub }
   await expect(never).toHaveAttribute('aria-pressed', 'false')
 })
 
+test('a hidden tab lets its stream go after half a minute and takes it up again when shown', async ({ page, hub }) => {
+  await seed(hub)
+  const streams = []
+  await page.routeWebSocket(/\/api\/ws(\?|$)/, (ws) => {
+    const stream = { open: true, frames: 0 }
+    streams.push(stream)
+    const server = ws.connectToServer()
+    server.onMessage((message) => { stream.frames++; ws.send(message) })
+    ws.onClose(() => { stream.open = false; server.close() })
+  })
+  await page.clock.install()
+  await open(page)
+  const badge = page.locator('.hero-top .live')
+  await expect(badge).toHaveAttribute('data-live', 'true')
+  expect(streams).toHaveLength(1)
+
+  const show = (shown) => page.evaluate((hidden) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }, !shown)
+  // A glance at another tab costs nothing: the stream is kept.
+  await show(false)
+  await page.clock.runFor(20_000)
+  await show(true)
+  await page.clock.runFor(20_000)
+  expect(streams[0].open).toBe(true)
+
+  await show(false)
+  await page.clock.runFor(31_000)
+  await expect.poll(() => streams[0].open).toBe(false)
+  // Let go of, not lost: nothing reconnects or polls behind a hidden tab.
+  const lists = []
+  page.on('request', (request) => { if (new URL(request.url()).pathname === '/api/nodes') lists.push(request.url()) })
+  await page.clock.runFor(30_000)
+  expect(streams).toHaveLength(1)
+  expect(lists).toHaveLength(0)
+
+  await show(true)
+  await expect.poll(() => streams.length).toBe(2)
+  await expect.poll(() => streams[1].frames).toBeGreaterThan(0)
+  await expect(badge).toHaveAttribute('data-live', 'true')
+  await expect(page.locator('.fleet .notice')).toHaveCount(0)
+})
+
 test('a dropped stream reads as reconnecting while the poll still answers, until it returns', async ({ page, hub }) => {
   await seed(hub)
   const streams = []
-  await page.routeWebSocket('**/api/ws', (ws) => {
+  await page.routeWebSocket(/\/api\/ws(\?|$)/, (ws) => {
     const stream = { ws, frames: 0 }
     streams.push(stream)
     const server = ws.connectToServer()
@@ -380,9 +425,10 @@ async function staged(page) {
     if (response.status() !== 200) return route.fulfill({ response })
     await route.fulfill({ response, json: stage(await response.json()) })
   })
-  await page.routeWebSocket('**/api/ws', (ws) => {
+  await page.routeWebSocket(/\/api\/ws(\?|$)/, (ws) => {
     const server = ws.connectToServer()
-    server.onMessage((message) => ws.send(JSON.stringify(stage(JSON.parse(message)))))
+    const whole = wholeFrames()
+    server.onMessage((message) => ws.send(JSON.stringify(stage(whole(message)))))
   })
 }
 

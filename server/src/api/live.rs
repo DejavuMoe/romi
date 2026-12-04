@@ -1,10 +1,10 @@
 //! The browser live stream and the snapshot it shares with the node list.
 
 use axum::extract::ws::{Message, Utf8Bytes, WebSocket, WebSocketUpgrade};
-use axum::extract::{ConnectInfo, State};
+use axum::extract::{ConnectInfo, RawQuery, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
-use serde_json::json;
+use serde_json::{json, Value};
 
 use crate::auth::current_session;
 use crate::clock;
@@ -39,11 +39,82 @@ fn push_interval() -> std::time::Duration {
     std::time::Duration::from_secs(2)
 }
 
-/// The payload every browser stream sends, built at most once per tick however
-/// many tabs are watching: the public page is anonymous, so a per-connection
-/// build would make viewer count a multiplier on database work. Two slots,
-/// because the admin view carries fields the public one must never expose.
+/// One rendered node list, and how it differs from the one before it.
+#[derive(Default)]
+pub struct Snapshot {
+    /// When it was built, in milliseconds; zero asks for a rebuild.
+    built: i64,
+    /// One more for every build. A stream that sent the frame numbered one
+    /// less may send [`Snapshot::delta`] in place of the whole list.
+    seq: u64,
+    nodes: Vec<Value>,
+    frame: Utf8Bytes,
+    /// What changed since the previous build, or `None` when that cannot be
+    /// said as changed fields alone.
+    delta: Option<Utf8Bytes>,
+}
+
+/// What one stream sends for a snapshot, given the number of the last frame it
+/// sent: only the changes when it holds the frame they follow, nothing new when
+/// it already holds this one, and the whole list otherwise -- the first frame,
+/// and any time a build happened between two of its ticks.
+fn frame_after(snapshot: &Snapshot, sent: Option<u64>) -> Utf8Bytes {
+    match (sent, &snapshot.delta) {
+        (Some(sent), _) if sent == snapshot.seq => {
+            Utf8Bytes::from(json!({"seq": sent, "base": sent, "changed": []}).to_string())
+        }
+        (Some(sent), Some(delta)) if sent + 1 == snapshot.seq => delta.clone(),
+        _ => snapshot.frame.clone(),
+    }
+}
+
+/// The fields of each node that differ from `before`, as one frame. A node that
+/// was not there is given whole; one that left is absent from `ids`, which also
+/// carries the order. `None` when a node lost a field: a merge cannot say that.
+fn delta_frame(before: &[Value], after: &[Value], seq: u64, admin: bool) -> Option<Utf8Bytes> {
+    let id = |node: &Value| node.get("id").and_then(Value::as_i64);
+    let previous: std::collections::HashMap<i64, &Value> =
+        before.iter().filter_map(|node| Some((id(node)?, node))).collect();
+    let mut ids = Vec::with_capacity(after.len());
+    let mut changed = Vec::new();
+    for node in after {
+        let key = id(node)?;
+        ids.push(key);
+        let fields = node.as_object()?;
+        let Some(old) = previous.get(&key).and_then(|old| old.as_object()) else {
+            changed.push(node.clone());
+            continue;
+        };
+        if old.keys().any(|name| !fields.contains_key(name)) {
+            return None;
+        }
+        let mut patch = serde_json::Map::new();
+        for (name, value) in fields {
+            if old.get(name) != Some(value) {
+                patch.insert(name.clone(), value.clone());
+            }
+        }
+        if !patch.is_empty() {
+            patch.insert("id".into(), json!(key));
+            changed.push(Value::Object(patch));
+        }
+    }
+    Some(Utf8Bytes::from(
+        json!({"seq": seq, "base": seq - 1, "ids": ids, "changed": changed, "admin": admin}).to_string(),
+    ))
+}
+
+/// The payload of `GET /api/nodes`, and the first frame of every stream.
 pub(super) fn live_snapshot(app: &App, full: bool) -> Utf8Bytes {
+    with_snapshot(app, full, |snapshot| snapshot.frame.clone())
+}
+
+/// Runs `read` on the current node list, which is built at most once per tick
+/// however many tabs are watching: the public page is anonymous, so a
+/// per-connection build would make viewer count a multiplier on database work.
+/// Two slots, because the admin view carries fields the public one must never
+/// expose.
+fn with_snapshot<T>(app: &App, full: bool, read: impl FnOnce(&Snapshot) -> T) -> T {
     let now = clock::now_millis();
     let slot = usize::from(full);
     let mut cache = app.snapshot.lock().unwrap_or_else(|e| e.into_inner());
@@ -56,22 +127,24 @@ pub(super) fn live_snapshot(app: &App, full: bool) -> Utf8Bytes {
     #[cfg(not(feature = "bench"))]
     let reuse = true;
     let ttl = push_interval().as_millis() as i64 - 100;
-    if reuse && (0..ttl).contains(&now.saturating_sub(cache[slot].0)) {
-        return cache[slot].1.clone();
+    if reuse && (0..ttl).contains(&now.saturating_sub(cache[slot].built)) {
+        return read(&cache[slot]);
     }
     let nodes = visible_nodes(app, full).unwrap_or_default();
+    let seq = cache[slot].seq + 1;
     // `admin` is included so the panel's first fetch and its stream share one
     // cached frame.
-    let payload = Utf8Bytes::from(json!({"nodes": nodes, "admin": full}).to_string());
-    cache[slot] = (now, payload.clone());
-    payload
+    let frame = Utf8Bytes::from(json!({"seq": seq, "nodes": nodes, "admin": full}).to_string());
+    let delta = (seq > 1).then(|| delta_frame(&cache[slot].nodes, &nodes, seq, full)).flatten();
+    cache[slot] = Snapshot { built: now, seq, nodes, frame, delta };
+    read(&cache[slot])
 }
 
 /// Drops the cached frames so the next push rebuilds. Without it a node just
 /// added in the panel would disappear from the list until the frame expires.
 pub(crate) fn invalidate_snapshot(app: &App) {
     for slot in app.snapshot.lock().unwrap_or_else(|e| e.into_inner()).iter_mut() {
-        slot.0 = 0;
+        slot.built = 0;
     }
 }
 
@@ -152,12 +225,18 @@ fn stream_session(app: &App, headers: &HeaderMap) -> Option<String> {
 /// Live stream for the browser. Each connection runs its own timer -- simpler to
 /// reason about than a fan-out channel -- over a shared snapshot, so a timer
 /// costs no more than a send.
+///
+/// `?delta=1` asks for changes only after the first frame. It is asked for
+/// rather than assumed: a tab that loaded its script before an upgrade reads
+/// every frame as a whole list.
 pub async fn live_ws(
     State(app): State<Shared>,
     ConnectInfo(peer): ConnectInfo<std::net::SocketAddr>,
+    RawQuery(query): RawQuery,
     headers: HeaderMap,
     upgrade: WebSocketUpgrade,
 ) -> Response {
+    let delta = query.as_deref().is_some_and(|query| query.split('&').any(|pair| pair == "delta=1"));
     let session = stream_session(&app, &headers);
     if session.is_none() && !app.public_page() {
         return (StatusCode::UNAUTHORIZED, "sign-in required").into_response();
@@ -184,11 +263,13 @@ pub async fn live_ws(
         .max_frame_size(MAX_FRAME)
         .on_upgrade(move |socket| async move {
             let (_permit, _seat) = (permit, seat);
-            stream_live(app, socket, session).await;
+            stream_live(app, socket, session, delta).await;
         })
 }
 
-async fn stream_live(app: Shared, mut socket: WebSocket, session: Option<String>) {
+async fn stream_live(app: Shared, mut socket: WebSocket, session: Option<String>, delta: bool) {
+    // The number of the last frame this stream sent, when it sends changes.
+    let mut sent: Option<u64> = None;
     let mut ticker = tokio::time::interval(push_interval());
     ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     loop {
@@ -199,16 +280,17 @@ async fn stream_live(app: Shared, mut socket: WebSocket, session: Option<String>
                 // missing. The close allows a client to re-query /api/me and
                 // determine its current state.
                 let Some(full) = stream_audience(&app, session.as_deref()) else { break };
+                let (seq, frame) = with_snapshot(&app, full, |snapshot| {
+                    (snapshot.seq, frame_after(snapshot, sent.filter(|_| delta)))
+                });
                 if !matches!(
-                    tokio::time::timeout(
-                        std::time::Duration::from_secs(5),
-                        socket.send(Message::Text(live_snapshot(&app, full)))
-                    )
-                    .await,
+                    tokio::time::timeout(std::time::Duration::from_secs(5), socket.send(Message::Text(frame)))
+                        .await,
                     Ok(Ok(()))
                 ) {
                     break;
                 }
+                sent = Some(seq);
             }
             // Read as well as written. Neither page ever sends on this socket, so
             // anything but a ping is the end of it: a close frame, a dropped
@@ -314,7 +396,7 @@ mod tests {
 
         // NTP correcting a fresh boot leaves the cached stamp in the future, which
         // does not constitute a young frame.
-        app.snapshot.lock().unwrap()[0].0 = clock::now_millis() + 60_000;
+        app.snapshot.lock().unwrap()[0].built = clock::now_millis() + 60_000;
         node(&app, "added-after", true);
         assert!(live_snapshot(&app, false).as_str().contains("added-after"));
     }
@@ -348,5 +430,88 @@ mod tests {
 
         // Nothing lingers once every stream has ended.
         assert!(app.anonymous_viewers.lock().unwrap().is_empty());
+    }
+
+    /// What a stream that asked for changes is sent, and what a browser makes
+    /// of it: applying each frame to the list before it gives the list a whole
+    /// frame would have carried.
+    #[test]
+    fn a_stream_sends_only_what_changed_and_the_result_is_the_whole_list() {
+        // The merge the pages do: fields over the node they belong to, in the
+        // order `ids` gives.
+        fn apply(list: &[Value], frame: &Value) -> Vec<Value> {
+            if let Some(nodes) = frame.get("nodes") {
+                return nodes.as_array().unwrap().clone();
+            }
+            let Some(ids) = frame.get("ids") else { return list.to_vec() };
+            let mut by_id: std::collections::HashMap<i64, Value> =
+                list.iter().map(|node| (node["id"].as_i64().unwrap(), node.clone())).collect();
+            for patch in frame["changed"].as_array().unwrap() {
+                let node = by_id.entry(patch["id"].as_i64().unwrap()).or_insert_with(|| json!({}));
+                for (name, value) in patch.as_object().unwrap() {
+                    node[name.as_str()] = value.clone();
+                }
+            }
+            ids.as_array().unwrap().iter().map(|id| by_id[&id.as_i64().unwrap()].clone()).collect()
+        }
+        let app = app();
+        let first = node(&app, "first", true);
+        let second = node(&app, "second", true);
+        let rebuilt = |app: &App| {
+            invalidate_snapshot(app);
+            with_snapshot(app, false, |snapshot| (snapshot.seq, snapshot.nodes.clone()))
+        };
+        let frame = |app: &App, sent: Option<u64>| -> Value {
+            with_snapshot(app, false, |snapshot| {
+                serde_json::from_str(frame_after(snapshot, sent).as_str()).unwrap()
+            })
+        };
+
+        let (seq, _) = rebuilt(&app);
+        let whole = frame(&app, None);
+        assert_eq!(whole["nodes"].as_array().unwrap().len(), 2, "the first frame is the whole list");
+        let mut held = apply(&[], &whole);
+
+        // Nothing built since: the stream is told so, in a few bytes.
+        let same = frame(&app, Some(seq));
+        assert_eq!(same, json!({"seq": seq, "base": seq, "changed": []}));
+
+        // One node renamed: one field of one node travels.
+        app.db
+            .update_node(first, &crate::db::NodePatch { name: Some("renamed".into()), ..Default::default() })
+            .unwrap();
+        let (next, nodes) = rebuilt(&app);
+        let change = frame(&app, Some(seq));
+        assert_eq!(change["base"], json!(seq));
+        assert_eq!(change["changed"], json!([{"id": first, "name": "renamed"}]));
+        held = apply(&held, &change);
+        assert_eq!(held, nodes);
+
+        // One added and one removed: the new one whole, the order in `ids`.
+        let third = node(&app, "third", true);
+        app.db.delete_node(second).unwrap();
+        let (last, nodes) = rebuilt(&app);
+        let change = frame(&app, Some(next));
+        assert_eq!(change["ids"], json!([first, third]));
+        assert_eq!(change["changed"].as_array().unwrap().len(), 1);
+        held = apply(&held, &change);
+        assert_eq!(held, nodes);
+
+        // A stream that missed a build is sent the whole list again, as is one
+        // that never asked for changes.
+        assert!(frame(&app, Some(seq)).get("nodes").is_some());
+        assert!(frame(&app, None).get("nodes").is_some());
+        assert_eq!(frame(&app, None)["seq"], json!(last));
+    }
+
+    /// A node that lost a field cannot be described as changed fields, so the
+    /// build carries no delta and every stream falls back to the whole list.
+    #[test]
+    fn a_dropped_field_falls_back_to_the_whole_list() {
+        let before = [json!({"id": 1, "name": "a", "extra": 1})];
+        assert!(delta_frame(&before, &[json!({"id": 1, "name": "a"})], 2, false).is_none());
+        let unchanged = delta_frame(&before, &before, 2, false).unwrap();
+        let unchanged: Value = serde_json::from_str(unchanged.as_str()).unwrap();
+        assert_eq!(unchanged, json!({"seq": 2, "base": 1, "ids": [1], "changed": [], "admin": false}));
     }
 }
