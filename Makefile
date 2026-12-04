@@ -159,8 +159,8 @@ e2e: build
 live-capacity: build
 	python3 scripts/check_live_capacity.py --bin-dir target/debug
 
-# Release binaries, because an unoptimized DuckDB is roughly twenty times slower
-# per row and the numbers would say nothing about a deployed hub.
+# Release binaries: a debug build leaves the Hub's own code unoptimized, and the
+# numbers would say nothing about a deployed hub.
 bench: release
 	python3 scripts/bench.py --bin-dir target/release
 

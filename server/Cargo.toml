@@ -63,6 +63,20 @@ name = "romi-bench"
 path = "src/bin/romi-bench.rs"
 required-features = ["bench"]
 
+# Debug builds are what the browser tests and the Rust tests run. Two
+# dependencies decide how long those take, and neither is code a change to the
+# Hub steps through, so a debug build compiles them the way a release does:
+# DuckDB's C++ (unoptimized, and with the internal checks its build turns on
+# whenever debug information is, it is many times slower per row and makes
+# every binary over a gigabyte) and argon2 (every sign-in and password change).
+# The Hub's own code and its other dependencies keep the debug profile.
+[profile.dev.package.libduckdb-sys]
+opt-level = 3
+debug = false
+
+[profile.dev.package.argon2]
+opt-level = 3
+
 [profile.release]
 codegen-units = 1
 lto = true
