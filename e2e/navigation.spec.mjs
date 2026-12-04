@@ -2,7 +2,7 @@
 // sign-in, a section change mid-upload, a background refresh under a zoomed
 // chart. None changes what is drawn; each used to discard what the operator
 // had chosen.
-import { test, expect, signIn, navigateAdmin } from './fixtures.mjs'
+import { test, expect, signIn, navigateAdmin, wholeFrames } from './fixtures.mjs'
 
 const PASSWORD = 'romi-e2e-only-password'
 
@@ -191,11 +191,12 @@ test('the admin detail records live pushes into its five sparklines', async ({ p
     const body = await response.json()
     await route.fulfill({ response, json: { ...body, nodes: body.nodes.map(n => ({ ...n, online: true, metrics: m })) } })
   })
-  await page.routeWebSocket('**/api/ws', ws => {
+  await page.routeWebSocket(/\/api\/ws(\?|$)/, ws => {
     const server = ws.connectToServer()
     let tick = 0
+    const whole = wholeFrames()
     server.onMessage(message => {
-      const body = JSON.parse(message)
+      const body = whole(message)
       tick++
       ws.send(JSON.stringify({ ...body, nodes: body.nodes.map(n => ({ ...n, online: true, metrics: { ...m, cpu: m.cpu + tick } })) }))
     })
@@ -211,7 +212,7 @@ test('a blocked stream with the poll still answering reads as refreshing, not di
   await hub.node('轮询节点', true)
   // The stream never opens, as behind a proxy that refuses the upgrade; the
   // list requests are untouched.
-  await page.routeWebSocket('**/api/ws', ws => ws.close())
+  await page.routeWebSocket(/\/api\/ws(\?|$)/, ws => ws.close())
   await signIn(page)
   const bar = page.locator('.toolbar-end .live')
   await expect(bar).toHaveAttribute('data-live', 'poll', { timeout: 15_000 })
@@ -224,7 +225,7 @@ test('a blocked stream with the poll still answering reads as refreshing, not di
 test('the panel stops calling itself live while its stream is down', async ({ page, hub }) => {
   await hub.node('断线节点', true)
   const streams = []
-  await page.routeWebSocket('**/api/ws', ws => {
+  await page.routeWebSocket(/\/api\/ws(\?|$)/, ws => {
     const stream = { ws, frames: 0 }
     streams.push(stream)
     const server = ws.connectToServer()

@@ -21,7 +21,7 @@ async function securePanel(page, hub) {
       site: 'https://romi.test', can_provision: true, distribution: { version, architecture: 'x86_64' } } })
     else await route.fulfill({ response })
   })
-  await page.routeWebSocket('wss://romi.test/api/ws', ws => {
+  await page.routeWebSocket(/^wss:\/\/romi\.test\/api\/ws(\?|$)/, ws => {
     const push = async () => {
       try {
         const body = await hub.request('/api/nodes')

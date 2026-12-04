@@ -15,7 +15,7 @@ async function routeOnline(page, hub, onlineIds) {
     if (response.status() !== 200) return route.fulfill({ response })
     await route.fulfill({ response, json: mark(await response.json()) })
   })
-  await page.routeWebSocket(/\/api\/ws$/, ws => {
+  await page.routeWebSocket(/\/api\/ws(\?|$)/, ws => {
     let active = true
     const push = async () => {
       if (!active) return
