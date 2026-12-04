@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "re
 import { flushSync } from "react-dom"
 
 import { getLocale, subscribe } from "../../../shared/i18n.ts"
+import { readTheme, writeTheme, type Theme } from "./theme.ts"
 
 export const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches
 
@@ -14,7 +15,7 @@ export function useLocale() {
   return locale
 }
 
-export type Theme = "light" | "dark"
+export type { Theme }
 
 /**
  * The theme, stored per browser. Written on the toggle rather than on every
@@ -24,16 +25,13 @@ export type Theme = "light" | "dark"
  * outward from the button that asked for it.
  */
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>(() => {
-    const saved = localStorage.getItem("theme")
-    return saved ? (saved === "dark" ? "dark" : "light") : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
-  })
+  const [theme, setTheme] = useState<Theme>(() => readTheme(() => localStorage, () => matchMedia("(prefers-color-scheme: dark)").matches))
   useLayoutEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark")
   }, [theme])
   const toggle = (event?: { currentTarget: EventTarget | null }) => {
     const next: Theme = theme === "dark" ? "light" : "dark"
-    localStorage.setItem("theme", next)
+    writeTheme(() => localStorage, next)
     if (!document.startViewTransition || reduceMotion()) return setTheme(next)
     const r = event?.currentTarget instanceof Element ? event.currentTarget.getBoundingClientRect() : null
     const x = r ? r.left + r.width / 2 : innerWidth - 40
