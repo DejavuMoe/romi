@@ -521,7 +521,7 @@ function InstallPanel({ node, onToast }) {
   )
 }
 
-function Overview({ node, beat, onTab }) {
+function Overview({ node, beat, onTab, threshold }) {
   const f = nodeFacts(node)
   const m = f.m
   const spark = window.romiSim.spark(node.id)
@@ -533,7 +533,7 @@ function Overview({ node, beat, onTab }) {
       </div>
       <MeterRow label={T("内存")} pct={f.mem} detail={m ? fmt.pair(m.mem_used, m.mem_total) : "—"} />
       <MeterRow label={T("磁盘")} pct={f.disk} detail={m ? fmt.pair(m.disk_used, m.disk_total) : "—"} />
-      <QuotaBar node={node} />
+      <QuotaBar node={node} threshold={threshold} />
       <dl className="facts facts-2">
         <Fact label="IPv4"><CopyValue value={node.ipv4} label=" IPv4" /></Fact>
         <Fact label="IPv6"><CopyValue value={node.ipv6} label=" IPv6" /></Fact>
@@ -553,7 +553,7 @@ function Overview({ node, beat, onTab }) {
   )
 }
 
-function NodeInspector({ node, beat, initialTab = "overview", onClose, onOpen, onDeleted }) {
+function NodeInspector({ node, beat, initialTab = "overview", onClose, onOpen, onDeleted, threshold }) {
   const [tab, setTab] = useState(initialTab)
   const panel = useRef(null)
   // Each tab opens at its top.
@@ -610,7 +610,7 @@ function NodeInspector({ node, beat, initialTab = "overview", onClose, onOpen, o
       focusPanel
     >
       <div ref={panel} role="tabpanel" id={`inspect-panel-${tab}`} aria-labelledby={`inspect-${tab}`} className="inspector-panel">
-        {tab === "overview" && <Overview node={node} beat={beat} onTab={setTab} />}
+        {tab === "overview" && <Overview node={node} beat={beat} onTab={setTab} threshold={threshold} />}
         <div hidden={tab !== "settings"}><SettingsForm node={node} onSaved={(t) => toast(t)} onDelete={() => setDeleting(true)} onDirty={mark("settings")} /></div>
         <div hidden={tab !== "billing"}><BillingForm node={node} onSaved={(t) => toast(t)} onDirty={mark("billing")} /></div>
         {tab === "install" && <InstallPanel node={node} onToast={(t) => toast(t)} />}

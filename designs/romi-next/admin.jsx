@@ -262,6 +262,7 @@ function AdminApp() {
       )}
       {inspected && (
         <NodeInspector
+          threshold={Number(settings.notify_traffic) || 80}
           key={inspected.id}
           node={inspected}
           beat={tick}
