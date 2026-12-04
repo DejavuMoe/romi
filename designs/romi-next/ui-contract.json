@@ -85,7 +85,7 @@
           "admin/src/components/Navigation.tsx",
           "shared/nodes.ts",
           "shared/format.ts",
-          "server/src/api.rs",
+          "server/src/api/mod.rs",
           "server/src/db/schema.rs",
           "server/src/db/queries.rs",
           "agent/src/collect.rs",
@@ -247,7 +247,7 @@
           "shared/nodes.ts",
           "shared/format.ts",
           "styles/public.css",
-          "server/src/api.rs",
+          "server/src/api/mod.rs",
           "server/src/db/schema.rs",
           "server/src/db/queries.rs",
           "agent/src/collect.rs"

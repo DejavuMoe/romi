@@ -11220,7 +11220,7 @@
       "purpose": "domain-value",
       "origin": "agent-generated-task-copy",
       "decision": "allow",
-      "evidence": "revision-v11 Fleet, CopyValue, ActionDialog and fixtures; stable node ID and token rules verified in docs/domain.md and server/src/api.rs; addresses use documentation ranges.",
+      "evidence": "revision-v11 Fleet, CopyValue, ActionDialog and fixtures; stable node ID and token rules verified in docs/domain.md and server/src/api/; addresses use documentation ranges.",
       "flags": [],
       "notes": "Reviewed operational content; identifiers are not credentials; all displayed addresses are synthetic."
     },
@@ -11274,7 +11274,7 @@
       "purpose": "domain-value",
       "origin": "agent-generated-task-copy",
       "decision": "allow",
-      "evidence": "revision-v11 Fleet, CopyValue, ActionDialog and fixtures; stable node ID and token rules verified in docs/domain.md and server/src/api.rs; addresses use documentation ranges.",
+      "evidence": "revision-v11 Fleet, CopyValue, ActionDialog and fixtures; stable node ID and token rules verified in docs/domain.md and server/src/api/; addresses use documentation ranges.",
       "flags": [],
       "notes": "Reviewed operational content; identifiers are not credentials; all displayed addresses are synthetic."
     },
@@ -11327,7 +11327,7 @@
       "purpose": "domain-value",
       "origin": "agent-generated-task-copy",
       "decision": "allow",
-      "evidence": "revision-v11 Fleet, CopyValue, ActionDialog and fixtures; stable node ID and token rules verified in docs/domain.md and server/src/api.rs; addresses use documentation ranges.",
+      "evidence": "revision-v11 Fleet, CopyValue, ActionDialog and fixtures; stable node ID and token rules verified in docs/domain.md and server/src/api/; addresses use documentation ranges.",
       "flags": [],
       "notes": "Reviewed operational content; identifiers are not credentials; all displayed addresses are synthetic."
     },
@@ -13044,7 +13044,7 @@
       "purpose": "domain-value",
       "origin": "agent-generated-task-copy",
       "decision": "allow",
-      "evidence": "revision-v11 Fleet, CopyValue, ActionDialog and fixtures; stable node ID and token rules verified in docs/domain.md and server/src/api.rs; addresses use documentation ranges.",
+      "evidence": "revision-v11 Fleet, CopyValue, ActionDialog and fixtures; stable node ID and token rules verified in docs/domain.md and server/src/api/; addresses use documentation ranges.",
       "flags": [],
       "notes": "Reviewed operational content; identifiers are not credentials; all displayed addresses are synthetic."
     },
@@ -13097,7 +13097,7 @@
       "purpose": "domain-value",
       "origin": "agent-generated-task-copy",
       "decision": "allow",
-      "evidence": "revision-v11 Fleet, CopyValue, ActionDialog and fixtures; stable node ID and token rules verified in docs/domain.md and server/src/api.rs; addresses use documentation ranges.",
+      "evidence": "revision-v11 Fleet, CopyValue, ActionDialog and fixtures; stable node ID and token rules verified in docs/domain.md and server/src/api/; addresses use documentation ranges.",
       "flags": [],
       "notes": "Reviewed operational content; identifiers are not credentials; all displayed addresses are synthetic."
     },
@@ -13151,7 +13151,7 @@
       "purpose": "domain-value",
       "origin": "agent-generated-task-copy",
       "decision": "allow",
-      "evidence": "revision-v11 Fleet, CopyValue, ActionDialog and fixtures; stable node ID and token rules verified in docs/domain.md and server/src/api.rs; addresses use documentation ranges.",
+      "evidence": "revision-v11 Fleet, CopyValue, ActionDialog and fixtures; stable node ID and token rules verified in docs/domain.md and server/src/api/; addresses use documentation ranges.",
       "flags": [],
       "notes": "Reviewed operational content; identifiers are not credentials; all displayed addresses are synthetic."
     },
@@ -35740,7 +35740,7 @@
       "purpose": "progress",
       "origin": "agent-generated-task-copy",
       "decision": "allow",
-      "evidence": "v16 restore dialog: POST /api/db/restore/authorize confirms the current password (server/src/api.rs db_restore_authorize, admin/src/lib/api.ts restoreBackup)",
+      "evidence": "v16 restore dialog: POST /api/db/restore/authorize confirms the current password (server/src/api/ db_restore_authorize, admin/src/lib/api.ts restoreBackup)",
       "flags": [],
       "notes": "Reviewed operational content for v16; no brief text, rationale, or implementation detail."
     },
@@ -48238,7 +48238,7 @@
       "purpose": "domain-value",
       "origin": "agent-generated-task-copy",
       "decision": "allow",
-      "evidence": "revision-v11 Fleet, CopyValue, ActionDialog and fixtures; stable node ID and token rules verified in docs/domain.md and server/src/api.rs; addresses use documentation ranges.",
+      "evidence": "revision-v11 Fleet, CopyValue, ActionDialog and fixtures; stable node ID and token rules verified in docs/domain.md and server/src/api/; addresses use documentation ranges.",
       "flags": [],
       "notes": "Reviewed operational content; identifiers are not credentials; all displayed addresses are synthetic."
     },
@@ -48371,7 +48371,7 @@
       "purpose": "domain-value",
       "origin": "agent-generated-task-copy",
       "decision": "allow",
-      "evidence": "revision-v11 Fleet, CopyValue, ActionDialog and fixtures; stable node ID and token rules verified in docs/domain.md and server/src/api.rs; addresses use documentation ranges.",
+      "evidence": "revision-v11 Fleet, CopyValue, ActionDialog and fixtures; stable node ID and token rules verified in docs/domain.md and server/src/api/; addresses use documentation ranges.",
       "flags": [],
       "notes": "Reviewed operational content; identifiers are not credentials; all displayed addresses are synthetic."
     },
@@ -48424,7 +48424,7 @@
       "purpose": "domain-value",
       "origin": "agent-generated-task-copy",
       "decision": "allow",
-      "evidence": "revision-v11 Fleet, CopyValue, ActionDialog and fixtures; stable node ID and token rules verified in docs/domain.md and server/src/api.rs; addresses use documentation ranges.",
+      "evidence": "revision-v11 Fleet, CopyValue, ActionDialog and fixtures; stable node ID and token rules verified in docs/domain.md and server/src/api/; addresses use documentation ranges.",
       "flags": [],
       "notes": "Reviewed operational content; identifiers are not credentials; all displayed addresses are synthetic."
     },
@@ -48478,7 +48478,7 @@
       "purpose": "domain-value",
       "origin": "agent-generated-task-copy",
       "decision": "allow",
-      "evidence": "revision-v11 Fleet, CopyValue, ActionDialog and fixtures; stable node ID and token rules verified in docs/domain.md and server/src/api.rs; addresses use documentation ranges.",
+      "evidence": "revision-v11 Fleet, CopyValue, ActionDialog and fixtures; stable node ID and token rules verified in docs/domain.md and server/src/api/; addresses use documentation ranges.",
       "flags": [],
       "notes": "Reviewed operational content; identifiers are not credentials; all displayed addresses are synthetic."
     },
@@ -48531,7 +48531,7 @@
       "purpose": "domain-value",
       "origin": "agent-generated-task-copy",
       "decision": "allow",
-      "evidence": "revision-v11 Fleet, CopyValue, ActionDialog and fixtures; stable node ID and token rules verified in docs/domain.md and server/src/api.rs; addresses use documentation ranges.",
+      "evidence": "revision-v11 Fleet, CopyValue, ActionDialog and fixtures; stable node ID and token rules verified in docs/domain.md and server/src/api/; addresses use documentation ranges.",
       "flags": [],
       "notes": "Reviewed operational content; identifiers are not credentials; all displayed addresses are synthetic."
     },
@@ -48584,7 +48584,7 @@
       "purpose": "domain-value",
       "origin": "agent-generated-task-copy",
       "decision": "allow",
-      "evidence": "revision-v11 Fleet, CopyValue, ActionDialog and fixtures; stable node ID and token rules verified in docs/domain.md and server/src/api.rs; addresses use documentation ranges.",
+      "evidence": "revision-v11 Fleet, CopyValue, ActionDialog and fixtures; stable node ID and token rules verified in docs/domain.md and server/src/api/; addresses use documentation ranges.",
       "flags": [],
       "notes": "Reviewed operational content; identifiers are not credentials; all displayed addresses are synthetic."
     },
@@ -56665,7 +56665,7 @@
       "purpose": "task-help",
       "origin": "agent-generated-task-copy",
       "decision": "allow",
-      "evidence": "v16 restore dialog: POST /api/db/restore/authorize confirms the current password (server/src/api.rs db_restore_authorize, admin/src/lib/api.ts restoreBackup)",
+      "evidence": "v16 restore dialog: POST /api/db/restore/authorize confirms the current password (server/src/api/ db_restore_authorize, admin/src/lib/api.ts restoreBackup)",
       "flags": [],
       "notes": "Reviewed operational content for v16; no brief text, rationale, or implementation detail."
     },
@@ -64752,7 +64752,7 @@
       "purpose": "user-action",
       "origin": "agent-generated-task-copy",
       "decision": "allow",
-      "evidence": "revision-v11 Fleet, CopyValue, ActionDialog and fixtures; stable node ID and token rules verified in docs/domain.md and server/src/api.rs; addresses use documentation ranges.",
+      "evidence": "revision-v11 Fleet, CopyValue, ActionDialog and fixtures; stable node ID and token rules verified in docs/domain.md and server/src/api/; addresses use documentation ranges.",
       "flags": [],
       "notes": "Reviewed operational content; identifiers are not credentials; all displayed addresses are synthetic."
     },
@@ -69451,7 +69451,7 @@
       "purpose": "task-help",
       "origin": "agent-generated-task-copy",
       "decision": "allow",
-      "evidence": "v16 restore dialog: POST /api/db/restore/authorize confirms the current password (server/src/api.rs db_restore_authorize, admin/src/lib/api.ts restoreBackup)",
+      "evidence": "v16 restore dialog: POST /api/db/restore/authorize confirms the current password (server/src/api/ db_restore_authorize, admin/src/lib/api.ts restoreBackup)",
       "flags": [],
       "notes": "Reviewed operational content for v16; no brief text, rationale, or implementation detail."
     },
@@ -70111,7 +70111,7 @@
       "purpose": "domain-field",
       "origin": "agent-generated-task-copy",
       "decision": "allow",
-      "evidence": "revision-v11 Fleet, CopyValue, ActionDialog and fixtures; stable node ID and token rules verified in docs/domain.md and server/src/api.rs; addresses use documentation ranges.",
+      "evidence": "revision-v11 Fleet, CopyValue, ActionDialog and fixtures; stable node ID and token rules verified in docs/domain.md and server/src/api/; addresses use documentation ranges.",
       "flags": [],
       "notes": "Reviewed operational content; identifiers are not credentials; all displayed addresses are synthetic."
     },
@@ -72703,7 +72703,7 @@
       "purpose": "progress",
       "origin": "agent-generated-task-copy",
       "decision": "allow",
-      "evidence": "v16 restore dialog: POST /api/db/restore/authorize confirms the current password (server/src/api.rs db_restore_authorize, admin/src/lib/api.ts restoreBackup)",
+      "evidence": "v16 restore dialog: POST /api/db/restore/authorize confirms the current password (server/src/api/ db_restore_authorize, admin/src/lib/api.ts restoreBackup)",
       "flags": [],
       "notes": "Reviewed operational content for v16; no brief text, rationale, or implementation detail."
     },
@@ -77308,7 +77308,7 @@
       "purpose": "orientation",
       "origin": "agent-generated-task-copy",
       "decision": "allow",
-      "evidence": "revision-v11 Fleet, CopyValue, ActionDialog and fixtures; stable node ID and token rules verified in docs/domain.md and server/src/api.rs; addresses use documentation ranges.",
+      "evidence": "revision-v11 Fleet, CopyValue, ActionDialog and fixtures; stable node ID and token rules verified in docs/domain.md and server/src/api/; addresses use documentation ranges.",
       "flags": [
         "dom-metadata"
       ],
