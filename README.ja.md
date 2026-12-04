@@ -14,7 +14,7 @@
 - **Agent**：ホストごとに 1 つ。収集と監視のみを行い、リモートコマンドは実行しません。Hub が配布する正確なバージョンをインストールします。
 - **プラットフォーム**：Linux x86_64 / ARM64。
 
-`docs/` 以下の詳しい[ドキュメント](docs/README.md)は簡体字中国語で書かれています。管理画面は簡体字中国語と英語に対応しており、
+`docs/` 以下の詳しい[ドキュメント](docs/ja/README.md)は英語、簡体字中国語、繁体字中国語、日本語で提供しており、原文は簡体字中国語です。バージョンごとの検証記録は簡体字中国語のみです。管理画面は簡体字中国語と英語に対応しており、
 以下では英語 UI の名称を使います。
 
 ## 仕組み
@@ -115,7 +115,7 @@ hub.example.com {
 }
 ```
 
-ポート 28080 をインターネットに公開しないでください。CDN や多数のノードを扱う場合の設定は[デプロイ · リバースプロキシ](docs/deployment.md#反向代理-nginx)を参照してください。
+ポート 28080 をインターネットに公開しないでください。CDN や多数のノードを扱う場合の設定は[デプロイ · リバースプロキシ](docs/ja/deployment.md#reverse-proxy)を参照してください。
 
 ### 4. ログイン
 
@@ -185,21 +185,21 @@ docker compose up -d
 | Agent が接続しない | 名前解決、公開 CA の証明書、トークン、プロキシの WebSocket アップグレード |
 | ログ | `sudo journalctl -u romi-hub -n 100` · `sudo journalctl -u romi-agent -n 100` |
 
-アンインストール、Alpine/OpenRC の詳細、ファイル配置は[デプロイ](docs/deployment.md)を参照してください。
+アンインストール、Alpine/OpenRC の詳細、ファイル配置は[デプロイ](docs/ja/deployment.md)を参照してください。
 
 ## ドキュメント（簡体字中国語）
 
 | トピック | ドキュメント |
 | --- | --- |
-| インストール、初回ログイン、最初のホスト | [クイックスタート](docs/quick-start.md) |
-| ノード、監視、通知、ステータスページ | [利用ガイド](docs/guide.md) |
-| プロキシ、サービス、Docker、アップグレード、アンインストール | [デプロイ](docs/deployment.md) |
-| すべてのオプション、既定値、上限 | [設定リファレンス](docs/configuration.md) |
-| ポート、ログ、インターフェース、CDN、多数のノード | [高度な設定](docs/advanced.md) |
-| メトリクス、プラットフォーム、制限 | [機能範囲](docs/requirements.md) |
-| 履歴の保持、バックアップと復元 | [ストレージ](docs/storage.md) |
-| 認証と資格情報 | [セキュリティ](docs/security-baseline.md) |
-| すべてのドキュメント | [ドキュメント一覧](docs/README.md) |
+| インストール、初回ログイン、最初のホスト | [クイックスタート](docs/ja/quick-start.md) |
+| ノード、監視、通知、ステータスページ | [利用ガイド](docs/ja/guide.md) |
+| プロキシ、サービス、Docker、アップグレード、アンインストール | [デプロイ](docs/ja/deployment.md) |
+| すべてのオプション、既定値、上限 | [設定リファレンス](docs/ja/configuration.md) |
+| ポート、ログ、インターフェース、CDN、多数のノード | [高度な設定](docs/ja/advanced.md) |
+| メトリクス、プラットフォーム、制限 | [機能範囲](docs/ja/requirements.md) |
+| 履歴の保持、バックアップと復元 | [ストレージ](docs/ja/storage.md) |
+| 認証と資格情報 | [セキュリティ](docs/ja/security-baseline.md) |
+| すべてのドキュメント | [ドキュメント一覧](docs/ja/README.md) |
 
 ## 開発
 
@@ -223,13 +223,13 @@ make e2e          # デスクトップ/モバイル Chromium の E2E テスト�
 | `deploy/` / `scripts/` / `e2e/` | インストーラ、ビルド検証、リリース、ブラウザテスト |
 | `docs/` | 製品・開発ドキュメント（VitePress サイトのソース） |
 
-[開発ガイド](docs/engineering.md)と[テスト](docs/testing.md)を参照してください。
+[開発ガイド](docs/ja/engineering.md)と[テスト](docs/ja/testing.md)を参照してください。
 
 ## フィードバックと貢献
 
 - 不具合や要望：[GitHub Issues](https://github.com/DejavuMoe/romi/issues)（テンプレートを使用してください）。
 - セキュリティ上の問題：[SECURITY.md](SECURITY.md) に従って非公開で報告してください。
-- コードの変更は先に Issue を立ててください。UI の変更にはプロトタイプの確認が必要です。[開発ガイド](docs/engineering.md)を参照してください。
+- コードの変更は先に Issue を立ててください。UI の変更にはプロトタイプの確認が必要です。[開発ガイド](docs/ja/engineering.md)を参照してください。
 
 ## ライセンス
 

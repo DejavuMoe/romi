@@ -14,7 +14,7 @@ processes from many hosts, keeps minute and hourly history, runs TCP checks, and
 - **Agent**: one per host. It only collects and probes; it never runs remote commands. Each host installs the exact version its Hub serves.
 - **Platforms**: Linux x86_64 / ARM64.
 
-The detailed documentation under [`docs/`](docs/README.md) is written in Simplified Chinese.
+The detailed documentation under [`docs/`](docs/en/README.md) is available in English, Simplified Chinese, Traditional Chinese and Japanese. The Simplified Chinese pages are the source; per-version verification records exist only in Simplified Chinese.
 
 ## How it works
 
@@ -114,7 +114,7 @@ hub.example.com {
 }
 ```
 
-Never expose port 28080 to the internet. Details for CDNs and many nodes: [Deployment · Reverse proxy](docs/deployment.md#反向代理-nginx).
+Never expose port 28080 to the internet. Details for CDNs and many nodes: [Deployment · Reverse proxy](docs/en/deployment.md#reverse-proxy).
 
 ### 4. Sign in
 
@@ -184,21 +184,21 @@ the `current` symlink by hand does not work. Do not copy the live database files
 | Agent never connects | DNS, a public CA certificate, the token, and WebSocket upgrade in the proxy |
 | Logs | `sudo journalctl -u romi-hub -n 100` · `sudo journalctl -u romi-agent -n 100` |
 
-Uninstalling, Alpine/OpenRC details and the file layout are in [Deployment](docs/deployment.md).
+Uninstalling, Alpine/OpenRC details and the file layout are in [Deployment](docs/en/deployment.md).
 
 ## Documentation
 
 | Topic | Document |
 | --- | --- |
-| Install, first sign-in, first host | [Quick start](docs/quick-start.md) |
-| Nodes, checks, alerts, status page | [Guide](docs/guide.md) |
-| Proxy, services, Docker, upgrade, uninstall | [Deployment](docs/deployment.md) |
-| Every option, default and limit | [Configuration reference](docs/configuration.md) |
-| Ports, logs, interfaces, CDN, many nodes | [Advanced configuration](docs/advanced.md) |
-| Metrics, platforms and limits | [Requirements](docs/requirements.md) |
-| Retention, backup and restore | [Storage](docs/storage.md) |
-| Authentication and credentials | [Security](docs/security-baseline.md) |
-| Everything else | [Documentation index](docs/README.md) |
+| Install, first sign-in, first host | [Quick start](docs/en/quick-start.md) |
+| Nodes, checks, alerts, status page | [Guide](docs/en/guide.md) |
+| Proxy, services, Docker, upgrade, uninstall | [Deployment](docs/en/deployment.md) |
+| Every option, default and limit | [Configuration reference](docs/en/configuration.md) |
+| Ports, logs, interfaces, CDN, many nodes | [Advanced configuration](docs/en/advanced.md) |
+| Metrics, platforms and limits | [Requirements](docs/en/requirements.md) |
+| Retention, backup and restore | [Storage](docs/en/storage.md) |
+| Authentication and credentials | [Security](docs/en/security-baseline.md) |
+| Everything else | [Documentation index](docs/en/README.md) |
 
 ## Development
 
@@ -222,13 +222,13 @@ make e2e          # desktop/mobile Chromium tests (first: pnpm exec playwright i
 | `deploy/` / `scripts/` / `e2e/` | Installers, build checks, release, browser tests |
 | `docs/` | Product and engineering docs, also the VitePress site |
 
-See the [engineering guide](docs/engineering.md) and [testing](docs/testing.md).
+See the [engineering guide](docs/en/engineering.md) and [testing](docs/en/testing.md).
 
 ## Feedback and contributing
 
 - Bugs and ideas: [GitHub Issues](https://github.com/DejavuMoe/romi/issues), using the templates.
 - Security issues: report privately as described in [SECURITY.md](SECURITY.md).
-- For code changes, open an issue first. UI changes go through a prototype review; see the [engineering guide](docs/engineering.md).
+- For code changes, open an issue first. UI changes go through a prototype review; see the [engineering guide](docs/en/engineering.md).
 
 ## License
 
