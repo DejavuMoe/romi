@@ -10,11 +10,11 @@ On Linux, install the locked dependencies and run the full check:
 make setup && make check-linux
 ```
 
-`make check-linux` includes both frontend builds, lint and unit tests, Rust fmt, Clippy and tests, offline checks of the installer and the rehearsal driver,
+`make check-linux` includes both frontend builds, lint and unit tests, Rust fmt, Clippy and tests (run by `cargo nextest`, each test in its own process and in parallel, at the version pinned in `mise.toml`), offline checks of the installer and the rehearsal driver,
 and version synchronization (including the section for the current version in the [Readiness status](../readiness.md)) and verification of the third-party license inventory.
 After dependencies change, run `python3 scripts/third_party.py generate` to regenerate `THIRD_PARTY_LICENSES.txt`; otherwise `make check-licenses` fails.
 Security advisories, licenses, banned crates (OpenSSL/native-tls) and sources of Rust dependencies are constrained by `deny.toml` in the repository root.
-Check locally with `cargo deny --manifest-path server/Cargo.toml check` (likewise for `agent/`); the Dependencies workflow runs it on PRs, on pushes to master and on a daily schedule, and it is neither a required check nor a release gate.
+Check locally with `cargo deny --manifest-path server/Cargo.toml check` (likewise for `agent/`); the Dependencies workflow runs it on PRs and pushes to master that change the Rust dependencies or `deny.toml`, and on a daily schedule, and it is neither a required check nor a release gate.
 It does not need Git metadata. `make check` also runs the release checks that modify a temporary Git repository (`make check-release-scripts`), which need a full Git checkout or a disposable CI environment.
 `documentation_audit.py check` uses `git ls-files` to check the local links of `docs/`, the root README and its translations (`README.zh-CN.md`, `README.zh-TW.md`, `README.ja.md`), AGENTS, component READMEs, `THIRD_PARTY_NOTICES.md` and the design README,
 and must also be run in a checkout that has Git metadata:
@@ -46,11 +46,11 @@ make live-capacity
 Building the Hub requires the generated frontend pages; before calling Cargo directly, run `make frontend`.
 Each E2E test uses its own Hub, database and random loopback port; it does not use an existing instance or production credentials.
 Chart failure tests intercept only the specified requests, and all other requests still go to the real Hub. Agent reports and history calculation are covered by smoke and Rust tests respectively.
-`make live-capacity` uses real sockets to check each kind of live-connection seat (values are in [Architecture](architecture.md)) and the reclaiming of seats after closing; CI runs the same script against the packaged artifacts, so run it locally first when you change these limits.
+`make live-capacity` uses real sockets to check each kind of live-connection seat (values are in [Architecture](architecture.md)) and the reclaiming of seats after closing; CI runs the same script against the x86_64 GNU release binaries, so run it locally first when you change these limits.
 
 The focus areas include sessions, anonymous isolation, save/refresh, error recovery, detail navigation, missing resource samples, copy, the default view and mobile navigation.
 Desktop/mobile Chromium emulation is not the same as acceptance on real iOS/Safari, touch hardware or screen readers.
-A real HTTPS reverse proxy and systemd are verified by Release Rehearsal, and the Agent's OpenRC installation is verified against the GNU Hub by the OpenRC job of Linux platforms, see [Release](release.md);
+A real HTTPS reverse proxy and systemd are verified by Release Rehearsal, and the Agent's OpenRC installation is verified against the GNU Hub by the OpenRC job of CI, see [Release](release.md);
 backup and restore are covered by Rust storage tests and E2E; there is no automated rehearsal of upgrades across versions.
 
 Failure reports go in `playwright-report/` and `test-results/`, neither of which is committed. Screenshots and logs must not contain credentials, databases or browser authentication state.

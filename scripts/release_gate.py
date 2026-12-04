@@ -15,7 +15,6 @@ import sys
 # PR merge-ref builds cannot accidentally authorize a release of another tree.
 GATES = (
     ("ci.yml", "push", "Test and verify package"),
-    ("platforms.yml", "push", "Platform acceptance"),
     ("release.yml", "workflow_dispatch", "Build and verify artifacts"),
     ("release-rehearsal.yml", "workflow_dispatch", "Public shape and real systemd rehearsal"),
 )

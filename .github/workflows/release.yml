@@ -17,7 +17,7 @@ jobs:
   build:
     name: Build and verify artifacts
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -42,20 +42,16 @@ jobs:
       - name: Assemble a non-publishing public-shaped candidate
         if: github.event_name == 'workflow_dispatch'
         run: python3 scripts/release_matrix.py prepare
-      - name: Build frontend references and install browser test dependencies
-        if: github.event_name == 'workflow_dispatch'
-        run: |
-          pnpm install --frozen-lockfile
-          make frontend
-          pnpm exec playwright install --with-deps --only-shell chromium
-      - name: Test the exact candidate package in the browser
+      # CI already ran the browser tests on these binaries: the archives hold
+      # the same bytes, and the matrix verification below proves it. This
+      # step checks that the packaged Hub unpacks and starts.
+      - name: Smoke-test the exact candidate package
         if: github.event_name == 'workflow_dispatch'
         run: |
           python3 scripts/release_matrix.py extract-target --target x86_64-unknown-linux-gnu --output dist/native-release
           python3 -c 'import sys; sys.path.insert(0,"scripts"); import release; from pathlib import Path; release.extract_archive(Path("dist/native-release") / release.artifact_filename("hub", release.checked_version(release.ROOT)), Path("target/acceptance"))'
           python3 scripts/smoke.py --bin-dir target/acceptance/bin
           python3 scripts/check_live_capacity.py --bin-dir target/acceptance/bin
-          ROMI_E2E_BIN_DIR="$PWD/target/acceptance/bin" pnpm test:e2e
       - name: Reuse the rehearsed candidate for a tag
         if: github.event_name == 'push'
         run: |
@@ -64,15 +60,6 @@ jobs:
           python3 scripts/release_matrix.py require-rehearsal
       - name: Independently verify the complete release matrix
         run: python3 scripts/release_matrix.py verify
-      - name: Preserve browser failure diagnostics
-        if: failure()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: release-browser-failures-${{ github.sha }}
-          path: |
-            playwright-report/
-            test-results/
-          if-no-files-found: ignore
       - name: Upload the verified bytes unchanged
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:

@@ -1,15 +1,24 @@
 name: Dependencies
 
 # Advisories, licenses, banned crates and sources for both Rust lockfiles,
-# against deny.toml. Advisories appear without any change here, so the check
-# also runs daily. It is informational: not a required PR check and not part
-# of scripts/release_gate.py.
+# against deny.toml. A change runs it only when the dependencies or the policy
+# change; advisories appear without any change here, so it also runs daily.
+# It is informational: not a required PR check and not part of
+# scripts/release_gate.py.
 
 on:
   push:
     branches: [master]
+    paths: &dependency-files
+      - server/Cargo.toml
+      - server/Cargo.lock
+      - agent/Cargo.toml
+      - agent/Cargo.lock
+      - deny.toml
+      - .github/workflows/dependencies.yml
   pull_request:
     branches: [master]
+    paths: *dependency-files
   schedule:
     - cron: '17 3 * * *'
   workflow_dispatch:

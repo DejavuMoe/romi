@@ -185,7 +185,7 @@ def main():
     args = parser.parse_args()
     tag = 'v' + release.checked_version(ROOT)
     if args.action == 'fetch-native':
-        selected = workflow_run(args.repo, args.commit, 'platforms.yml', 'push', 'Platform acceptance')
+        selected = workflow_run(args.repo, args.commit, 'ci.yml', 'push', 'Test and verify package')
         download(args.repo, selected['id'], [*['platform-'+t for t in release.TARGETS], *['container-'+a for a in ARCHES]], args.inputs)
     elif args.action == 'prepare':
         # A public-shaped, non-publishing candidate. Only this temporary local

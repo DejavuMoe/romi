@@ -28,11 +28,12 @@ These files must be committed before tagging. Modifying anything after tagging c
 
 ## One artifact set through acceptance and release
 
-1. CI completes the frontend/Rust/script checks, smoke and E2E.
-2. Linux platforms builds natively on the four platforms: GNU runs Hub/Agent smoke, and musl builds only the Agent and checks static linking and the version;
+1. CI completes the frontend/Rust/script checks and builds natively on the four platforms: GNU runs Hub/Agent smoke, and musl builds only the Agent and checks static linking and the version.
+   A commit that changes only `docs/`, `.agents/` and Markdown files at the repository root runs only the checks and the documentation build, and cannot be a release candidate.
+2. The same CI run executes smoke, live-capacity and E2E, split into three parallel shards, on the x86_64 GNU binaries on the runner;
    then it uses the GNU Hub to verify the musl Agent's native and Docker host metrics and a real OpenRC rehearsal installing from the Hub distribution onto Alpine, and uploads the verified artifacts.
-3. Run Release manually on the final master SHA: it assembles the platform artifacts of the same SHA under a temporary tag that exists only on the runner, verifies the release shape,
-   and runs smoke, live-capacity and E2E on the x86_64 GNU package. This step does not publish.
+3. Run Release manually on the final master SHA: it assembles the platform artifacts of that CI run under a temporary tag that exists only on the runner, verifies the release shape,
+   and runs smoke and live-capacity on the x86_64 GNU package; E2E already ran on the same bytes in step 2. This step does not publish.
 4. Release Rehearsal uses the exact bytes of step 3 to verify systemd, Nginx/TLS, registration, same-version reinstall and restart persistence on the x86_64/aarch64 GNU packages;
    it does not include cross-version upgrade or backup restore.
 5. After authorization, push the version tag of the same commit. The workflow checks the gates and digests and reuses the accepted archives without recompiling.
