@@ -68,7 +68,7 @@ test('solid light/dark surfaces and operational copy hold across navigation', as
           .map(el => ['aria-label', 'title', 'placeholder'].map(a => el.getAttribute(a) || '').join(' ')).join(' ')
         return {
           text, overflow: document.documentElement.scrollWidth > innerWidth,
-          primary: getComputedStyle(document.documentElement).getPropertyValue('--primary').trim(),
+          primary: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
           blurred: [...document.querySelectorAll('*')].some(el => {
             const style = getComputedStyle(el)
             return style.backdropFilter && style.backdropFilter !== 'none'
