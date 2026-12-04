@@ -1757,7 +1757,7 @@ fn committed_rows_survive_an_unclean_stop() {
 /// A write accepted before the database is replaced must not land in the
 /// database that replaced it.
 #[test]
-fn a_write_queued_across_a_restore_does_not_land_in_the_restored_database() {
+fn a_write_for_a_node_the_restore_removed_is_dropped() {
     let scratch = Scratch::new();
     let copy = scratch.copy(".copy");
     let db = Db::open(&scratch.0).unwrap();
@@ -1774,6 +1774,75 @@ fn a_write_queued_across_a_restore_does_not_land_in_the_restored_database() {
     assert_eq!(db.scalar("SELECT COUNT(*) FROM metric").unwrap(), 0);
     assert_eq!(db.nodes().unwrap()[0].id, kept);
     let _ = std::fs::remove_file(&copy);
+}
+
+/// A write accepted while a restore is waiting its turn was made for the
+/// database being replaced. It must be refused, not carried into the restored
+/// one: the node it names exists in both, so nothing else would stop it.
+#[test]
+fn a_write_queued_behind_a_restore_does_not_land_in_the_restored_database() {
+    let scratch = Scratch::new();
+    let copy = scratch.copy(".copy");
+    let db = Db::open(&scratch.0).unwrap();
+    let kept = db.create_node(&Node { name: "kept".into(), ..Default::default() }, "kept-token").unwrap();
+    db.backup_into(&copy).unwrap();
+    let _reset = ResetTestHooks;
+    let queued = |db: &Db| db.queue_stats()["queued_ops_current"].as_u64().unwrap();
+
+    // The writer is held on one telemetry job while the restore and then a
+    // second write line up behind it, in that order.
+    TEST_BATCH_HOLD_NANOS.store(500_000_000, Ordering::Relaxed);
+    let (first_db, restore_db, late_db) = (db.clone(), db.clone(), db.clone());
+    let first =
+        std::thread::spawn(move || first_db.insert_metric(kept, 60, &serde_json::json!({"cpu": 1.0})));
+    wait_until(|| queued(&db) >= 1, "the first write to be accepted");
+    let restore_copy = copy.clone();
+    let restore = std::thread::spawn(move || restore_db.restore_from(&restore_copy).map(|_| ()));
+    wait_until(|| queued(&db) >= 2, "the restore to be queued");
+    let late = std::thread::spawn(move || late_db.insert_metric(kept, 120, &serde_json::json!({"cpu": 1.0})));
+    wait_until(|| queued(&db) >= 3, "the late write to be queued");
+
+    first.join().unwrap().unwrap();
+    restore.join().unwrap().unwrap();
+    assert!(late.join().unwrap().is_err(), "the write queued behind the restore is refused");
+    TEST_BATCH_HOLD_NANOS.store(0, Ordering::Relaxed);
+    assert_eq!(db.nodes().unwrap()[0].id, kept);
+    assert_eq!(
+        db.scalar("SELECT COUNT(*) FROM metric").unwrap(),
+        0,
+        "the restored database holds neither write"
+    );
+    let _ = std::fs::remove_file(&copy);
+}
+
+/// The switch to a restored or compacted file moves the live database aside
+/// before publishing the new one. A hub killed between the two finds nothing at
+/// its path; starting an empty database there would hide every row behind a
+/// fresh administrator password, and the next switch would delete the original.
+#[test]
+fn a_database_left_aside_by_an_interrupted_switch_is_put_back() {
+    let scratch = Scratch::new();
+    let db = Db::open(&scratch.0).unwrap();
+    let id = node(&db, 1);
+    db.close().unwrap();
+    drop(db);
+    std::fs::rename(&scratch.0, scratch.copy(".replaced")).unwrap();
+
+    let db = Db::open(&scratch.0).unwrap();
+    assert_eq!(db.nodes().unwrap().iter().map(|n| n.id).collect::<Vec<_>>(), [id]);
+    assert!(!std::path::Path::new(&scratch.copy(".replaced")).exists(), "nothing is left aside");
+}
+
+/// `/healthz` answers from this flag. A writer that died leaves every write
+/// failing while reads still work, and a hub reporting itself healthy in that
+/// state is never restarted.
+#[test]
+fn a_writer_that_panicked_is_not_reported_healthy() {
+    let db = db();
+    db.health().unwrap();
+    assert!(db.write_batch(|_| -> Result<()> { panic!("a job that panics") }).is_err());
+    // The caller is answered while the writer thread is still unwinding.
+    wait_until(|| db.health().is_err(), "the stopped writer to be reported");
 }
 
 // ---- new phase tests: snapshot backup, limits, queue accounting, shutdown ----

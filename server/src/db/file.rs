@@ -206,6 +206,33 @@ pub(super) fn exclusive_lock(path: &str) -> Result<std::fs::File> {
 /// decide whether it is ours. Any existing file that is not a DuckDB database is
 /// refused with the same concise error and left exactly as it was; there is no
 /// format-specific handling and nothing is renamed, deleted or overwritten.
+/// Puts back a database that a switch moved aside and never replaced, and
+/// returns whether it did.
+///
+/// Replacing the file is two renames: the live database to `<db>.replaced`,
+/// then the new file to the live path. A hub killed between them leaves nothing
+/// at its path. Opening that as a new, empty database would hide every row
+/// behind a fresh administrator password, and the next switch begins by deleting
+/// `<db>.replaced`. The file moved aside is the complete database from before
+/// the switch, so it is the one to continue with -- the same rollback the switch
+/// performs itself when its second rename fails.
+pub(super) fn reclaim_interrupted_switch(path: &str) -> Result<bool> {
+    let aside = format!("{path}.replaced");
+    if std::path::Path::new(path).exists() || !std::path::Path::new(&aside).exists() {
+        return Ok(false);
+    }
+    std::fs::rename(&aside, path)
+        .with_context(|| format!("putting back {aside}, left by an interrupted database switch"))?;
+    // The log travels with its database; one that never moved is already in place.
+    let aside_wal = format!("{aside}.wal");
+    if std::path::Path::new(&aside_wal).exists() {
+        std::fs::rename(&aside_wal, format!("{path}.wal"))
+            .with_context(|| format!("putting back {aside_wal}, left by an interrupted database switch"))?;
+    }
+    tracing::warn!("{path} was missing and {aside} was put back: a database switch had been interrupted");
+    Ok(true)
+}
+
 pub(super) fn refuse_foreign_format(path: &str) -> Result<()> {
     /// The smallest prefix that carries DuckDB's storage magic at bytes 8..12.
     const DUCKDB_HEADER: usize = 12;

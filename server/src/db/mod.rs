@@ -581,6 +581,10 @@ impl Db {
         // otherwise get a second, independent database at the same path. This is
         // the check that fails, and it fails before the file is touched.
         let lock = if memory { None } else { Some(exclusive_lock(path)?) };
+        // Under the lock, so two hubs cannot both decide to move the same file.
+        if !memory && file::reclaim_interrupted_switch(path)? {
+            refuse_foreign_format(path)?;
+        }
 
         let mut options = options;
         if options.temp_directory.is_empty() {

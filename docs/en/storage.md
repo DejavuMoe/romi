@@ -48,6 +48,7 @@ The local GeoLite Country file is `GeoLite2-Country.mmdb` in the same directory 
 Data is stored in the single file given by `--db` (default `romi.db`); `--db :memory:` is for tests only, and all data is lost on restart.
 
 - Path does not exist: a new romi DuckDB database is created.
+- Path does not exist but `<db>.replaced` does: this is the original database left by an interrupted file switch (a restore or a compaction). The Hub renames it and its WAL back to the path, opens it and logs the fact.
 - Path exists and is a valid romi DuckDB database: it is opened directly.
 - Path exists but is not a DuckDB file: startup is refused after reading only the 12-byte file header, and the original file is not loaded, rewritten, renamed or deleted; an empty file is treated as a new database.
 - It is a DuckDB file that contains tables but has no `romi_schema` record: it is refused after opening, and no schema is written; a DuckDB file that contains no tables is initialized as a new database.
