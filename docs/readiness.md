@@ -10,6 +10,25 @@
 - 小节随候选提交一起提交，因此不写候选提交自身的 SHA：版本标签指向的提交就是它适用的源树。
 - CI、Release 与 Release Rehearsal 的结果以 GitHub 上同一提交的运行记录为准（查询方法见[发布](release.md)），不复制到本页。
 
+## v0.3.4
+
+2026-12-05 执行。本版本修复 Agent 握手、公开页地球与后台节点检查器的缺陷，不改数据库 schema、备份格式和 Agent 协议。下表的检查执行在 `bbcc15c` 的源树上，在 Debian Linux 的 ext4 工作区以调试构建运行；之后的提交只改构建目录配置、版本号、本小节和发布说明，未在本地重跑，完整检查交给同一提交的 CI。
+
+| 检查 | 结果 | 范围 |
+| --- | --- | --- |
+| `make check-scripts check-licenses check-frontends check-format check-clippy check-rust-tests` | 通过 | 脚本、许可、两端前端 lint 与单测、fmt、Clippy；Hub 255、Agent 37 项测试通过，1 项手动基准按设计忽略 |
+| `make e2e` | 通过 | 桌面与手机两个项目共 205 项通过、5 项按项目跳过，8 个 worker；含本版本新增的「保存确认的同一刻离开不再询问未保存修改」用例 |
+| `pnpm test:e2e e2e/public.spec.mjs -g "public cards keep" --repeat-each 16`（16 个 worker） | 通过 | 卡片网格用例改为按布局行归类后，在高负载下 32 次全部通过 |
+| `make check-docs` | 通过 | 文档站构建、站内链接与锚点、搜索、移动导航与各宽度溢出 |
+| `node designs/romi-next/tools/exercise.cjs` | 通过 | 已批准原型的 8 项浏览器检查；执行在 `fcaff74` |
+
+未覆盖：
+
+- release 二进制的 smoke、live-capacity 与 E2E 未在本地执行；由同一候选提交的 CI 对发布构建运行。
+- 同一候选提交的远端 CI、四个平台、OpenRC Agent 演练、候选组装与 Release Rehearsal；这些结果需由该提交的实际工作流提供。
+- 从 v0.3.3 升级未演练：本版本不改数据库、备份格式和 Agent 协议。
+- 只在 Chromium 的桌面与手机模拟下执行；真实服务器部署、Firefox、真实 iOS/Safari、触摸硬件与读屏器未验证。
+
 ## v0.3.3
 
 2026-12-05 执行。本版本修复 Hub、Agent、安装器与两个前端的缺陷，实时推送改为只发送变化，不改数据库 schema、备份格式和 Agent 协议。完整检查交给同一提交的 CI 与 Linux platforms；下表只列发版前在本地执行过的检查。除版本一致性检查外，它们执行在候选提交的前一个提交上，两者只差版本号、本小节和发布说明。构建和运行时检查在 Debian Linux 的 ext4 工作区执行。
