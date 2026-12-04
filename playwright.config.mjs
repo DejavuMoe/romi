@@ -4,6 +4,9 @@ export default defineConfig({
   testDir: './e2e',
   // Each test owns a Hub and database; keep CI resource use predictable.
   workers: 1,
+  // Every test owns its Hub, so no test depends on another. With one worker
+  // this changes nothing locally; it lets CI shards split by test, not by file.
+  fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
   timeout: 30_000,
