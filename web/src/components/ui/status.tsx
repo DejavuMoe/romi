@@ -3,7 +3,7 @@ import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNo
 import { countryName, sky as skyAt, type Sky } from "../../../../shared/geo.ts"
 import { T } from "../../../../shared/i18n.ts"
 import { CONNECTION, connection, type Connection } from "../../../../shared/nodes.ts"
-import type { Node, Spark } from "../../lib/api"
+import { usePolling, type Node, type Spark } from "../../lib/api"
 import { clock, rateParts, tone as toneOf } from "../../lib/format"
 import { cx, reduceMotion, useNow } from "../../lib/hooks"
 import { Icon, type IconName } from "./icon"
@@ -152,10 +152,18 @@ export function LiveBadge({ connected, updated, clock: timed = true }: { connect
   const now = useNow(1000)
   const late = Math.floor((now - updated) / 1000)
   const lagging = connected && updated > 0 && late > PUSH_OVERDUE
+  // The live stream is down but the list is still being fetched: slower, not
+  // stopped, and said as such.
+  const polling = usePolling() && !connected
   return (
-    <span className="live" data-live={!connected ? "false" : lagging ? "lag" : "true"}>
+    <span className="live" data-live={polling ? "poll" : !connected ? "false" : lagging ? "lag" : "true"}>
       <span className="live-dot"></span>
-      {!connected ? (
+      {polling ? (
+        <>
+          <span>{T("每 5 秒刷新")}</span>
+          {timed && updated > 0 && <span className="live-clock num">· {clock(updated)}</span>}
+        </>
+      ) : !connected ? (
         <span className="num">{timed && updated > 0 ? T("已断开 · {time}", { time: clock(updated) }) : T("已断开")}</span>
       ) : lagging ? (
         <span className="num">{T("数据延迟 {n} 秒", { n: late })}</span>

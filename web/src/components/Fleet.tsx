@@ -1,13 +1,13 @@
 // The fleet: the globe band, the node cards and the list. The status page shows
 // them for public nodes; the panel links into the same detail page.
-import { useState, type CSSProperties, type MouseEvent, type ReactNode } from "react"
+import { type CSSProperties, type MouseEvent, type ReactNode } from "react"
 
 import { place } from "../../../shared/geo.ts"
 import { T } from "../../../shared/i18n.ts"
 import { CONNECTION, connection, nodeMatches, STATUS_ORDER, statusCounts, type Connection } from "../../../shared/nodes.ts"
-import { spark, type Node } from "../lib/api"
+import { spark, usePolling, type Node } from "../lib/api"
 import { bytes, bytesParts, clock, continuousUptime, expiry, monthUsage, osName, pair, percent, price, quotaPair, rateParts, tone, uptime } from "../lib/format"
-import { cx, plainClick } from "../lib/hooks"
+import { cx, plainClick, useKept } from "../lib/hooks"
 import { QuotaBar, Sparkline } from "./charts"
 import { FleetGlobe } from "./Globe"
 import { SearchField, Segmented } from "./ui/controls"
@@ -311,15 +311,16 @@ export function FleetView({ nodes, beat, theme, onOpen, view, setView, state, on
   view: "cards" | "list"
   setView: (next: "cards" | "list") => void
   state: FleetState
-  onRetry: () => void
+  onRetry: () => void | Promise<unknown>
   connected: boolean
   /** When the last push arrived, in milliseconds. */
   updated: number
   emptyAction?: ReactNode
   error?: string | null
 }) {
-  const [filter, setFilter] = useState<Connection | null>(null)
-  const [query, setQuery] = useState("")
+  const [filter, setFilter] = useKept<Connection | null>("fleet-filter", null)
+  const [query, setQuery] = useKept("fleet-query", "")
+  const polling = usePolling()
   const q = query.trim().toLowerCase()
   const shown = nodes.filter((n) => nodeMatches(n, filter, q))
   const clear = () => {
@@ -353,7 +354,8 @@ export function FleetView({ nodes, beat, theme, onOpen, view, setView, state, on
             />
           </div>
         </div>
-        {!connected && updated > 0 && <Notice tone="warn" icon="wifi-off">{T("实时连接已断开，数据停在 {time}，正在重连。", { time: clock(updated) })}</Notice>}
+        {!connected && updated > 0 && (polling ? <Notice tone="info" icon="refresh-cw">{T("实时连接不可用，页面改为每 5 秒刷新一次，并继续尝试恢复实时连接。")}</Notice> :
+          <Notice tone="warn" icon="wifi-off">{T("实时连接已断开，数据停在 {time}，正在重连。", { time: clock(updated) })}</Notice>)}
         {state === "loading" ? (
           <CardSkeleton />
         ) : !nodes.length ? (

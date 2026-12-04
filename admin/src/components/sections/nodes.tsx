@@ -1,9 +1,10 @@
-import { useRef, useState, type CSSProperties } from "react"
+import { useRef, type CSSProperties } from "react"
 import { T } from "../../../../shared/i18n.ts"
 import { CONNECTION, nodeMatches, statusCounts, STATUS_ORDER, type Connection } from "../../../../shared/nodes.ts"
 import { nodeFacts, openNode, outage } from "../../../../web/src/components/Fleet"
 import { clock, expiry, monthUsage } from "../../../../web/src/lib/format"
-import { cx, useWidth } from "../../../../web/src/lib/hooks"
+import { cx, useKept, useWidth } from "../../../../web/src/lib/hooks"
+import { usePolling } from "../../../../web/src/lib/api"
 import { Button, SearchField, Segmented } from "../../../../web/src/components/ui/controls"
 import { CopyValue, Empty, Notice } from "../../../../web/src/components/ui/feedback"
 import { Icon, type IconName } from "../../../../web/src/components/ui/icon"
@@ -105,8 +106,9 @@ export function Nodes({ nodes, beat, updated, connected, settings, settingsError
   onRetrySettings: () => void; onInspect: (node: Node) => void; onOpen: (node: Node) => void
   onAdd: () => void; onRegister: () => void; site: string; canProvision: boolean; distributionAvailable: boolean
 }) {
-  const [query, setQuery] = useState("")
-  const [filter, setFilter] = useState<"all" | Connection>("all")
+  const [query, setQuery] = useKept("admin-nodes-query", "")
+  const [filter, setFilter] = useKept<"all" | Connection>("admin-nodes-filter", "all")
+  const polling = usePolling()
   const needle = query.trim().toLowerCase()
   const status = filter === "all" ? null : filter
   const visible = nodes.filter(node => nodeMatches(node, status, needle, [node.id, "node-" + node.id, node.ipv4, node.ipv6, node.remark]))
@@ -133,7 +135,8 @@ export function Nodes({ nodes, beat, updated, connected, settings, settingsError
     </div>}
     {!canProvision && <Notice tone="warn" icon="lock">{T("请通过 HTTPS 域名访问面板后添加或安装节点。")}</Notice>}
     {canProvision && !distributionAvailable && <Notice tone="warn">{T("Hub 尚未配置经过验证的 Agent 本地分发；请先用原生安装器安装当前 romi 发行版，再复制安装命令。")}</Notice>}
-    {!connected && <Notice tone="warn" icon="wifi-off">{T("实时连接已断开，数据停在 {time}，正在重连。", { time: clock(updated) })}</Notice>}
+    {!connected && (polling ? <Notice tone="info" icon="refresh-cw">{T("实时连接不可用，页面改为每 5 秒刷新一次，并继续尝试恢复实时连接。")}</Notice> :
+      <Notice tone="warn" icon="wifi-off">{T("实时连接已断开，数据停在 {time}，正在重连。", { time: clock(updated) })}</Notice>)}
     {!nodes.length ? <><Empty icon="server" title={T("还没有节点")} detail={T("添加一个节点并在主机上安装 Agent，或开启注册窗口批量接入。")} /><div className="quick-actions">{add}{register}</div></> :
       !visible.length ? <Empty icon="search" compact title={T("没有匹配的节点")} action={T("清除筛选")} onAction={clear} /> :
       <NodesTable nodes={visible} beat={beat} onInspect={onInspect} onOpen={onOpen} stale={!connected} />}

@@ -207,6 +207,20 @@ test('the admin detail records live pushes into its five sparklines', async ({ p
   await expect(page.locator('.vitals .spark.is-idle')).toHaveCount(0)
 })
 
+test('a blocked stream with the poll still answering reads as refreshing, not disconnected', async ({ page, hub }) => {
+  await hub.node('轮询节点', true)
+  // The stream never opens, as behind a proxy that refuses the upgrade; the
+  // list requests are untouched.
+  await page.routeWebSocket('**/api/ws', ws => ws.close())
+  await signIn(page)
+  const bar = page.locator('.toolbar-end .live')
+  await expect(bar).toHaveAttribute('data-live', 'poll', { timeout: 15_000 })
+  await expect(bar).toHaveText(/^每 5 秒刷新· \d{2}:\d{2}:\d{2}$/)
+  await expect(page.locator('.sidebar .side-account .live')).toHaveText('每 5 秒刷新')
+  await expect(page.locator('main .notice').filter({ hasText: '实时连接不可用，页面改为每 5 秒刷新一次' })).toBeVisible()
+  await expect(page.getByRole('link', { name: '轮询节点', exact: true })).toBeVisible()
+})
+
 test('the panel stops calling itself live while its stream is down', async ({ page, hub }) => {
   await hub.node('断线节点', true)
   const streams = []

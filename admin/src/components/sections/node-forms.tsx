@@ -38,7 +38,18 @@ function BandwidthField({ label, value, onChange }: { label: string; value: numb
   </Field>
 }
 
-function SettingsForm({ node, onSaved, onDelete }: { node: Node; onSaved: () => void; onDelete: () => void }) {
+// Tells the inspector whether a form holds edits, and stops telling it when
+// the form goes away.
+function useDirtyReport(dirty: boolean, onDirty: (dirty: boolean) => void) {
+  const report = useRef(onDirty)
+  report.current = onDirty
+  useEffect(() => {
+    report.current(dirty)
+    return () => report.current(false)
+  }, [dirty])
+}
+
+function SettingsForm({ node, onSaved, onDelete, onDirty }: { node: Node; onSaved: () => void; onDelete: () => void; onDirty: (dirty: boolean) => void }) {
   const [base, setBase] = useState(node)
   const [form, setForm] = useState(node)
   const [priority, setPriority] = useState(String(node.priority ?? 0))
@@ -54,6 +65,7 @@ function SettingsForm({ node, onSaved, onDelete }: { node: Node; onSaved: () => 
     bandwidth_down: form.bandwidth_down ?? 0, bandwidth_up: same ? form.bandwidth_down ?? 0 : form.bandwidth_up ?? 0, notify: !!form.notify }
   const patch = changes(base, values)
   const dirty = Object.keys(patch).length > 0
+  useDirtyReport(dirty, onDirty)
   const restore = () => { setForm(base); setPriority(String(base.priority ?? 0)); setSame(base.bandwidth_up === base.bandwidth_down); setReset(n => n + 1); setError("") }
   async function save(e: FormEvent) {
     e.preventDefault()
@@ -98,7 +110,7 @@ function billingValues(node: Node) {
     total_rx: counterText(node.total_rx), total_tx: counterText(node.total_tx), month_rx: counterText(node.month_rx), month_tx: counterText(node.month_tx) }
 }
 
-function BillingForm({ node, onSaved }: { node: Node; onSaved: () => void }) {
+function BillingForm({ node, onSaved, onDirty }: { node: Node; onSaved: () => void; onDirty: (dirty: boolean) => void }) {
   const [base, setBase] = useState(() => billingValues(node))
   const [v, setV] = useState(base)
   const [busy, setBusy] = useState(false)
@@ -109,6 +121,7 @@ function BillingForm({ node, onSaved }: { node: Node; onSaved: () => void }) {
     ...Object.fromEntries(COUNTERS.map(key => [key, numericError(v[key], { step: "any" })])) } as Record<string, string>
   const invalid = Object.values(errors).some(Boolean)
   const dirty = pendingEdits(base, v, COUNTERS)
+  useDirtyReport(dirty, onDirty)
   async function save(e: FormEvent) {
     e.preventDefault()
     if (invalid || !dirty || busy) return
@@ -191,7 +204,7 @@ function InstallPanel({ node, site, canProvision, distributionAvailable, onSaved
   </div>
 }
 
-function Overview({ node, beat, onTab }: { node: Node; beat: number; onTab: (tab: InspectTab) => void }) {
+function Overview({ node, beat, onTab, threshold }: { node: Node; beat: number; onTab: (tab: InspectTab) => void; threshold?: number }) {
   const f = nodeFacts(node), m = f.m, trend = spark(node.id)
   return <div className="inspector-form">
     <div className="vitals vitals-2">
@@ -200,7 +213,7 @@ function Overview({ node, beat, onTab }: { node: Node; beat: number; onTab: (tab
     </div>
     <MeterRow label={T("内存")} pct={f.mem} detail={m ? pair(m.mem_used, m.mem_total) : "—"} />
     <MeterRow label={T("磁盘")} pct={f.disk} detail={m ? pair(m.disk_used, m.disk_total) : "—"} />
-    <QuotaBar node={node} />
+    <QuotaBar node={node} threshold={threshold} />
     <dl className="facts facts-2"><Fact label="IPv4"><CopyValue value={node.ipv4} label=" IPv4" /></Fact><Fact label="IPv6"><CopyValue value={node.ipv6} label=" IPv6" /></Fact>
       <Fact label={T("接入标识")}><CopyValue value={"node-" + node.id} label={T("接入标识")} /></Fact><Fact label={T("Agent 版本")} mono>{node.agent_version || T("未上报")}</Fact>
       <Fact label={T("连续在线")}>{continuousUptime(node)}</Fact><Fact label={T("最后上报")}>{node.last_seen ? dateTime(node.last_seen * 1000) : "—"}</Fact>
@@ -209,8 +222,9 @@ function Overview({ node, beat, onTab }: { node: Node; beat: number; onTab: (tab
   </div>
 }
 
-export function NodeInspector({ node, beat, initialTab = "overview", onClose, onOpen, onSaved, onDeleted, ...access }: {
+export function NodeInspector({ node, beat, initialTab = "overview", onClose, onOpen, onSaved, onDeleted, threshold, ...access }: {
   node: Node; beat: number; initialTab?: InspectTab; onClose: () => void; onOpen: (node: Node) => void; onSaved: () => void; onDeleted: () => void
+  threshold?: number
   site: string; canProvision: boolean; distributionAvailable: boolean
 }) {
   const [tab, setTab] = useState<InspectTab>(initialTab)
@@ -218,6 +232,14 @@ export function NodeInspector({ node, beat, initialTab = "overview", onClose, on
   const [busy, setBusy] = useState(false)
   const panel = useRef<HTMLDivElement>(null)
   const removed = useRef(false)
+  // Both forms stay mounted, so what was typed in one is still there after a
+  // look at another tab. Leaving the inspector with edits unsaved asks first.
+  const [dirty, setDirty] = useState<{ settings?: boolean; billing?: boolean }>({})
+  const mark = (key: "settings" | "billing") => (value: boolean) => setDirty(old => (!!old[key] === value ? old : { ...old, [key]: value }))
+  const [leaving, setLeaving] = useState<(() => void) | null>(null)
+  const edited = [dirty.settings && T("设置"), dirty.billing && T("账单与流量")].filter(Boolean)
+  const leave = (then: () => void) => { if (edited.length) setLeaving(() => then); else then() }
+  const tabLabel = (text: string, on?: boolean) => on ? <>{text}<span className="tab-dot" role="img" aria-label={T("有未保存的修改")} /></> : text
   function changeTab(next: InspectTab) { panel.current?.closest(".dialog-body")?.scrollTo(0, 0); setTab(next) }
   async function remove() {
     if (busy) return
@@ -226,21 +248,23 @@ export function NodeInspector({ node, beat, initialTab = "overview", onClose, on
     catch (e) { toast(T((e as Error).message), "bad") }
     finally { setBusy(false) }
   }
-  return <Dialog kind="sheet" className="inspector" onClose={onClose} focusPanel onCloseAutoFocus={event => {
+  return <Dialog kind="sheet" className="inspector" onClose={() => leave(onClose)} focusPanel onCloseAutoFocus={event => {
     if (removed.current) { event.preventDefault(); requestAnimationFrame(() => document.getElementById("main")?.focus()) }
   }}
     head={<div className="inspector-head"><div className="inspector-where"><Region code={node.country} full />{!node.public && <span className="tag"><Icon name="lock" size={12} />{T("私有")}</span>}</div>
       <DialogTitle>{node.name}</DialogTitle><div className="inspector-line"><StatusBadge node={node} beat={beat} /><span className="muted">{systemLine(node)}</span></div>
-      <a className="link-button inspector-open" href={"/admin/node/" + node.id} onClick={e => openNode(e, node, onOpen)}>{T("查看详情与历史")} <Icon name="arrow-up-right" size={14} /></a></div>}
+      <a className="link-button inspector-open" href={"/admin/node/" + node.id} onClick={e => openNode(e, node, target => leave(() => onOpen(target)))}>{T("查看详情与历史")} <Icon name="arrow-up-right" size={14} /></a></div>}
     bar={<Tabs label={T("节点管理")} idPrefix="inspect" value={tab} onChange={changeTab} tabs={[
-      { value: "overview", label: T("概览") }, { value: "settings", label: T("设置") }, { value: "billing", label: T("账单与流量") }, { value: "install", label: T("安装") },
+      { value: "overview", label: T("概览") }, { value: "settings", label: tabLabel(T("设置"), dirty.settings) }, { value: "billing", label: tabLabel(T("账单与流量"), dirty.billing) }, { value: "install", label: T("安装") },
     ]} />}>
     <div ref={panel} role="tabpanel" id={"inspect-panel-" + tab} aria-labelledby={"inspect-" + tab} className="inspector-panel">
-      {tab === "overview" && <Overview node={node} beat={beat} onTab={changeTab} />}
-      {tab === "settings" && <SettingsForm node={node} onSaved={onSaved} onDelete={() => setDeleting(true)} />}
-      {tab === "billing" && <BillingForm node={node} onSaved={onSaved} />}
+      {tab === "overview" && <Overview node={node} beat={beat} onTab={changeTab} threshold={threshold} />}
+      <div hidden={tab !== "settings"}><SettingsForm node={node} onSaved={onSaved} onDelete={() => setDeleting(true)} onDirty={mark("settings")} /></div>
+      <div hidden={tab !== "billing"}><BillingForm node={node} onSaved={onSaved} onDirty={mark("billing")} /></div>
       {tab === "install" && <InstallPanel node={node} onSaved={onSaved} {...access} />}
     </div>
+    {leaving && <Confirm title={T("放弃未保存的修改？")} detail={T("「{tabs}」里的修改还没有保存，离开后会丢失。", { tabs: edited.join(T("、")) })} confirmLabel={T("放弃修改")}
+      onClose={() => setLeaving(null)} onConfirm={() => { const then = leaving; setLeaving(null); then() }} />}
     {deleting && <Confirm title={T("删除节点「{name}」？", { name: node.name })} detail={T("历史指标、流量记录和凭证一并删除，不可恢复。")} confirmLabel={T("删除节点")} busy={busy} onClose={() => setDeleting(false)} onConfirm={remove} />}
   </Dialog>
 }
@@ -257,6 +281,10 @@ export function CreateNode({ nodes, beat, site, canProvision, distributionAvaila
   const live = nodes.find(node => node.id === issued?.id)
   const step = issued ? live?.last_seen || (live?.online && live.metrics) ? 2 : 1 : 0
   const valid = !numericError(interval, { min: 3, max: 60, required: true })
+  // The token on the install step is shown once. Escape, a click outside and
+  // the button all ask before it is gone for good.
+  const [leaving, setLeaving] = useState(false)
+  const close = () => { if (step === 1) setLeaving(true); else onClose() }
   async function create(e: FormEvent) {
     e.preventDefault()
     if (!name.trim()) return setError(T("请填写节点名称"))
@@ -269,10 +297,12 @@ export function CreateNode({ nodes, beat, site, canProvision, distributionAvaila
     finally { setBusy(false) }
   }
   return <Dialog title={step === 0 ? T("添加节点") : step === 1 ? T("安装 Agent") : T("{name} 已上线", { name: issued?.name || "" })}
-    subtitle={step === 1 && issued ? T("{name} · 接入标识 node-{id}", { name: issued.name, id: issued.id }) : undefined} onClose={onClose} className="add-flow"
+    subtitle={step === 1 && issued ? T("{name} · 接入标识 node-{id}", { name: issued.name, id: issued.id }) : undefined} onClose={close} className="add-flow"
     footer={step === 0 ? <><Button onClick={onClose}>{T("取消")}</Button><Button kind="primary" type="submit" form="add-node-form" busy={busy} disabled={!canProvision}>{T("添加")}</Button></> :
-      step === 1 ? <><span className="foot-note">{T("关闭后可在节点的「安装」中重新获取命令")}</span><Button onClick={onClose}>{T("稍后安装")}</Button></> :
+      step === 1 ? <><span className="foot-note">{T("关闭后可在节点的「安装」中重新获取命令")}</span><Button onClick={close}>{T("稍后安装")}</Button></> :
       <><Button onClick={onClose}>{T("完成")}</Button><Button kind="primary" iconAfter="arrow-up-right" onClick={() => { onClose(); if (live) onOpen(live) }}>{T("查看节点")}</Button></>}>
+    {leaving && <Confirm title={T("还没安装就关闭？")} detail={T("令牌只显示这一次。关闭后要安装这个节点，需要在它的「安装」里换发新令牌。")} confirmLabel={T("仍然关闭")} danger={false}
+      onClose={() => setLeaving(false)} onConfirm={onClose} />}
     <ol className="steps" aria-label={T("步骤")}>{[T("名称"), T("安装"), T("上线")].map((label, i) => <li key={label} data-state={i < step ? "done" : i === step ? "current" : "todo"} aria-current={i === step ? "step" : undefined}><span className="step-mark">{i < step ? <Icon name="check" size={12} /> : i + 1}</span><span>{label}</span></li>)}</ol>
     {step === 0 && <form id="add-node-form" onSubmit={create} className="inspector-form"><Field label={T("名称")} error={error}><Input data-autofocus value={name} maxLength={128} placeholder={T("香港 · 甲商家")} onChange={e => { setName(e.target.value); setError("") }} /></Field></form>}
     {step === 1 && issued && <div className="inspector-form"><TokenReveal token={issued.token} /><IntervalField value={interval} onChange={setInterval} />

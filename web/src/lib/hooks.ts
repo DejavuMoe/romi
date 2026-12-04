@@ -58,6 +58,14 @@ export function useTheme() {
   return [theme, toggle] as const
 }
 
+// State that outlives the component: a list keeps its search and filter while
+// a node's page is open over it. Gone on reload, like the rest of the page.
+const kept = new Map<string, unknown>()
+export function useKept<V>(key: string, initial: V): [V, (next: V) => void] {
+  const [value, setValue] = useState<V>(() => (kept.has(key) ? (kept.get(key) as V) : initial))
+  return [value, (next: V) => { kept.set(key, next); setValue(next) }]
+}
+
 export function useNow(ms = 1000) {
   const [now, setNow] = useState(Date.now)
   useEffect(() => {

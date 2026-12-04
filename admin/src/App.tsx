@@ -153,7 +153,7 @@ export default function App() {
         </main>
       </div>
     </div>
-    {managed && inspect && <NodeInspector key={managed.id} node={managed} beat={tick} initialTab={inspect.tab} onClose={() => setInspect(null)} onOpen={open} onSaved={refresh} onDeleted={() => { setInspect(null); if (detailId === managed.id) navigate("/admin/nodes"); refresh() }} {...access} />}
+    {managed && inspect && <NodeInspector key={managed.id} threshold={Number(reg.settings?.notify_traffic) || 80} node={managed} beat={tick} initialTab={inspect.tab} onClose={() => setInspect(null)} onOpen={open} onSaved={refresh} onDeleted={() => { setInspect(null); if (detailId === managed.id) navigate("/admin/nodes"); refresh() }} {...access} />}
     {adding && <CreateNode nodes={sorted} beat={tick} onClose={() => setAdding(false)} onOpen={open} onSaved={refresh} {...access} />}
     {registering && <RegisterDialog nodes={sorted} beat={tick} reg={reg} onClose={() => setRegistering(false)} {...access} />}
     {palette && <Palette items={items} placeholder={T("搜索节点、页面或操作")} onClose={() => setPalette(false)} />}

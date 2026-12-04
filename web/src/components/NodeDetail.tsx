@@ -108,7 +108,7 @@ function stepOf(ts: number[], fallback = 60) {
 function useHistory(id: number, hours: number, series: "metrics" | "ping") {
   const key = `${id}/${hours}/${series}`
   const [state, setState] = useState<{ key: string; data: History | null; error: string; busy: boolean }>({ key: "", data: null, error: "", busy: false })
-  const again = useRef<() => void>(() => {})
+  const again = useRef<() => Promise<void>>(() => Promise.resolve())
   useEffect(() => {
     const controller = new AbortController()
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -134,12 +134,12 @@ function useHistory(id: number, hours: number, series: "metrics" | "ping") {
         if (!controller.signal.aborted) timer = setTimeout(() => void load(true), 60_000)
       }
     }
-    again.current = () => void load(true)
+    again.current = () => load(true)
     void load(false)
     return () => {
       controller.abort()
       clearTimeout(timer)
-      again.current = () => {}
+      again.current = () => Promise.resolve()
     }
   }, [id, hours, series, key])
   // Another node's answer, or another series', is none of this one's. Another
