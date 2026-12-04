@@ -37,6 +37,16 @@ try {
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   const pages = readdirSync(output, { recursive: true }).filter(file => file.endsWith('.html'))
+  // Simplified Chinese pages live at the root; every other language mirrors them
+  // under its own prefix. Per-version records exist only in Simplified Chinese.
+  const localePrefixes = ['en', 'zh-TW', 'ja']
+  const unmirrored = new Set(['404.html', 'readiness.html'])
+  const pagePaths = pages.map(file => file.replaceAll('\\', '/'))
+  const sourcePages = pagePaths.filter(file => !localePrefixes.some(prefix => file.startsWith(prefix + '/')) && !unmirrored.has(file))
+  for (const prefix of localePrefixes) {
+    const mirrored = pagePaths.filter(file => file.startsWith(prefix + '/')).map(file => file.slice(prefix.length + 1)).sort()
+    assert.deepEqual(mirrored, [...sourcePages].sort(), `${prefix} pages must mirror the Simplified Chinese pages`)
+  }
   const links = new Set()
   const anchors = new Map()
   let layouts = 0
@@ -50,7 +60,9 @@ try {
     for (const href of navigation) assert.equal(new URL(href).origin, origin, `document navigation left the site: ${href}`)
     for (const href of await page.locator('a[href]').evaluateAll(anchors => anchors.map(anchor => anchor.href))) {
       const url = new URL(href)
-      if (url.origin === origin) links.add(url.pathname + url.hash)
+      // Pages that exist once (not found, verification record) get language switcher links to copies that are not generated.
+      const unmirroredCopy = localePrefixes.some(prefix => [...unmirrored].some(name => url.pathname === `/${prefix}/${name}`))
+      if (url.origin === origin && !unmirroredCopy) links.add(url.pathname + url.hash)
     }
     for (const theme of ['light', 'dark']) {
       await page.evaluate(theme => document.documentElement.classList.toggle('dark', theme === 'dark'), theme)

@@ -28,7 +28,7 @@ python3 scripts/documentation_audit.py check
 ```
 
 只改前端时运行 `make frontend check-frontends`；Rust 局部修改运行对应 Cargo 测试，按影响扩展到集成检查。
-文档站改动运行 `make check-docs`；它检查生成页面、站内链接与锚点、标志资源、中文搜索、移动导航，以及所有页面在明暗主题、320/390/768/1360px 下的横向溢出。
+文档站改动运行 `make check-docs`；它检查生成页面、站内链接与锚点、标志资源、中文搜索、移动导航，各语言页面集合是否一致，以及所有页面在明暗主题、320/390/768/1360px 下的横向溢出。
 
 ## 浏览器和原生进程
 

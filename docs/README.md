@@ -30,4 +30,6 @@
 | [验证记录](readiness.md) | 特定版本执行过的检查与未覆盖范围 |
 | [许可与标志](legal.md) | MIT、第三方组件与 romi 标志 |
 
+本目录是简体中文版本。English、繁體中文和日本語译文在 [`en/`](en/README.md)、[`zh-TW/`](zh-TW/README.md) 和 [`ja/`](ja/README.md)，页面与本目录一一对应；版本记录只有简体中文。
+
 本目录也是 VitePress 站点的内容源。在仓库根运行 `pnpm docs:dev`，打开 `http://127.0.0.1:4312/`；修改后运行 `make check-docs`。

@@ -14,7 +14,7 @@
 - **Agent**：每台主機一個，只採集與探測，不執行遠端指令；從你的 Hub 依精確版本安裝。
 - **平台**：Linux x86_64 / ARM64。
 
-`docs/` 下的詳細[文件](docs/README.md)以簡體中文撰寫。
+`docs/` 下的詳細[文件](docs/zh-TW/README.md)提供英文、簡體中文、繁體中文與日文版本，以簡體中文為原文；依版本記錄的驗證紀錄僅有簡體中文。
 
 ## 運作方式
 
@@ -114,7 +114,7 @@ hub.example.com {
 }
 ```
 
-不要把 28080 連接埠暴露到公網。CDN 與大量節點的設定見[部署 · 反向代理](docs/deployment.md#反向代理-nginx)。
+不要把 28080 連接埠暴露到公網。CDN 與大量節點的設定見[部署 · 反向代理](docs/zh-TW/deployment.md#reverse-proxy)。
 
 ### 4. 登入
 
@@ -183,21 +183,21 @@ docker compose up -d
 | Agent 一直未連線 | 網域解析、公開 CA 憑證、權杖、代理的 WebSocket 升級 |
 | 日誌 | `sudo journalctl -u romi-hub -n 100` · `sudo journalctl -u romi-agent -n 100` |
 
-解除安裝、Alpine/OpenRC 細節與檔案配置見[部署](docs/deployment.md)。
+解除安裝、Alpine/OpenRC 細節與檔案配置見[部署](docs/zh-TW/deployment.md)。
 
 ## 文件
 
 | 主題 | 文件 |
 | --- | --- |
-| 安裝、首次登入、接入第一台主機 | [快速開始](docs/quick-start.md) |
-| 節點、監測、通知、狀態頁 | [日常使用](docs/guide.md) |
-| 代理、服務、Docker、升級、解除安裝 | [部署與升級](docs/deployment.md) |
-| 全部選項、預設值與上限 | [配置參考](docs/configuration.md) |
-| 連接埠、日誌、介面、CDN、大量節點 | [進階配置](docs/advanced.md) |
-| 指標、平台與限制 | [功能範圍](docs/requirements.md) |
-| 歷史保留、備份與還原 | [儲存](docs/storage.md) |
-| 身分驗證與憑據 | [安全](docs/security-baseline.md) |
-| 全部文件 | [文件導覽](docs/README.md) |
+| 安裝、首次登入、接入第一台主機 | [快速開始](docs/zh-TW/quick-start.md) |
+| 節點、監測、通知、狀態頁 | [日常使用](docs/zh-TW/guide.md) |
+| 代理、服務、Docker、升級、解除安裝 | [部署與升級](docs/zh-TW/deployment.md) |
+| 全部選項、預設值與上限 | [配置參考](docs/zh-TW/configuration.md) |
+| 連接埠、日誌、介面、CDN、大量節點 | [進階配置](docs/zh-TW/advanced.md) |
+| 指標、平台與限制 | [功能範圍](docs/zh-TW/requirements.md) |
+| 歷史保留、備份與還原 | [儲存](docs/zh-TW/storage.md) |
+| 身分驗證與憑據 | [安全](docs/zh-TW/security-baseline.md) |
+| 全部文件 | [文件導覽](docs/zh-TW/README.md) |
 
 ## 開發
 
@@ -221,13 +221,13 @@ make e2e          # 桌面/行動 Chromium 端對端測試（先執行 pnpm exec
 | `deploy/` / `scripts/` / `e2e/` | 安裝程式、建置檢查、發行與瀏覽器測試 |
 | `docs/` | 產品與工程文件，也是 VitePress 文件站 |
 
-見[開發指南](docs/engineering.md)與[測試](docs/testing.md)。
+見[開發指南](docs/zh-TW/engineering.md)與[測試](docs/zh-TW/testing.md)。
 
 ## 回饋與貢獻
 
 - 問題與建議：[GitHub Issues](https://github.com/DejavuMoe/romi/issues)，請使用對應範本。
 - 安全漏洞：依 [SECURITY.md](SECURITY.md) 私下回報。
-- 程式碼變更請先開 Issue；介面變更需先通過原型確認，見[開發指南](docs/engineering.md)。
+- 程式碼變更請先開 Issue；介面變更需先通過原型確認，見[開發指南](docs/zh-TW/engineering.md)。
 
 ## 授權
 

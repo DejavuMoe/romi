@@ -45,6 +45,8 @@ make dev-web     # 公开页：http://127.0.0.1:5174
 
 文档按主题维护，仓库内索引为 `docs/README.md`。一个事实只在对应文档详细说明，其他页面链接过去。
 
+站点根目录的简体中文页面是权威来源；English、繁體中文和日本語译文在 `docs/en/`、`docs/zh-TW/`、`docs/ja/` 下使用相同的相对路径。修改一页时同步更新另外三份译文，译文中被链接的标题使用与中文页相同的显式英文锚点。按版本记录的文档（`release-v*.md`、`readiness.md`）只有简体中文。
+
 ## 提交改动
 
 较大的改动先开 Issue 讨论范围。提交使用 `type(scope): subject`，例如 `fix(agent): handle missing network counters`。每次提交围绕一个问题，说明相关验证和未覆盖范围。
