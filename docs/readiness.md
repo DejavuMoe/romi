@@ -10,6 +10,33 @@
 - 小节随候选提交一起提交，因此不写候选提交自身的 SHA：版本标签指向的提交就是它适用的源树。
 - CI、Linux platforms、Release 与 Release Rehearsal 的结果以 GitHub 上同一提交的运行记录为准（查询方法见[发布](release.md)），不复制到本页。
 
+## v0.3.3
+
+2026-12-05 执行。本版本修复 Hub、Agent、安装器与两个前端的缺陷，实时推送改为只发送变化，不改数据库 schema、备份格式和 Agent 协议。完整检查交给同一提交的 CI 与 Linux platforms；下表只列发版前在本地执行过的检查。除版本一致性检查外，它们执行在候选提交的前一个提交上，两者只差版本号、本小节和发布说明。构建和运行时检查在 Debian Linux 的 ext4 工作区执行。
+
+| 检查 | 结果 | 范围 |
+| --- | --- | --- |
+| `make check-linux` | 通过 | 脚本、版本与许可、两端前端 lint（0 警告）与单测、fmt、Clippy；Hub 240、`clock` 对照 6、DuckDB 引擎 9、Agent 36 项测试通过，1 项手动基准按设计忽略 |
+| `make release-binaries` 后 `scripts/smoke.py --release` | 通过 | release Hub/Agent：登录、节点、DuckDB 存储、凭据轮换、真实 Agent 指标与版本化分发 |
+| `ROMI_E2E_BIN_DIR=target/release pnpm test:e2e` | 通过 | 桌面与手机两个项目共 203 项通过、5 项按项目跳过；含本版本新增的检查器保留未保存输入、轮询状态、隐藏标签页放开实时连接等用例 |
+| `scripts/check_live_capacity.py --bin-dir target/release` | 通过 | 真实套接字：单地址 4 个、匿名 64 个、管理员预留 32 个实时连接，超限拒绝，关闭后席位回收 |
+| `make check-docs` | 通过 | 文档站 86 个页面（四种语言）、770 个本地链接与锚点、688 种布局、搜索与移动导航 |
+| `python scripts/version.py check` | 通过 | 候选提交上的 VERSION、两份 Cargo 清单与锁文件、Agent 镜像标签和本小节 |
+
+在更早的提交上执行、之后未重跑的检查：
+
+- `scripts/bench.py --nodes 100|500 --interval 5 --stagger --viewers 8 --seconds 40`，全量与 `--delta` 各 3 次，release 二进制：8 个观看者的推送带宽中位数在 100 个节点下为 546,915 与 90,827 字节/秒，500 个节点下为 2,391,773 与 501,712 字节/秒；各组写入失败与拒绝均为 0。执行时尚未包含之后的 lint 清理与文档提交，两者不改 Hub。
+
+未覆盖：
+
+- 同一候选提交的远端 CI、四个平台、OpenRC Agent 演练、候选组装与 Release Rehearsal；这些结果需由该提交的实际工作流提供。
+- 从 v0.3.2 升级未演练：本版本不改数据库、备份格式和 Agent 协议。
+- 删除节点后重新打开数据库归还内存，只有强制进入该路径的单元测试，没有在千万行级的数据库上确认上限降回与内存释放。cgroup 内存上限的读取只有解析测试，未在 cgroup v1、LXC 或设了 `MemoryMax=` 的真实服务中执行。
+- 基准中的历史查询在两种推送方式下各有数百次错误响应，原因未分析，也未与此前版本对照；基准只用于比较两种推送方式的带宽，不作为与旧版本比较的性能结论。
+- 监测图表按探测间隔计算步长的修复用拦截的响应验证，没有真实 Agent 探测数据的端到端复现。
+- 只在 Chromium 的桌面与手机模拟下执行；真实服务器部署、Firefox、真实 iOS/Safari、触摸硬件与读屏器未验证。
+- `e2e/visual-contract.spec.mjs` 的参考图比对未启用（未设置 `ROMI_VISUAL_REFERENCE`），只执行了其中的实测断言。
+
 ## v0.3.2
 
 2026-12-04 执行。本版本不改界面与功能：两个前端移除 Tailwind 与不再渲染的组件，Hub 的接口与存储代码按领域拆分，Hub 自身代码不再使用 chrono。完整检查交给同一提交的 CI 与 Linux platforms；下表只列发版前在本地执行过的检查，均在候选提交的源树上执行。
