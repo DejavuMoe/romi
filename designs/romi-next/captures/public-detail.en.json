@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "generator": "prototype-first-ui/collect_dom_content.js",
-  "capturedAt": "2026-12-03T14:14:20.909Z",
+  "capturedAt": "2026-12-04T16:39:51.552Z",
   "page": {
     "url": "http://127.0.0.1:4311/romi-next/public.html?theme=light",
     "reviewState": {
@@ -290,11 +290,11 @@
       "redacted": false
     },
     {
-      "id": "dom-9337369a",
+      "id": "dom-63d11467",
       "text": "Japan",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > article.detail > header.detail-head > div.detail-id:nth-of-type(1) > div.detail-where:nth-of-type(1) > span.region:nth-of-type(1)",
+      "location": "main#main > article.detail > header.detail-head > div.detail-id:nth-of-type(1) > div.detail-where:nth-of-type(1) > span.region",
       "visibility": "visible",
       "attribute": "data-tip-text",
       "reference": null,
@@ -302,11 +302,11 @@
       "redacted": false
     },
     {
-      "id": "dom-ce556303",
+      "id": "dom-d1861d9c",
       "text": "JP",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > header.detail-head > div.detail-id:nth-of-type(1) > div.detail-where:nth-of-type(1) > span.region:nth-of-type(1) > span.region-code:nth-of-type(1)",
+      "location": "main#main > article.detail > header.detail-head > div.detail-id:nth-of-type(1) > div.detail-where:nth-of-type(1) > span.region > span.region-code:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -314,47 +314,11 @@
       "redacted": false
     },
     {
-      "id": "dom-78087492",
+      "id": "dom-ce999b3b",
       "text": "Japan",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > header.detail-head > div.detail-id:nth-of-type(1) > div.detail-where:nth-of-type(1) > span.region:nth-of-type(1) > span.region-name:nth-of-type(2)",
-      "visibility": "visible",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-ea3ba45c",
-      "text": "night",
-      "kind": "data-attribute",
-      "channel": "data-*",
-      "location": "main#main > article.detail > header.detail-head > div.detail-id:nth-of-type(1) > div.detail-where:nth-of-type(1) > span.sky:nth-of-type(2)",
-      "visibility": "visible",
-      "attribute": "data-sky",
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-d8f8c570",
-      "text": "Night locally",
-      "kind": "data-attribute",
-      "channel": "data-*",
-      "location": "main#main > article.detail > header.detail-head > div.detail-id:nth-of-type(1) > div.detail-where:nth-of-type(1) > span.sky:nth-of-type(2)",
-      "visibility": "visible",
-      "attribute": "data-tip-text",
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-05e04b9e",
-      "text": "Night locally",
-      "kind": "text",
-      "channel": "text",
-      "location": "main#main > article.detail > header.detail-head > div.detail-id:nth-of-type(1) > div.detail-where:nth-of-type(1) > span.sky:nth-of-type(2) > span",
+      "location": "main#main > article.detail > header.detail-head > div.detail-id:nth-of-type(1) > div.detail-where:nth-of-type(1) > span.region > span.region-name:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -494,8 +458,8 @@
       "redacted": false
     },
     {
-      "id": "dom-05e17ed9",
-      "text": "22",
+      "id": "dom-07e181ff",
+      "text": "24",
       "kind": "text",
       "channel": "text",
       "location": "main#main > article.detail > div.vitals:nth-of-type(1) > div.vital:nth-of-type(1) > div.vital-value.num:nth-of-type(2) > span.num:nth-of-type(1)",
@@ -518,13 +482,25 @@
       "redacted": false
     },
     {
-      "id": "dom-2d522414",
-      "text": "Load 0.41 · 0.43 · 0.40",
+      "id": "dom-c1d69474",
+      "text": "Load 0.50 · 0.45 · 0.44",
       "kind": "text",
       "channel": "text",
       "location": "main#main > article.detail > div.vitals:nth-of-type(1) > div.vital:nth-of-type(1) > div.vital-sub:nth-of-type(3)",
       "visibility": "visible",
       "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-1bd9fcdd",
+      "text": "normal",
+      "kind": "data-attribute",
+      "channel": "data-*",
+      "location": "main#main > article.detail > div.vitals:nth-of-type(1) > div.vital:nth-of-type(1) > div.vital-foot:nth-of-type(4) > span.meter",
+      "visibility": "accessibility-hidden",
+      "attribute": "data-tone",
       "reference": null,
       "jsonPath": null,
       "redacted": false
@@ -602,13 +578,25 @@
       "redacted": false
     },
     {
-      "id": "dom-af3ab867",
-      "text": "Swap 203 MiB",
+      "id": "dom-4c1b57a2",
+      "text": "Swap 208 MiB",
       "kind": "text",
       "channel": "text",
       "location": "main#main > article.detail > div.vitals:nth-of-type(1) > div.vital:nth-of-type(2) > div.vital-sub:nth-of-type(3) > span.vital-seg:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-c4ae0626",
+      "text": "normal",
+      "kind": "data-attribute",
+      "channel": "data-*",
+      "location": "main#main > article.detail > div.vitals:nth-of-type(1) > div.vital:nth-of-type(2) > div.vital-foot:nth-of-type(4) > span.meter",
+      "visibility": "accessibility-hidden",
+      "attribute": "data-tone",
       "reference": null,
       "jsonPath": null,
       "redacted": false
@@ -662,8 +650,8 @@
       "redacted": false
     },
     {
-      "id": "dom-fd627a94",
-      "text": "24.78 / 80.00 GiB",
+      "id": "dom-4572edc9",
+      "text": "24.86 / 80.00 GiB",
       "kind": "text",
       "channel": "text",
       "location": "main#main > article.detail > div.vitals:nth-of-type(1) > div.vital:nth-of-type(3) > div.vital-sub:nth-of-type(3)",
@@ -734,8 +722,8 @@
       "redacted": false
     },
     {
-      "id": "dom-c95a6c65",
-      "text": "13.6",
+      "id": "dom-705ba342",
+      "text": "11.5",
       "kind": "text",
       "channel": "text",
       "location": "main#main > article.detail > div.vitals:nth-of-type(1) > div.vital:nth-of-type(4) > div.vital-value.num:nth-of-type(2) > span.vital-rates > span.dir-value:nth-of-type(1) > span.num:nth-of-type(2)",
@@ -794,8 +782,8 @@
       "redacted": false
     },
     {
-      "id": "dom-4fb08314",
-      "text": "4.2",
+      "id": "dom-5dddd0b8",
+      "text": "3.5",
       "kind": "text",
       "channel": "text",
       "location": "main#main > article.detail > div.vitals:nth-of-type(1) > div.vital:nth-of-type(4) > div.vital-value.num:nth-of-type(2) > span.vital-rates > span.dir-value:nth-of-type(2) > span.num:nth-of-type(2)",
@@ -854,8 +842,8 @@
       "redacted": false
     },
     {
-      "id": "dom-20a53bcb",
-      "text": "188",
+      "id": "dom-1ea538a5",
+      "text": "186",
       "kind": "text",
       "channel": "text",
       "location": "main#main > article.detail > div.vitals:nth-of-type(1) > div.vital:nth-of-type(5) > div.vital-value.num:nth-of-type(2) > span.vital-pair > span:nth-of-type(1) > b",
@@ -878,8 +866,8 @@
       "redacted": false
     },
     {
-      "id": "dom-e93a07a7",
-      "text": "24",
+      "id": "dom-e73a0481",
+      "text": "22",
       "kind": "text",
       "channel": "text",
       "location": "main#main > article.detail > div.vitals:nth-of-type(1) > div.vital:nth-of-type(5) > div.vital-value.num:nth-of-type(2) > span.vital-pair > span:nth-of-type(2) > b",
@@ -890,8 +878,8 @@
       "redacted": false
     },
     {
-      "id": "dom-6ae6aa9e",
-      "text": "3-min peak 212",
+      "id": "dom-2938d851",
+      "text": "3-min peak 190",
       "kind": "text",
       "channel": "text",
       "location": "main#main > article.detail > div.vitals:nth-of-type(1) > div.vital:nth-of-type(5) > div.vital-sub:nth-of-type(3)",
@@ -914,8 +902,8 @@
       "redacted": false
     },
     {
-      "id": "dom-8065341b",
-      "text": "127",
+      "id": "dom-7d652f62",
+      "text": "128",
       "kind": "text",
       "channel": "text",
       "location": "main#main > article.detail > div.vitals:nth-of-type(1) > div.vital:nth-of-type(6) > div.vital-value.num:nth-of-type(2) > span.num",
@@ -926,8 +914,8 @@
       "redacted": false
     },
     {
-      "id": "dom-36248afe",
-      "text": "3-min peak 132",
+      "id": "dom-b1278b36",
+      "text": "3-min peak 129",
       "kind": "text",
       "channel": "text",
       "location": "main#main > article.detail > div.vitals:nth-of-type(1) > div.vital:nth-of-type(6) > div.vital-sub:nth-of-type(3)",
@@ -938,11 +926,11 @@
       "redacted": false
     },
     {
-      "id": "dom-c78b83cf",
-      "text": "Billing",
+      "id": "dom-4b2173a1",
+      "text": "Billing and traffic",
       "kind": "accessible-reference",
       "channel": "aria-labelledby",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel.panel-billing:nth-of-type(1)",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(1)",
       "visibility": "visible",
       "attribute": "aria-labelledby",
       "reference": "billing-title",
@@ -950,8 +938,8 @@
       "redacted": false
     },
     {
-      "id": "dom-464d57a0",
-      "text": "Billing",
+      "id": "dom-e9580488",
+      "text": "Billing and traffic",
       "kind": "text",
       "channel": "text",
       "location": "h2#billing-title",
@@ -962,11 +950,11 @@
       "redacted": false
     },
     {
-      "id": "dom-74eef6c0",
+      "id": "dom-42ba1eae",
       "text": "accent",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel.panel-billing:nth-of-type(1) > div.billing-main > span.ring",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(1) > div.billing-row:nth-of-type(1) > div.billing-main > span.ring",
       "visibility": "visible",
       "attribute": "data-tone",
       "reference": null,
@@ -974,11 +962,11 @@
       "redacted": false
     },
     {
-      "id": "dom-520d7650",
+      "id": "dom-235ce6c6",
       "text": "29",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel.panel-billing:nth-of-type(1) > div.billing-main > span.ring > span.ring-inner",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(1) > div.billing-row:nth-of-type(1) > div.billing-main > span.ring > span.ring-inner",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -986,11 +974,11 @@
       "redacted": false
     },
     {
-      "id": "dom-12b0e970",
+      "id": "dom-682e514a",
       "text": "d",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel.panel-billing:nth-of-type(1) > div.billing-main > span.ring > span.ring-inner > span.ring-unit",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(1) > div.billing-row:nth-of-type(1) > div.billing-main > span.ring > span.ring-inner > span.ring-unit",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -998,11 +986,11 @@
       "redacted": false
     },
     {
-      "id": "dom-aab13c1f",
+      "id": "dom-da279e05",
       "text": "$5.00 /mo",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel.panel-billing:nth-of-type(1) > div.billing-main > div.billing-text > strong.num",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(1) > div.billing-row:nth-of-type(1) > div.billing-main > div.billing-text > strong.num",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1010,11 +998,11 @@
       "redacted": false
     },
     {
-      "id": "dom-56e4a6b7",
+      "id": "dom-4eb61491",
       "text": "Expires in 29 days",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel.panel-billing:nth-of-type(1) > div.billing-main > div.billing-text > span.ink-muted",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(1) > div.billing-row:nth-of-type(1) > div.billing-main > div.billing-text > span.ink-muted",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1022,11 +1010,11 @@
       "redacted": false
     },
     {
-      "id": "dom-7161d796",
+      "id": "dom-858f3e78",
       "text": "Expiry date",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel.panel-billing:nth-of-type(1) > dl.facts.billing-facts > div.fact > dt",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(1) > div.billing-row:nth-of-type(1) > dl.facts.billing-facts > div.fact > dt",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1034,11 +1022,11 @@
       "redacted": false
     },
     {
-      "id": "dom-c01b3590",
-      "text": "2027-01-01",
+      "id": "dom-ab2833b0",
+      "text": "2027-01-03",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel.panel-billing:nth-of-type(1) > dl.facts.billing-facts > div.fact > dd",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(1) > div.billing-row:nth-of-type(1) > dl.facts.billing-facts > div.fact > dd > span.num",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1046,35 +1034,11 @@
       "redacted": false
     },
     {
-      "id": "dom-a3648c9c",
-      "text": "Traffic",
-      "kind": "accessible-reference",
-      "channel": "aria-labelledby",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel:nth-of-type(2)",
-      "visibility": "visible",
-      "attribute": "aria-labelledby",
-      "reference": "traffic-title",
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-90bdffc4",
-      "text": "Traffic",
-      "kind": "text",
-      "channel": "text",
-      "location": "h2#traffic-title",
-      "visibility": "visible",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-5c3fb35d",
+      "id": "dom-f7060805",
       "text": "normal",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel:nth-of-type(2) > div.quota",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(1) > div.quota:nth-of-type(3)",
       "visibility": "visible",
       "attribute": "data-tone",
       "reference": null,
@@ -1082,11 +1046,11 @@
       "redacted": false
     },
     {
-      "id": "dom-8c6b8cb9",
+      "id": "dom-c075e889",
       "text": "Traffic this period",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel:nth-of-type(2) > div.quota > div.quota-row:nth-of-type(1) > span.quota-label:nth-of-type(1)",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(1) > div.quota:nth-of-type(3) > div.quota-row:nth-of-type(1) > span.quota-label:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1094,11 +1058,11 @@
       "redacted": false
     },
     {
-      "id": "dom-52ccd12c",
+      "id": "dom-460ce31c",
       "text": "326 / 1000 GiB",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel:nth-of-type(2) > div.quota > div.quota-row:nth-of-type(1) > span.quota-value.num:nth-of-type(2)",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(1) > div.quota:nth-of-type(3) > div.quota-row:nth-of-type(1) > span.quota-value.num:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1106,11 +1070,11 @@
       "redacted": false
     },
     {
-      "id": "dom-c226f03b",
+      "id": "dom-7c08cceb",
       "text": "33",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel:nth-of-type(2) > div.quota > div.quota-row:nth-of-type(1) > span.quota-value.num:nth-of-type(2) > span.quota-pct",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(1) > div.quota:nth-of-type(3) > div.quota-row:nth-of-type(1) > span.quota-value.num:nth-of-type(2) > span.quota-pct",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1118,11 +1082,11 @@
       "redacted": false
     },
     {
-      "id": "dom-8a572f48",
+      "id": "dom-dff65bd8",
       "text": "%",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel:nth-of-type(2) > div.quota > div.quota-row:nth-of-type(1) > span.quota-value.num:nth-of-type(2) > span.quota-pct",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(1) > div.quota:nth-of-type(3) > div.quota-row:nth-of-type(1) > span.quota-value.num:nth-of-type(2) > span.quota-pct",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1130,11 +1094,11 @@
       "redacted": false
     },
     {
-      "id": "dom-97ba9b9e",
+      "id": "dom-e56269f6",
       "text": "critical",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel:nth-of-type(2) > div.quota > span.quota-track > span.quota-proj:nth-of-type(1)",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(1) > div.quota:nth-of-type(3) > span.quota-track > span.quota-proj:nth-of-type(1)",
       "visibility": "accessibility-hidden",
       "attribute": "data-tone",
       "reference": null,
@@ -1142,11 +1106,11 @@
       "redacted": false
     },
     {
-      "id": "dom-807e7c0a",
+      "id": "dom-e3cb44b2",
       "text": "Alert line 80%",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel:nth-of-type(2) > div.quota > span.quota-track > span.quota-threshold:nth-of-type(3)",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(1) > div.quota:nth-of-type(3) > span.quota-track > span.quota-threshold:nth-of-type(3)",
       "visibility": "accessibility-hidden",
       "attribute": "data-tip",
       "reference": null,
@@ -1154,11 +1118,11 @@
       "redacted": false
     },
     {
-      "id": "dom-ff767f4a",
+      "id": "dom-17345a72",
       "text": "Alert line 80%",
       "kind": "pseudo-content",
       "channel": "::after",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel:nth-of-type(2) > div.quota > span.quota-track > span.quota-threshold:nth-of-type(3)",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(1) > div.quota:nth-of-type(3) > span.quota-track > span.quota-threshold:nth-of-type(3)",
       "visibility": "accessibility-hidden",
       "attribute": null,
       "reference": null,
@@ -1166,11 +1130,11 @@
       "redacted": false
     },
     {
-      "id": "dom-a265d365",
+      "id": "dom-684f0115",
       "text": "At this period's daily average",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel:nth-of-type(2) > div.quota > div.quota-foot:nth-of-type(2) > span:nth-of-type(1)",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(1) > div.quota:nth-of-type(3) > div.quota-foot:nth-of-type(2) > span:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1178,11 +1142,11 @@
       "redacted": false
     },
     {
-      "id": "dom-c2be4649",
-      "text": "3.37 TiB",
+      "id": "dom-5f246b31",
+      "text": "2.45 TiB",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel:nth-of-type(2) > div.quota > div.quota-foot:nth-of-type(2) > span:nth-of-type(1) > b.ink-critical",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(1) > div.quota:nth-of-type(3) > div.quota-foot:nth-of-type(2) > span:nth-of-type(1) > b.ink-critical",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1190,11 +1154,11 @@
       "redacted": false
     },
     {
-      "id": "dom-312da47a",
+      "id": "dom-4b08a16a",
       "text": "Resets Jan 1",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel:nth-of-type(2) > div.quota > div.quota-foot:nth-of-type(2) > span:nth-of-type(2)",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(1) > div.quota:nth-of-type(3) > div.quota-foot:nth-of-type(2) > span:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1202,11 +1166,11 @@
       "redacted": false
     },
     {
-      "id": "dom-10a6bf9e",
+      "id": "dom-0511dc67",
       "text": "Traffic metering",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact:nth-of-type(1) > dt",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(1) > dl.facts.facts-2 > div.fact:nth-of-type(1) > dt",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1214,11 +1178,11 @@
       "redacted": false
     },
     {
-      "id": "dom-e538b464",
+      "id": "dom-95a1d01b",
       "text": "Download + upload",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact:nth-of-type(1) > dd",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(1) > dl.facts.facts-2 > div.fact:nth-of-type(1) > dd",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1226,11 +1190,11 @@
       "redacted": false
     },
     {
-      "id": "dom-c851f35f",
+      "id": "dom-11ca8b50",
       "text": "Monthly reset day",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact:nth-of-type(2) > dt",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(1) > dl.facts.facts-2 > div.fact:nth-of-type(2) > dt",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1238,11 +1202,11 @@
       "redacted": false
     },
     {
-      "id": "dom-ac513c06",
+      "id": "dom-ebfcc18d",
       "text": "Day 1",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact:nth-of-type(2) > dd",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(1) > dl.facts.facts-2 > div.fact:nth-of-type(2) > dd",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1250,11 +1214,11 @@
       "redacted": false
     },
     {
-      "id": "dom-a335a337",
+      "id": "dom-282f866c",
       "text": "Today download / upload",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact:nth-of-type(3) > dt",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(1) > dl.facts.facts-2 > div.fact:nth-of-type(3) > dt",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1262,11 +1226,11 @@
       "redacted": false
     },
     {
-      "id": "dom-233a8e9b",
+      "id": "dom-618ee1b8",
       "text": "10.0 GiB",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact:nth-of-type(3) > dd > span.num",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(1) > dl.facts.facts-2 > div.fact:nth-of-type(3) > dd > span.num",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1274,11 +1238,11 @@
       "redacted": false
     },
     {
-      "id": "dom-9320c977",
+      "id": "dom-cc5b591a",
       "text": "/",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact:nth-of-type(3) > dd > span.num",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(1) > dl.facts.facts-2 > div.fact:nth-of-type(3) > dd > span.num",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1286,11 +1250,11 @@
       "redacted": false
     },
     {
-      "id": "dom-7610e76b",
+      "id": "dom-e8547b64",
       "text": "6.30 GiB",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact:nth-of-type(3) > dd > span.num",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(1) > dl.facts.facts-2 > div.fact:nth-of-type(3) > dd > span.num",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1298,11 +1262,11 @@
       "redacted": false
     },
     {
-      "id": "dom-3fd586e5",
+      "id": "dom-6961b792",
       "text": "Total download / upload",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact.fact-wide:nth-of-type(4) > dt",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(1) > dl.facts.facts-2 > div.fact:nth-of-type(4) > dt",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1310,11 +1274,11 @@
       "redacted": false
     },
     {
-      "id": "dom-3179d549",
+      "id": "dom-53dbac6e",
       "text": "1.64 TiB",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact.fact-wide:nth-of-type(4) > dd > span.num",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(1) > dl.facts.facts-2 > div.fact:nth-of-type(4) > dd > span.num",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1322,11 +1286,11 @@
       "redacted": false
     },
     {
-      "id": "dom-f11a5548",
+      "id": "dom-e1f47c6d",
       "text": "/",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact.fact-wide:nth-of-type(4) > dd > span.num",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(1) > dl.facts.facts-2 > div.fact:nth-of-type(4) > dd > span.num",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1334,11 +1298,11 @@
       "redacted": false
     },
     {
-      "id": "dom-cae55a37",
+      "id": "dom-6b9b96a6",
       "text": "840 GiB",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact.fact-wide:nth-of-type(4) > dd > span.num",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(1) > dl.facts.facts-2 > div.fact:nth-of-type(4) > dd > span.num",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1346,35 +1310,11 @@
       "redacted": false
     },
     {
-      "id": "dom-5441f228",
-      "text": "Bandwidth · download / upload",
-      "kind": "text",
-      "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact.fact-wide:nth-of-type(5) > dt",
-      "visibility": "visible",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-4513ec93",
-      "text": "1 Gbps / 1 Gbps",
-      "kind": "text",
-      "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > div.panel-stack > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact.fact-wide:nth-of-type(5) > dd",
-      "visibility": "visible",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-3618b888",
+      "id": "dom-ad694556",
       "text": "System",
       "kind": "accessible-reference",
       "channel": "aria-labelledby",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(2)",
       "visibility": "visible",
       "attribute": "aria-labelledby",
       "reference": "system-title",
@@ -1394,11 +1334,11 @@
       "redacted": false
     },
     {
-      "id": "dom-adbeaae1",
+      "id": "dom-33f0df77",
       "text": "System",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel > dl.facts.facts-2 > div.fact:nth-of-type(1) > dt",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact:nth-of-type(1) > dt",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1406,11 +1346,11 @@
       "redacted": false
     },
     {
-      "id": "dom-def6f4bc",
+      "id": "dom-b4ebe5e2",
       "text": "Debian 12",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel > dl.facts.facts-2 > div.fact:nth-of-type(1) > dd",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact:nth-of-type(1) > dd",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1418,11 +1358,11 @@
       "redacted": false
     },
     {
-      "id": "dom-02d4e4c2",
+      "id": "dom-5d462db8",
       "text": "Kernel",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel > dl.facts.facts-2 > div.fact:nth-of-type(2) > dt",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact:nth-of-type(2) > dt",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1430,11 +1370,11 @@
       "redacted": false
     },
     {
-      "id": "dom-6818daa7",
+      "id": "dom-cb18a861",
       "text": "6.12.43-amd64",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel > dl.facts.facts-2 > div.fact:nth-of-type(2) > dd.mono",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact:nth-of-type(2) > dd.mono",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1442,11 +1382,11 @@
       "redacted": false
     },
     {
-      "id": "dom-4b4770fd",
+      "id": "dom-295395f7",
       "text": "Architecture",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel > dl.facts.facts-2 > div.fact:nth-of-type(3) > dt",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact:nth-of-type(3) > dt",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1454,11 +1394,11 @@
       "redacted": false
     },
     {
-      "id": "dom-1d2a4ca6",
+      "id": "dom-f2710e40",
       "text": "x86_64",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel > dl.facts.facts-2 > div.fact:nth-of-type(3) > dd.mono",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact:nth-of-type(3) > dd.mono",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1466,11 +1406,11 @@
       "redacted": false
     },
     {
-      "id": "dom-33316104",
+      "id": "dom-33b40c26",
       "text": "Virtualization",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel > dl.facts.facts-2 > div.fact:nth-of-type(4) > dt",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact:nth-of-type(4) > dt",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1478,11 +1418,11 @@
       "redacted": false
     },
     {
-      "id": "dom-12d4b31b",
+      "id": "dom-f18fe63d",
       "text": "KVM",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel > dl.facts.facts-2 > div.fact:nth-of-type(4) > dd",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact:nth-of-type(4) > dd",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1490,11 +1430,11 @@
       "redacted": false
     },
     {
-      "id": "dom-b006854e",
+      "id": "dom-230cd974",
       "text": "CPU",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel > dl.facts.facts-2 > div.fact.fact-wide:nth-of-type(5) > dt",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact.fact-wide:nth-of-type(5) > dt",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1502,11 +1442,11 @@
       "redacted": false
     },
     {
-      "id": "dom-cf9fb448",
+      "id": "dom-121e5a0e",
       "text": "Intel Xeon E5-2680 v4 · 2 vCPU",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel > dl.facts.facts-2 > div.fact.fact-wide:nth-of-type(5) > dd",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact.fact-wide:nth-of-type(5) > dd",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1514,11 +1454,11 @@
       "redacted": false
     },
     {
-      "id": "dom-20741eb8",
+      "id": "dom-fd17955a",
       "text": "Memory / swap",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel > dl.facts.facts-2 > div.fact:nth-of-type(6) > dt",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact:nth-of-type(6) > dt",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1526,11 +1466,11 @@
       "redacted": false
     },
     {
-      "id": "dom-4968f17b",
+      "id": "dom-e9c2f6c9",
       "text": "4.00 GiB",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel > dl.facts.facts-2 > div.fact:nth-of-type(6) > dd > span.num",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact:nth-of-type(6) > dd > span.num",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1538,11 +1478,11 @@
       "redacted": false
     },
     {
-      "id": "dom-f9f35a38",
+      "id": "dom-38cd296a",
       "text": "/",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel > dl.facts.facts-2 > div.fact:nth-of-type(6) > dd > span.num",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact:nth-of-type(6) > dd > span.num",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1550,11 +1490,11 @@
       "redacted": false
     },
     {
-      "id": "dom-51f6163e",
+      "id": "dom-b4ac4dbc",
       "text": "1.00 GiB",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel > dl.facts.facts-2 > div.fact:nth-of-type(6) > dd > span.num",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact:nth-of-type(6) > dd > span.num",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1562,11 +1502,11 @@
       "redacted": false
     },
     {
-      "id": "dom-6b063593",
+      "id": "dom-957e1f4d",
       "text": "Disk",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel > dl.facts.facts-2 > div.fact:nth-of-type(7) > dt",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact:nth-of-type(7) > dt",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1574,11 +1514,11 @@
       "redacted": false
     },
     {
-      "id": "dom-d5349340",
+      "id": "dom-71e6fbb6",
       "text": "80.0 GiB",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel > dl.facts.facts-2 > div.fact:nth-of-type(7) > dd > span.num",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact:nth-of-type(7) > dd > span.num",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1586,11 +1526,11 @@
       "redacted": false
     },
     {
-      "id": "dom-ae97dbda",
-      "text": "Agent version",
+      "id": "dom-bec2d316",
+      "text": "Download bandwidth",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel > dl.facts.facts-2 > div.fact:nth-of-type(8) > dt",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact:nth-of-type(8) > dt",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1598,11 +1538,35 @@
       "redacted": false
     },
     {
-      "id": "dom-2cedf90d",
-      "text": "0.1.0",
+      "id": "dom-e52ad1e6",
+      "text": "1 Gbps",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel > dl.facts.facts-2 > div.fact:nth-of-type(8) > dd.mono",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact:nth-of-type(8) > dd > span.num",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-6a7909e6",
+      "text": "Upload bandwidth",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact:nth-of-type(9) > dt",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-756b8089",
+      "text": "1 Gbps",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > article.detail > div.panels:nth-of-type(2) > section.panel:nth-of-type(2) > dl.facts.facts-2 > div.fact:nth-of-type(9) > dd > span.num",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1886,8 +1850,8 @@
       "redacted": false
     },
     {
-      "id": "dom-12220a96",
-      "text": "Peak 34%",
+      "id": "dom-9e276428",
+      "text": "Peak 36%",
       "kind": "text",
       "channel": "text",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart.is-lead:nth-of-type(1) > figcaption.chart-head > span.chart-summary:nth-of-type(2)",
@@ -1898,8 +1862,8 @@
       "redacted": false
     },
     {
-      "id": "dom-1a8a41b0",
-      "text": "CPU, 22:14 to 22:14",
+      "id": "dom-fd1b0462",
+      "text": "CPU, 00:39 to 00:39",
       "kind": "attribute",
       "channel": "aria-label",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart.is-lead:nth-of-type(1) > div.chart-plot:nth-of-type(1)",
@@ -1946,8 +1910,8 @@
       "redacted": false
     },
     {
-      "id": "dom-d3c71fca",
-      "text": "00:00",
+      "id": "dom-d306f5ed",
+      "text": "03:00",
       "kind": "text",
       "channel": "text",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart.is-lead:nth-of-type(1) > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(1)",
@@ -1958,8 +1922,8 @@
       "redacted": false
     },
     {
-      "id": "dom-b975d9ba",
-      "text": "03:00",
+      "id": "dom-fe9b9b2b",
+      "text": "06:00",
       "kind": "text",
       "channel": "text",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart.is-lead:nth-of-type(1) > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(2)",
@@ -1970,8 +1934,8 @@
       "redacted": false
     },
     {
-      "id": "dom-df1038ea",
-      "text": "06:00",
+      "id": "dom-624095a1",
+      "text": "09:00",
       "kind": "text",
       "channel": "text",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart.is-lead:nth-of-type(1) > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(3)",
@@ -1982,8 +1946,8 @@
       "redacted": false
     },
     {
-      "id": "dom-e6d15442",
-      "text": "09:00",
+      "id": "dom-81176cb6",
+      "text": "12:00",
       "kind": "text",
       "channel": "text",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart.is-lead:nth-of-type(1) > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(4)",
@@ -1994,8 +1958,8 @@
       "redacted": false
     },
     {
-      "id": "dom-e846c19b",
-      "text": "12:00",
+      "id": "dom-3f2841d0",
+      "text": "15:00",
       "kind": "text",
       "channel": "text",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart.is-lead:nth-of-type(1) > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(5)",
@@ -2006,8 +1970,8 @@
       "redacted": false
     },
     {
-      "id": "dom-e1493aff",
-      "text": "15:00",
+      "id": "dom-0d7eeb6e",
+      "text": "18:00",
       "kind": "text",
       "channel": "text",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart.is-lead:nth-of-type(1) > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(6)",
@@ -2018,8 +1982,8 @@
       "redacted": false
     },
     {
-      "id": "dom-e93dcc73",
-      "text": "18:00",
+      "id": "dom-25659643",
+      "text": "21:00",
       "kind": "text",
       "channel": "text",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart.is-lead:nth-of-type(1) > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(7)",
@@ -2030,8 +1994,8 @@
       "redacted": false
     },
     {
-      "id": "dom-3a641e34",
-      "text": "21:00",
+      "id": "dom-a5a5087b",
+      "text": "00:00",
       "kind": "text",
       "channel": "text",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart.is-lead:nth-of-type(1) > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(8)",
@@ -2054,8 +2018,8 @@
       "redacted": false
     },
     {
-      "id": "dom-9afd2e64",
-      "text": "25.4%",
+      "id": "dom-c2bdb6a5",
+      "text": "21.5%",
       "kind": "text",
       "channel": "text",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart.is-lead:nth-of-type(1) > div.chart-legend:nth-of-type(2) > span.legend-item > strong",
@@ -2102,8 +2066,8 @@
       "redacted": false
     },
     {
-      "id": "dom-0d5ef641",
-      "text": "Memory, 22:14 to 22:14",
+      "id": "dom-9a14b8b3",
+      "text": "Memory, 00:39 to 00:39",
       "kind": "attribute",
       "channel": "aria-label",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart:nth-of-type(2) > div.chart-plot:nth-of-type(1)",
@@ -2150,8 +2114,8 @@
       "redacted": false
     },
     {
-      "id": "dom-b656e7bc",
-      "text": "00:00",
+      "id": "dom-dddb1e3a",
+      "text": "06:00",
       "kind": "text",
       "channel": "text",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart:nth-of-type(2) > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(1)",
@@ -2162,8 +2126,8 @@
       "redacted": false
     },
     {
-      "id": "dom-d9d15f95",
-      "text": "06:00",
+      "id": "dom-65c9dc8a",
+      "text": "12:00",
       "kind": "text",
       "channel": "text",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart:nth-of-type(2) > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(2)",
@@ -2174,8 +2138,8 @@
       "redacted": false
     },
     {
-      "id": "dom-58e57a8f",
-      "text": "12:00",
+      "id": "dom-96f015d5",
+      "text": "18:00",
       "kind": "text",
       "channel": "text",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart:nth-of-type(2) > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(3)",
@@ -2186,8 +2150,8 @@
       "redacted": false
     },
     {
-      "id": "dom-8738863e",
-      "text": "18:00",
+      "id": "dom-63674e49",
+      "text": "00:00",
       "kind": "text",
       "channel": "text",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart:nth-of-type(2) > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(4)",
@@ -2258,8 +2222,8 @@
       "redacted": false
     },
     {
-      "id": "dom-c6cbc37e",
-      "text": "203 MiB",
+      "id": "dom-200c6bf3",
+      "text": "208 MiB",
       "kind": "text",
       "channel": "text",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart:nth-of-type(2) > div.chart-legend:nth-of-type(2) > span.legend-item:nth-of-type(3) > strong",
@@ -2306,8 +2270,8 @@
       "redacted": false
     },
     {
-      "id": "dom-71f37a00",
-      "text": "Disk, 22:14 to 22:14",
+      "id": "dom-5e102472",
+      "text": "Disk, 00:39 to 00:39",
       "kind": "attribute",
       "channel": "aria-label",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart:nth-of-type(3) > div.chart-plot:nth-of-type(1)",
@@ -2354,8 +2318,8 @@
       "redacted": false
     },
     {
-      "id": "dom-3f72095f",
-      "text": "00:00",
+      "id": "dom-b461c249",
+      "text": "06:00",
       "kind": "text",
       "channel": "text",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart:nth-of-type(3) > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(1)",
@@ -2366,8 +2330,8 @@
       "redacted": false
     },
     {
-      "id": "dom-1667fd1e",
-      "text": "06:00",
+      "id": "dom-155bdea9",
+      "text": "12:00",
       "kind": "text",
       "channel": "text",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart:nth-of-type(3) > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(2)",
@@ -2378,8 +2342,8 @@
       "redacted": false
     },
     {
-      "id": "dom-a3d53dbc",
-      "text": "12:00",
+      "id": "dom-cf4ac44e",
+      "text": "18:00",
       "kind": "text",
       "channel": "text",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart:nth-of-type(3) > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(3)",
@@ -2390,8 +2354,8 @@
       "redacted": false
     },
     {
-      "id": "dom-99c3c425",
-      "text": "18:00",
+      "id": "dom-7089932a",
+      "text": "00:00",
       "kind": "text",
       "channel": "text",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart:nth-of-type(3) > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(4)",
@@ -2414,8 +2378,8 @@
       "redacted": false
     },
     {
-      "id": "dom-d39b7674",
-      "text": "31.0%",
+      "id": "dom-a798f299",
+      "text": "31.1%",
       "kind": "text",
       "channel": "text",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart:nth-of-type(3) > div.chart-legend:nth-of-type(2) > span.legend-item > strong",
@@ -2462,8 +2426,8 @@
       "redacted": false
     },
     {
-      "id": "dom-a7da0c0b",
-      "text": "Processes, 22:14 to 22:14",
+      "id": "dom-0a3cba65",
+      "text": "Processes, 00:39 to 00:39",
       "kind": "attribute",
       "channel": "aria-label",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart:nth-of-type(4) > div.chart-plot:nth-of-type(1)",
@@ -2510,8 +2474,8 @@
       "redacted": false
     },
     {
-      "id": "dom-f1fb5902",
-      "text": "00:00",
+      "id": "dom-6a768b64",
+      "text": "06:00",
       "kind": "text",
       "channel": "text",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart:nth-of-type(4) > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(1)",
@@ -2522,8 +2486,8 @@
       "redacted": false
     },
     {
-      "id": "dom-d81d2ee3",
-      "text": "06:00",
+      "id": "dom-aee2fde8",
+      "text": "12:00",
       "kind": "text",
       "channel": "text",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart:nth-of-type(4) > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(2)",
@@ -2534,8 +2498,8 @@
       "redacted": false
     },
     {
-      "id": "dom-50452b95",
-      "text": "12:00",
+      "id": "dom-123a904f",
+      "text": "18:00",
       "kind": "text",
       "channel": "text",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart:nth-of-type(4) > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(3)",
@@ -2546,8 +2510,8 @@
       "redacted": false
     },
     {
-      "id": "dom-f78de7dc",
-      "text": "18:00",
+      "id": "dom-c0c781b7",
+      "text": "00:00",
       "kind": "text",
       "channel": "text",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart:nth-of-type(4) > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(4)",
@@ -2570,8 +2534,8 @@
       "redacted": false
     },
     {
-      "id": "dom-e7e96ad4",
-      "text": "129",
+      "id": "dom-dee95ca9",
+      "text": "126",
       "kind": "text",
       "channel": "text",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart:nth-of-type(4) > div.chart-legend:nth-of-type(2) > span.legend-item > strong",
@@ -2606,8 +2570,8 @@
       "redacted": false
     },
     {
-      "id": "dom-87c22d28",
-      "text": "Peak 214",
+      "id": "dom-88c22ebb",
+      "text": "Peak 215",
       "kind": "text",
       "channel": "text",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart:nth-of-type(5) > figcaption.chart-head > span.chart-summary:nth-of-type(2)",
@@ -2618,8 +2582,8 @@
       "redacted": false
     },
     {
-      "id": "dom-9a19523f",
-      "text": "TCP / UDP connections, 22:14 to 22:14",
+      "id": "dom-a977ef89",
+      "text": "TCP / UDP connections, 00:39 to 00:39",
       "kind": "attribute",
       "channel": "aria-label",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart:nth-of-type(5) > div.chart-plot:nth-of-type(1)",
@@ -2666,8 +2630,8 @@
       "redacted": false
     },
     {
-      "id": "dom-bae8449d",
-      "text": "00:00",
+      "id": "dom-80cef96b",
+      "text": "06:00",
       "kind": "text",
       "channel": "text",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart:nth-of-type(5) > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(1)",
@@ -2678,8 +2642,8 @@
       "redacted": false
     },
     {
-      "id": "dom-7ff3b40c",
-      "text": "06:00",
+      "id": "dom-9c2177bf",
+      "text": "12:00",
       "kind": "text",
       "channel": "text",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart:nth-of-type(5) > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(2)",
@@ -2690,8 +2654,8 @@
       "redacted": false
     },
     {
-      "id": "dom-8c9b907a",
-      "text": "12:00",
+      "id": "dom-53bf79c8",
+      "text": "18:00",
       "kind": "text",
       "channel": "text",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart:nth-of-type(5) > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(3)",
@@ -2702,8 +2666,8 @@
       "redacted": false
     },
     {
-      "id": "dom-bbb162b3",
-      "text": "18:00",
+      "id": "dom-1f1d8c38",
+      "text": "00:00",
       "kind": "text",
       "channel": "text",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart:nth-of-type(5) > div.chart-plot:nth-of-type(1) > svg.chart-svg > text.chart-tick:nth-of-type(4)",
@@ -2726,8 +2690,8 @@
       "redacted": false
     },
     {
-      "id": "dom-7b513d4b",
-      "text": "199",
+      "id": "dom-78537729",
+      "text": "180",
       "kind": "text",
       "channel": "text",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart:nth-of-type(5) > div.chart-legend:nth-of-type(2) > span.legend-item:nth-of-type(1) > strong",
@@ -2750,8 +2714,8 @@
       "redacted": false
     },
     {
-      "id": "dom-6ac4efb3",
-      "text": "24",
+      "id": "dom-6dc4f46c",
+      "text": "21",
       "kind": "text",
       "channel": "text",
       "location": "div#history-panel-resources > div.chart-grid > figure.chart:nth-of-type(5) > div.chart-legend:nth-of-type(2) > span.legend-item:nth-of-type(2) > strong",
@@ -2767,66 +2731,6 @@
       "kind": "text",
       "channel": "text",
       "location": "main#main > article.detail > section.history > p.history-hint",
-      "visibility": "visible",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-132edb0a",
-      "text": "bad",
-      "kind": "data-attribute",
-      "channel": "data-*",
-      "location": "div#root > footer.footer > div.footer-inner > div.footer-meta:nth-of-type(1) > span.brand.footer-brand > svg.mark",
-      "visibility": "accessibility-hidden",
-      "attribute": "data-tone",
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-4a655be9",
-      "text": "romi",
-      "kind": "text",
-      "channel": "text",
-      "location": "div#root > footer.footer > div.footer-inner > div.footer-meta:nth-of-type(1) > span.brand.footer-brand > span.brand-name:nth-of-type(1)",
-      "visibility": "visible",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-e702e7b9",
-      "text": "0.1.0",
-      "kind": "text",
-      "channel": "text",
-      "location": "div#root > footer.footer > div.footer-inner > div.footer-meta:nth-of-type(1) > span.brand.footer-brand > span.brand-version.num:nth-of-type(2)",
-      "visibility": "visible",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-67275390",
-      "text": "true",
-      "kind": "data-attribute",
-      "channel": "data-*",
-      "location": "div#root > footer.footer > div.footer-inner > div.footer-meta:nth-of-type(1) > ul.footer-facts > li:nth-of-type(1) > span.live",
-      "visibility": "visible",
-      "attribute": "data-live",
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-55806194",
-      "text": "Live",
-      "kind": "text",
-      "channel": "text",
-      "location": "div#root > footer.footer > div.footer-inner > div.footer-meta:nth-of-type(1) > ul.footer-facts > li:nth-of-type(1) > span.live > span:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -2875,6 +2779,54 @@
       "kind": "text",
       "channel": "text",
       "location": "div#root > footer.footer > div.footer-inner > div.footer-meta:nth-of-type(1) > ul.footer-facts > li.num:nth-of-type(3)",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-931f06f9",
+      "text": "Powered by",
+      "kind": "text",
+      "channel": "text",
+      "location": "div#root > footer.footer > div.footer-inner > div.footer-meta:nth-of-type(1) > p.powered > span",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-ba765124",
+      "text": "ok",
+      "kind": "data-attribute",
+      "channel": "data-*",
+      "location": "div#root > footer.footer > div.footer-inner > div.footer-meta:nth-of-type(1) > p.powered > a.powered-brand > svg.mark",
+      "visibility": "accessibility-hidden",
+      "attribute": "data-tone",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-16979be7",
+      "text": "romi",
+      "kind": "text",
+      "channel": "text",
+      "location": "div#root > footer.footer > div.footer-inner > div.footer-meta:nth-of-type(1) > p.powered > a.powered-brand > span.powered-name:nth-of-type(1)",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-288ec34b",
+      "text": "0.1.0",
+      "kind": "text",
+      "channel": "text",
+      "location": "div#root > footer.footer > div.footer-inner > div.footer-meta:nth-of-type(1) > p.powered > a.powered-brand > span.powered-version.num:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,

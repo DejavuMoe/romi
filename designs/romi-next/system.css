@@ -126,10 +126,6 @@
 .sys-empties {
   grid-template-columns: 1fr 1fr;
 }
-.sys-toast {
-  justify-self: start;
-  animation: none;
-}
 .sys-chart {
   width: 100%;
 }

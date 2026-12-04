@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "generator": "prototype-first-ui/collect_dom_content.js",
-  "capturedAt": "2026-12-03T14:17:31.462Z",
+  "capturedAt": "2026-12-04T16:40:27.193Z",
   "page": {
     "url": "http://127.0.0.1:4311/romi-next/index.html?theme=light",
     "reviewState": {
@@ -74,11 +74,11 @@
       "redacted": false
     },
     {
-      "id": "dom-20aa6487",
+      "id": "dom-9d61a346",
       "text": "bad",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > a.brand > svg.mark",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > a.brand > svg.mark",
       "visibility": "accessibility-hidden",
       "attribute": "data-tone",
       "reference": null,
@@ -86,11 +86,11 @@
       "redacted": false
     },
     {
-      "id": "dom-62bbdfba",
+      "id": "dom-a569b0ba",
       "text": "romi",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > a.brand > span.brand-name:nth-of-type(1)",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > a.brand > span.brand-name",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -98,23 +98,11 @@
       "redacted": false
     },
     {
-      "id": "dom-196e19e6",
-      "text": "0.1.0",
-      "kind": "text",
-      "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > a.brand > span.brand-version.num:nth-of-type(2)",
-      "visibility": "visible",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-2f455054",
+      "id": "dom-5ddb0845",
       "text": "Main navigation",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > nav.side-nav",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > nav.side-nav",
       "visibility": "visible",
       "attribute": "aria-label",
       "reference": null,
@@ -122,11 +110,11 @@
       "redacted": false
     },
     {
-      "id": "dom-a89d3f53",
+      "id": "dom-b211ca08",
       "text": "Nodes",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(1) > span:nth-of-type(1)",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(1) > span:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -134,11 +122,11 @@
       "redacted": false
     },
     {
-      "id": "dom-7930d901",
+      "id": "dom-aa6863e8",
       "text": "10",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(1) > span.nav-count.num:nth-of-type(2)",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(1) > span.nav-count.num:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -146,11 +134,11 @@
       "redacted": false
     },
     {
-      "id": "dom-d6b523b8",
+      "id": "dom-39a79981",
       "text": "Monitors",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(2) > span:nth-of-type(1)",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(2) > span:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -158,11 +146,11 @@
       "redacted": false
     },
     {
-      "id": "dom-46ea7747",
+      "id": "dom-37917a44",
       "text": "4",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(2) > span.nav-count.num:nth-of-type(2)",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(2) > span.nav-count.num:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -170,11 +158,11 @@
       "redacted": false
     },
     {
-      "id": "dom-4f5f6410",
+      "id": "dom-2a9b5def",
       "text": "Alerts",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(3) > span",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(3) > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -182,11 +170,11 @@
       "redacted": false
     },
     {
-      "id": "dom-3e188164",
+      "id": "dom-b7461f6b",
       "text": "Data",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(4) > span",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(4) > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -194,11 +182,11 @@
       "redacted": false
     },
     {
-      "id": "dom-4bc8821f",
+      "id": "dom-8f329b88",
       "text": "Security",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(5) > span",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(5) > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -206,11 +194,11 @@
       "redacted": false
     },
     {
-      "id": "dom-da6580a3",
+      "id": "dom-87cdf69c",
       "text": "Settings",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(6) > span",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(6) > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -218,11 +206,11 @@
       "redacted": false
     },
     {
-      "id": "dom-31c26673",
+      "id": "dom-38b4d9a8",
       "text": "Public status page",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > a.side-link > span",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > div.side-foot > a.side-link > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -230,11 +218,11 @@
       "redacted": false
     },
     {
-      "id": "dom-54884197",
+      "id": "dom-68a33170",
       "text": "A",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > span.avatar:nth-of-type(1)",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > span.avatar:nth-of-type(1)",
       "visibility": "accessibility-hidden",
       "attribute": null,
       "reference": null,
@@ -242,11 +230,11 @@
       "redacted": false
     },
     {
-      "id": "dom-128206c4",
+      "id": "dom-1b250dac",
       "text": "admin",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > span.side-account-text:nth-of-type(2) > span.side-account-name:nth-of-type(1)",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > span.side-account-text:nth-of-type(2) > span.side-account-name",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -254,35 +242,11 @@
       "redacted": false
     },
     {
-      "id": "dom-a0859ca7",
-      "text": "true",
-      "kind": "data-attribute",
-      "channel": "data-*",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > span.side-account-text:nth-of-type(2) > span.live:nth-of-type(2)",
-      "visibility": "visible",
-      "attribute": "data-live",
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-25e72bbf",
-      "text": "Live",
-      "kind": "text",
-      "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > span.side-account-text:nth-of-type(2) > span.live:nth-of-type(2) > span:nth-of-type(2)",
-      "visibility": "visible",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-e26a282d",
+      "id": "dom-9e5338f0",
       "text": "Sign out",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > button.btn.btn-ghost",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > button.btn.btn-ghost",
       "visibility": "visible",
       "attribute": "aria-label",
       "reference": null,
@@ -290,11 +254,11 @@
       "redacted": false
     },
     {
-      "id": "dom-9302334b",
+      "id": "dom-41324e64",
       "text": "top",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > button.btn.btn-ghost",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > button.btn.btn-ghost",
       "visibility": "visible",
       "attribute": "data-tip",
       "reference": null,
@@ -302,11 +266,11 @@
       "redacted": false
     },
     {
-      "id": "dom-a596db7a",
+      "id": "dom-e14a8b85",
       "text": "Sign out",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > button.btn.btn-ghost > span.tip",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > button.btn.btn-ghost > span.tip",
       "visibility": "accessibility-hidden",
       "attribute": null,
       "reference": null,
@@ -314,11 +278,59 @@
       "redacted": false
     },
     {
-      "id": "dom-b6f1dbc3",
+      "id": "dom-1002a8d8",
+      "text": "Powered by",
+      "kind": "text",
+      "channel": "text",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > div.side-foot > p.powered > span",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-3e56a305",
+      "text": "ok",
+      "kind": "data-attribute",
+      "channel": "data-*",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > div.side-foot > p.powered > a.powered-brand > svg.mark",
+      "visibility": "accessibility-hidden",
+      "attribute": "data-tone",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-21158a16",
+      "text": "romi",
+      "kind": "text",
+      "channel": "text",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > div.side-foot > p.powered > a.powered-brand > span.powered-name:nth-of-type(1)",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-134d014a",
+      "text": "0.1.0",
+      "kind": "text",
+      "channel": "text",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > div.side-foot > p.powered > a.powered-brand > span.powered-version.num:nth-of-type(2)",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-9be8b05e",
       "text": "Open navigation",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > button.btn.btn-ghost",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > button.btn.btn-ghost",
       "visibility": "hidden",
       "attribute": "aria-label",
       "reference": null,
@@ -326,11 +338,11 @@
       "redacted": false
     },
     {
-      "id": "dom-b0430fbc",
+      "id": "dom-00fc27c7",
       "text": "bottom",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > button.btn.btn-ghost",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > button.btn.btn-ghost",
       "visibility": "hidden",
       "attribute": "data-tip",
       "reference": null,
@@ -338,11 +350,11 @@
       "redacted": false
     },
     {
-      "id": "dom-148e8c54",
+      "id": "dom-bc1755cb",
       "text": "Open navigation",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > button.btn.btn-ghost > span.tip",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > button.btn.btn-ghost > span.tip",
       "visibility": "accessibility-hidden",
       "attribute": null,
       "reference": null,
@@ -350,11 +362,11 @@
       "redacted": false
     },
     {
-      "id": "dom-74dd0ceb",
+      "id": "dom-d7456bbe",
       "text": "Nodes",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.admin-title:nth-of-type(1) > h1.admin-title-text",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.admin-title:nth-of-type(1) > h1.admin-title-text",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -362,11 +374,11 @@
       "redacted": false
     },
     {
-      "id": "dom-65e3a215",
+      "id": "dom-062222b8",
       "text": "10",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.admin-title:nth-of-type(1) > span.count-badge.num",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.admin-title:nth-of-type(1) > span.count-badge.num",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -374,11 +386,11 @@
       "redacted": false
     },
     {
-      "id": "dom-f21109a0",
+      "id": "dom-cb5191ef",
       "text": "Search or jump to",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.search-trigger:nth-of-type(1) > span",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.search-trigger:nth-of-type(1) > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -386,11 +398,11 @@
       "redacted": false
     },
     {
-      "id": "dom-3c5e3195",
+      "id": "dom-445239f6",
       "text": "⌘K",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.search-trigger:nth-of-type(1) > kbd.kbd",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.search-trigger:nth-of-type(1) > kbd.kbd",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -398,11 +410,11 @@
       "redacted": false
     },
     {
-      "id": "dom-888b1eb4",
+      "id": "dom-9cfb4023",
       "text": "Search or jump to",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(2)",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(2)",
       "visibility": "hidden",
       "attribute": "aria-label",
       "reference": null,
@@ -410,11 +422,11 @@
       "redacted": false
     },
     {
-      "id": "dom-f31ac62b",
+      "id": "dom-80c15e6e",
       "text": "bottom",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(2)",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(2)",
       "visibility": "hidden",
       "attribute": "data-tip",
       "reference": null,
@@ -422,11 +434,11 @@
       "redacted": false
     },
     {
-      "id": "dom-cbcc2129",
+      "id": "dom-ebe96778",
       "text": "Search or jump to",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(2) > span.tip",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(2) > span.tip",
       "visibility": "accessibility-hidden",
       "attribute": null,
       "reference": null,
@@ -434,11 +446,11 @@
       "redacted": false
     },
     {
-      "id": "dom-1b8bd1ab",
+      "id": "dom-a6bcf37e",
       "text": "中文",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(3)",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(3)",
       "visibility": "visible",
       "attribute": "aria-label",
       "reference": null,
@@ -446,11 +458,11 @@
       "redacted": false
     },
     {
-      "id": "dom-cd9465e0",
+      "id": "dom-9d59baf9",
       "text": "bottom",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(3)",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(3)",
       "visibility": "visible",
       "attribute": "data-tip",
       "reference": null,
@@ -458,11 +470,11 @@
       "redacted": false
     },
     {
-      "id": "dom-ac4343cb",
+      "id": "dom-77460ed4",
       "text": "中",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(3) > span.lang-mark:nth-of-type(1)",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(3) > span.lang-mark:nth-of-type(1)",
       "visibility": "accessibility-hidden",
       "attribute": null,
       "reference": null,
@@ -470,11 +482,11 @@
       "redacted": false
     },
     {
-      "id": "dom-634f0dda",
+      "id": "dom-8d619ae3",
       "text": "中文",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(3) > span.tip:nth-of-type(2)",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(3) > span.tip:nth-of-type(2)",
       "visibility": "accessibility-hidden",
       "attribute": null,
       "reference": null,
@@ -482,11 +494,11 @@
       "redacted": false
     },
     {
-      "id": "dom-0f670668",
+      "id": "dom-f364eed1",
       "text": "Switch to dark theme",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(4)",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(4)",
       "visibility": "visible",
       "attribute": "aria-label",
       "reference": null,
@@ -494,11 +506,11 @@
       "redacted": false
     },
     {
-      "id": "dom-76013525",
+      "id": "dom-4db8366c",
       "text": "bottom",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(4)",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(4)",
       "visibility": "visible",
       "attribute": "data-tip",
       "reference": null,
@@ -506,11 +518,11 @@
       "redacted": false
     },
     {
-      "id": "dom-b0a7f7f3",
+      "id": "dom-657e5f08",
       "text": "Switch to dark theme",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(4) > span.tip",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(4) > span.tip",
       "visibility": "accessibility-hidden",
       "attribute": null,
       "reference": null,
@@ -566,11 +578,11 @@
       "redacted": false
     },
     {
-      "id": "dom-0c0bc5d4",
+      "id": "dom-aab95907",
       "text": "bad",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(1)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(1)",
       "visibility": "visible",
       "attribute": "data-tone",
       "reference": null,
@@ -578,11 +590,11 @@
       "redacted": false
     },
     {
-      "id": "dom-80037e8a",
+      "id": "dom-59daac79",
       "text": "Germany",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(1) > span.attention-name:nth-of-type(1) > span.region:nth-of-type(1)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(1) > button.attention-open:nth-of-type(1) > span.attention-name:nth-of-type(1) > span.region:nth-of-type(1)",
       "visibility": "visible",
       "attribute": "data-tip-text",
       "reference": null,
@@ -590,11 +602,11 @@
       "redacted": false
     },
     {
-      "id": "dom-a843b422",
+      "id": "dom-1d450635",
       "text": "DE",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(1) > span.attention-name:nth-of-type(1) > span.region:nth-of-type(1) > span.region-code",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(1) > button.attention-open:nth-of-type(1) > span.attention-name:nth-of-type(1) > span.region:nth-of-type(1) > span.region-code",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -602,11 +614,11 @@
       "redacted": false
     },
     {
-      "id": "dom-e4ea91f2",
+      "id": "dom-19b98e9f",
       "text": "Frankfurt · eu-01",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(1) > span.attention-name:nth-of-type(1) > span:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(1) > button.attention-open:nth-of-type(1) > span.attention-name:nth-of-type(1) > span:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -614,11 +626,11 @@
       "redacted": false
     },
     {
-      "id": "dom-bf3be303",
+      "id": "dom-0ea8ce7a",
       "text": "online",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(1) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1)",
       "visibility": "visible",
       "attribute": "data-status",
       "reference": null,
@@ -626,11 +638,11 @@
       "redacted": false
     },
     {
-      "id": "dom-f8913b5a",
+      "id": "dom-c1196e15",
       "text": "online",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span.status-dot:nth-of-type(1)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(1) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span.status-dot:nth-of-type(1)",
       "visibility": "accessibility-hidden",
       "attribute": "data-status",
       "reference": null,
@@ -638,11 +650,11 @@
       "redacted": false
     },
     {
-      "id": "dom-3d53a415",
+      "id": "dom-a84aadbc",
       "text": "Online",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(1) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -650,11 +662,11 @@
       "redacted": false
     },
     {
-      "id": "dom-281c55d2",
+      "id": "dom-a551d4b9",
       "text": "bad",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(1) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
       "visibility": "visible",
       "attribute": "data-tone",
       "reference": null,
@@ -662,11 +674,35 @@
       "redacted": false
     },
     {
-      "id": "dom-c3ec66da",
+      "id": "dom-0fa5c601",
+      "text": "Memory 89%",
+      "kind": "text",
+      "channel": "text",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(1) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-7745af50",
+      "text": "bad",
+      "kind": "data-attribute",
+      "channel": "data-*",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(1) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(3)",
+      "visibility": "visible",
+      "attribute": "data-tone",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-1f6341a4",
       "text": "Disk 92%",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(1) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(3)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -674,11 +710,23 @@
       "redacted": false
     },
     {
-      "id": "dom-07eea0a3",
+      "id": "dom-5afbd8ab",
+      "text": "Dismiss Frankfurt · eu-01",
+      "kind": "attribute",
+      "channel": "aria-label",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(1) > button.attention-dismiss:nth-of-type(2)",
+      "visibility": "visible",
+      "attribute": "aria-label",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-9cf9ccc8",
       "text": "bad",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(2)",
       "visibility": "visible",
       "attribute": "data-tone",
       "reference": null,
@@ -686,11 +734,11 @@
       "redacted": false
     },
     {
-      "id": "dom-df7ce82f",
+      "id": "dom-6bf00596",
       "text": "United States",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(2) > span.attention-name:nth-of-type(1) > span.region:nth-of-type(1)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(2) > button.attention-open:nth-of-type(1) > span.attention-name:nth-of-type(1) > span.region:nth-of-type(1)",
       "visibility": "visible",
       "attribute": "data-tip-text",
       "reference": null,
@@ -698,11 +746,11 @@
       "redacted": false
     },
     {
-      "id": "dom-f9bb4cee",
+      "id": "dom-55ebda6b",
       "text": "US",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(2) > span.attention-name:nth-of-type(1) > span.region:nth-of-type(1) > span.region-code",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(2) > button.attention-open:nth-of-type(1) > span.attention-name:nth-of-type(1) > span.region:nth-of-type(1) > span.region-code",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -710,11 +758,11 @@
       "redacted": false
     },
     {
-      "id": "dom-af5bbb4c",
+      "id": "dom-da64f3eb",
       "text": "Los Angeles · west-01",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(2) > span.attention-name:nth-of-type(1) > span:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(2) > button.attention-open:nth-of-type(1) > span.attention-name:nth-of-type(1) > span:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -722,11 +770,11 @@
       "redacted": false
     },
     {
-      "id": "dom-e52f7990",
+      "id": "dom-cdbb94cd",
       "text": "offline",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(2) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(2) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1)",
       "visibility": "visible",
       "attribute": "data-status",
       "reference": null,
@@ -734,11 +782,11 @@
       "redacted": false
     },
     {
-      "id": "dom-94afe669",
+      "id": "dom-8fcc7aa6",
       "text": "offline",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(2) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span.status-dot:nth-of-type(1)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(2) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span.status-dot:nth-of-type(1)",
       "visibility": "accessibility-hidden",
       "attribute": "data-status",
       "reference": null,
@@ -746,11 +794,11 @@
       "redacted": false
     },
     {
-      "id": "dom-74f43136",
+      "id": "dom-14643ed3",
       "text": "Offline",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(2) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(2) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -758,11 +806,11 @@
       "redacted": false
     },
     {
-      "id": "dom-a11c59d1",
+      "id": "dom-1414cd3c",
       "text": "bad",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(2) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(2) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
       "visibility": "visible",
       "attribute": "data-tone",
       "reference": null,
@@ -770,11 +818,11 @@
       "redacted": false
     },
     {
-      "id": "dom-ef6dc8d7",
+      "id": "dom-c2501e40",
       "text": "Offline for 12 min",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(2) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(2) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -782,11 +830,11 @@
       "redacted": false
     },
     {
-      "id": "dom-a3dd1408",
+      "id": "dom-a7218d55",
       "text": "bad",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(2) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(3)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(2) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(3)",
       "visibility": "visible",
       "attribute": "data-tone",
       "reference": null,
@@ -794,11 +842,11 @@
       "redacted": false
     },
     {
-      "id": "dom-f8f5e84c",
+      "id": "dom-cfe63cc7",
       "text": "Expired 2 days ago",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(2) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(3)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(2) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(3)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -806,11 +854,23 @@
       "redacted": false
     },
     {
-      "id": "dom-cc9f5a07",
+      "id": "dom-badea637",
+      "text": "Dismiss Los Angeles · west-01",
+      "kind": "attribute",
+      "channel": "aria-label",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(2) > button.attention-dismiss:nth-of-type(2)",
+      "visibility": "visible",
+      "attribute": "aria-label",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-f01fb1be",
       "text": "warn",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(3)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(3)",
       "visibility": "visible",
       "attribute": "data-tone",
       "reference": null,
@@ -818,11 +878,11 @@
       "redacted": false
     },
     {
-      "id": "dom-f0d41589",
+      "id": "dom-7279ec5a",
       "text": "Netherlands",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(3) > span.attention-name:nth-of-type(1) > span.region:nth-of-type(1)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(3) > button.attention-open:nth-of-type(1) > span.attention-name:nth-of-type(1) > span.region:nth-of-type(1)",
       "visibility": "visible",
       "attribute": "data-tip-text",
       "reference": null,
@@ -830,11 +890,11 @@
       "redacted": false
     },
     {
-      "id": "dom-dbd91a61",
+      "id": "dom-3a3615fa",
       "text": "NL",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(3) > span.attention-name:nth-of-type(1) > span.region:nth-of-type(1) > span.region-code",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(3) > button.attention-open:nth-of-type(1) > span.attention-name:nth-of-type(1) > span.region:nth-of-type(1) > span.region-code",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -842,11 +902,11 @@
       "redacted": false
     },
     {
-      "id": "dom-14d3366e",
+      "id": "dom-7ae2bf45",
       "text": "Amsterdam · ams-01",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(3) > span.attention-name:nth-of-type(1) > span:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(3) > button.attention-open:nth-of-type(1) > span.attention-name:nth-of-type(1) > span:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -854,11 +914,11 @@
       "redacted": false
     },
     {
-      "id": "dom-c79e078d",
+      "id": "dom-dbf4d164",
       "text": "reconnecting",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(3) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(3) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1)",
       "visibility": "visible",
       "attribute": "data-status",
       "reference": null,
@@ -866,11 +926,11 @@
       "redacted": false
     },
     {
-      "id": "dom-b8fa3294",
+      "id": "dom-260efa43",
       "text": "reconnecting",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(3) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span.status-dot:nth-of-type(1)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(3) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span.status-dot:nth-of-type(1)",
       "visibility": "accessibility-hidden",
       "attribute": "data-status",
       "reference": null,
@@ -878,11 +938,11 @@
       "redacted": false
     },
     {
-      "id": "dom-9471875f",
+      "id": "dom-3ade8446",
       "text": "Reconnecting",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(3) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(3) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -890,11 +950,11 @@
       "redacted": false
     },
     {
-      "id": "dom-49ce8bdd",
+      "id": "dom-a92c7b64",
       "text": "warn",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(3) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(3) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
       "visibility": "visible",
       "attribute": "data-tone",
       "reference": null,
@@ -902,11 +962,11 @@
       "redacted": false
     },
     {
-      "id": "dom-55e797da",
+      "id": "dom-890f5f33",
       "text": "Disconnected 2 min",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(3) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(3) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -914,11 +974,23 @@
       "redacted": false
     },
     {
-      "id": "dom-49d27cc6",
+      "id": "dom-1d6298d9",
+      "text": "Dismiss Amsterdam · ams-01",
+      "kind": "attribute",
+      "channel": "aria-label",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(3) > button.attention-dismiss:nth-of-type(2)",
+      "visibility": "visible",
+      "attribute": "aria-label",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-06d72f7f",
       "text": "warn",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(4)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(4)",
       "visibility": "visible",
       "attribute": "data-tone",
       "reference": null,
@@ -926,11 +998,11 @@
       "redacted": false
     },
     {
-      "id": "dom-42432159",
+      "id": "dom-f7f62278",
       "text": "South Korea",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(4) > span.attention-name:nth-of-type(1) > span.region:nth-of-type(1)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(4) > button.attention-open:nth-of-type(1) > span.attention-name:nth-of-type(1) > span.region:nth-of-type(1)",
       "visibility": "visible",
       "attribute": "data-tip-text",
       "reference": null,
@@ -938,11 +1010,11 @@
       "redacted": false
     },
     {
-      "id": "dom-2bf4844d",
+      "id": "dom-b87b88a4",
       "text": "KR",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(4) > span.attention-name:nth-of-type(1) > span.region:nth-of-type(1) > span.region-code",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(4) > button.attention-open:nth-of-type(1) > span.attention-name:nth-of-type(1) > span.region:nth-of-type(1) > span.region-code",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -950,11 +1022,11 @@
       "redacted": false
     },
     {
-      "id": "dom-181ffaa7",
+      "id": "dom-7fee60d4",
       "text": "Seoul · kr-01",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(4) > span.attention-name:nth-of-type(1) > span:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(4) > button.attention-open:nth-of-type(1) > span.attention-name:nth-of-type(1) > span:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -962,11 +1034,11 @@
       "redacted": false
     },
     {
-      "id": "dom-eaaa3590",
+      "id": "dom-dd277dbf",
       "text": "online",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(4) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(4) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1)",
       "visibility": "visible",
       "attribute": "data-status",
       "reference": null,
@@ -974,11 +1046,11 @@
       "redacted": false
     },
     {
-      "id": "dom-5e42bf0b",
+      "id": "dom-7f1ef76e",
       "text": "online",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(4) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span.status-dot:nth-of-type(1)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(4) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span.status-dot:nth-of-type(1)",
       "visibility": "accessibility-hidden",
       "attribute": "data-status",
       "reference": null,
@@ -986,11 +1058,11 @@
       "redacted": false
     },
     {
-      "id": "dom-a5feac5a",
+      "id": "dom-3e3ead41",
       "text": "Online",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(4) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(4) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -998,11 +1070,11 @@
       "redacted": false
     },
     {
-      "id": "dom-df226fcc",
+      "id": "dom-9b1bcbab",
       "text": "warn",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(4) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(4) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
       "visibility": "visible",
       "attribute": "data-tone",
       "reference": null,
@@ -1010,11 +1082,11 @@
       "redacted": false
     },
     {
-      "id": "dom-12d70da5",
+      "id": "dom-0def4ea4",
       "text": "Expires in 5 days",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(4) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(4) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1022,11 +1094,11 @@
       "redacted": false
     },
     {
-      "id": "dom-8cf576d7",
+      "id": "dom-acd88a90",
       "text": "warn",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(4) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(3)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(4) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(3)",
       "visibility": "visible",
       "attribute": "data-tone",
       "reference": null,
@@ -1034,11 +1106,11 @@
       "redacted": false
     },
     {
-      "id": "dom-dd48c340",
+      "id": "dom-0be104e7",
       "text": "Traffic 82% used",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(4) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(3)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(4) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(3)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1046,11 +1118,23 @@
       "redacted": false
     },
     {
-      "id": "dom-b7d2033d",
+      "id": "dom-a8d47f80",
+      "text": "Dismiss Seoul · kr-01",
+      "kind": "attribute",
+      "channel": "aria-label",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(4) > button.attention-dismiss:nth-of-type(2)",
+      "visibility": "visible",
+      "attribute": "aria-label",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-770fc404",
       "text": "info",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(5)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(5)",
       "visibility": "visible",
       "attribute": "data-tone",
       "reference": null,
@@ -1058,11 +1142,11 @@
       "redacted": false
     },
     {
-      "id": "dom-3c8fa02b",
+      "id": "dom-0bb9d83c",
       "text": "Standby · standby",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(5) > span.attention-name:nth-of-type(1) > span",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(5) > button.attention-open:nth-of-type(1) > span.attention-name:nth-of-type(1) > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1070,11 +1154,11 @@
       "redacted": false
     },
     {
-      "id": "dom-6bb6ac1e",
+      "id": "dom-87d7ad9d",
       "text": "never",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(5) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(5) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1)",
       "visibility": "visible",
       "attribute": "data-status",
       "reference": null,
@@ -1082,11 +1166,11 @@
       "redacted": false
     },
     {
-      "id": "dom-c021f995",
+      "id": "dom-13ce1444",
       "text": "never",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(5) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span.status-dot:nth-of-type(1)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(5) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span.status-dot:nth-of-type(1)",
       "visibility": "accessibility-hidden",
       "attribute": "data-status",
       "reference": null,
@@ -1094,11 +1178,11 @@
       "redacted": false
     },
     {
-      "id": "dom-5fa300ad",
+      "id": "dom-fe6aade6",
       "text": "Pending",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(5) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(5) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1106,13 +1190,25 @@
       "redacted": false
     },
     {
-      "id": "dom-1cf85884",
+      "id": "dom-9d2d7bf5",
       "text": "Waiting for the first report",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(5) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(5) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-15b2585e",
+      "text": "Dismiss Standby · standby",
+      "kind": "attribute",
+      "channel": "aria-label",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(5) > button.attention-dismiss:nth-of-type(2)",
+      "visibility": "visible",
+      "attribute": "aria-label",
       "reference": null,
       "jsonPath": null,
       "redacted": false
@@ -1382,54 +1478,6 @@
       "redacted": false
     },
     {
-      "id": "dom-6da90431",
-      "text": "true",
-      "kind": "data-attribute",
-      "channel": "data-*",
-      "location": "main#main > div.stack-page > div.toolbar:nth-of-type(1) > div.toolbar-end:nth-of-type(2) > span.live",
-      "visibility": "visible",
-      "attribute": "data-live",
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-419844d5",
-      "text": "Live",
-      "kind": "text",
-      "channel": "text",
-      "location": "main#main > div.stack-page > div.toolbar:nth-of-type(1) > div.toolbar-end:nth-of-type(2) > span.live > span:nth-of-type(2)",
-      "visibility": "visible",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-4d996e06",
-      "text": "·",
-      "kind": "text",
-      "channel": "text",
-      "location": "main#main > div.stack-page > div.toolbar:nth-of-type(1) > div.toolbar-end:nth-of-type(2) > span.live > span.live-clock.num:nth-of-type(3)",
-      "visibility": "visible",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-6f005c6d",
-      "text": "22:17:31",
-      "kind": "text",
-      "channel": "text",
-      "location": "main#main > div.stack-page > div.toolbar:nth-of-type(1) > div.toolbar-end:nth-of-type(2) > span.live > span.live-clock.num:nth-of-type(3)",
-      "visibility": "visible",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
       "id": "dom-638da54f",
       "text": "Bulk registration",
       "kind": "text",
@@ -1658,11 +1706,11 @@
       "redacted": false
     },
     {
-      "id": "dom-bac988fd",
+      "id": "dom-74043a6a",
       "text": "192.0.2.11",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1694,11 +1742,11 @@
       "redacted": false
     },
     {
-      "id": "dom-625b024f",
+      "id": "dom-3d2a832e",
       "text": "2001:db8::11",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(2) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(2) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1754,8 +1802,8 @@
       "redacted": false
     },
     {
-      "id": "dom-758e0645",
-      "text": "27%",
+      "id": "dom-917f27cf",
+      "text": "21%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td:nth-of-type(2) > span.load-cell > span.meter-cell.meter-cell-inline:nth-of-type(1) > b.num",
@@ -1898,8 +1946,8 @@
       "redacted": false
     },
     {
-      "id": "dom-87a0ba4e",
-      "text": "16.3",
+      "id": "dom-02a39ed7",
+      "text": "10.2",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(1) > span.num:nth-of-type(2)",
@@ -1958,8 +2006,8 @@
       "redacted": false
     },
     {
-      "id": "dom-319b9b44",
-      "text": "5.0",
+      "id": "dom-909e53b9",
+      "text": "3.1",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(2) > span.num:nth-of-type(2)",
@@ -2018,11 +2066,11 @@
       "redacted": false
     },
     {
-      "id": "dom-f27d30d6",
+      "id": "dom-1f24bcf3",
       "text": "node-1",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(1) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -2246,11 +2294,11 @@
       "redacted": false
     },
     {
-      "id": "dom-33f55d97",
+      "id": "dom-fcd40aa6",
       "text": "192.0.2.12",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -2282,11 +2330,11 @@
       "redacted": false
     },
     {
-      "id": "dom-4e041ad8",
+      "id": "dom-ce7e3c53",
       "text": "2001:db8:85a3:8d3:1319:8a2e:370:7348",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(2) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(2) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -2306,8 +2354,8 @@
       "redacted": false
     },
     {
-      "id": "dom-c44697b4",
-      "text": "warning",
+      "id": "dom-37d8738b",
+      "text": "normal",
       "kind": "data-attribute",
       "channel": "data-*",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td:nth-of-type(2) > span.load-cell > span.meter-cell.meter-cell-inline:nth-of-type(1)",
@@ -2330,8 +2378,8 @@
       "redacted": false
     },
     {
-      "id": "dom-40ee490a",
-      "text": "warning",
+      "id": "dom-0ff8efa5",
+      "text": "normal",
       "kind": "data-attribute",
       "channel": "data-*",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td:nth-of-type(2) > span.load-cell > span.meter-cell.meter-cell-inline:nth-of-type(1) > span.meter.meter-thin:nth-of-type(2)",
@@ -2342,8 +2390,8 @@
       "redacted": false
     },
     {
-      "id": "dom-c402db84",
-      "text": "69%",
+      "id": "dom-ea3cbdb5",
+      "text": "51%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td:nth-of-type(2) > span.load-cell > span.meter-cell.meter-cell-inline:nth-of-type(1) > b.num",
@@ -2390,8 +2438,8 @@
       "redacted": false
     },
     {
-      "id": "dom-68b02bff",
-      "text": "69%",
+      "id": "dom-7cd2ddbd",
+      "text": "67%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td:nth-of-type(2) > span.load-cell > span.meter-cell.meter-cell-inline:nth-of-type(2) > b.num",
@@ -2486,8 +2534,8 @@
       "redacted": false
     },
     {
-      "id": "dom-53585c43",
-      "text": "11.2",
+      "id": "dom-71893746",
+      "text": "8.1",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(1) > span.num:nth-of-type(2)",
@@ -2546,8 +2594,8 @@
       "redacted": false
     },
     {
-      "id": "dom-721a958b",
-      "text": "7.0",
+      "id": "dom-1acc1dae",
+      "text": "5.1",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(2) > span.num:nth-of-type(2)",
@@ -2606,11 +2654,11 @@
       "redacted": false
     },
     {
-      "id": "dom-5ebffd64",
+      "id": "dom-0b065e0f",
       "text": "node-2",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -2846,11 +2894,11 @@
       "redacted": false
     },
     {
-      "id": "dom-516d8cb9",
+      "id": "dom-fc2409e2",
       "text": "192.0.2.13",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -2882,11 +2930,11 @@
       "redacted": false
     },
     {
-      "id": "dom-f9bdbdc3",
+      "id": "dom-26eae1a2",
       "text": "2001:db8::13",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(2) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(2) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -2942,8 +2990,8 @@
       "redacted": false
     },
     {
-      "id": "dom-ce2579fe",
-      "text": "17%",
+      "id": "dom-ca20f684",
+      "text": "11%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td:nth-of-type(2) > span.load-cell > span.meter-cell.meter-cell-inline:nth-of-type(1) > b.num",
@@ -2990,8 +3038,8 @@
       "redacted": false
     },
     {
-      "id": "dom-bdb71818",
-      "text": "30%",
+      "id": "dom-73d1894e",
+      "text": "29%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td:nth-of-type(2) > span.load-cell > span.meter-cell.meter-cell-inline:nth-of-type(2) > b.num",
@@ -3086,8 +3134,8 @@
       "redacted": false
     },
     {
-      "id": "dom-62a70c1d",
-      "text": "6.7",
+      "id": "dom-89595a9a",
+      "text": "4.4",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(1) > span.num:nth-of-type(2)",
@@ -3146,8 +3194,8 @@
       "redacted": false
     },
     {
-      "id": "dom-32d7c35c",
-      "text": "3.4",
+      "id": "dom-b8a1da1d",
+      "text": "2.2",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(2) > span.num:nth-of-type(2)",
@@ -3206,11 +3254,11 @@
       "redacted": false
     },
     {
-      "id": "dom-c9d26942",
+      "id": "dom-2c66287f",
       "text": "node-3",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -3434,11 +3482,11 @@
       "redacted": false
     },
     {
-      "id": "dom-96296fcf",
+      "id": "dom-de4606e6",
       "text": "192.0.2.14",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -3470,11 +3518,11 @@
       "redacted": false
     },
     {
-      "id": "dom-2a8bbb49",
+      "id": "dom-30881d06",
       "text": "2001:db8::14",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(2) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(2) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -3530,8 +3578,8 @@
       "redacted": false
     },
     {
-      "id": "dom-ca8394a1",
-      "text": "71%",
+      "id": "dom-5f84c724",
+      "text": "81%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td:nth-of-type(2) > span.load-cell > span.meter-cell.meter-cell-inline:nth-of-type(1) > b.num",
@@ -3542,8 +3590,8 @@
       "redacted": false
     },
     {
-      "id": "dom-1fd376e9",
-      "text": "warning",
+      "id": "dom-7512aeee",
+      "text": "critical",
       "kind": "data-attribute",
       "channel": "data-*",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td:nth-of-type(2) > span.load-cell > span.meter-cell.meter-cell-inline:nth-of-type(2)",
@@ -3566,8 +3614,8 @@
       "redacted": false
     },
     {
-      "id": "dom-4e5d6dd1",
-      "text": "warning",
+      "id": "dom-7b168286",
+      "text": "critical",
       "kind": "data-attribute",
       "channel": "data-*",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td:nth-of-type(2) > span.load-cell > span.meter-cell.meter-cell-inline:nth-of-type(2) > span.meter.meter-thin:nth-of-type(2)",
@@ -3578,8 +3626,8 @@
       "redacted": false
     },
     {
-      "id": "dom-b845e7df",
-      "text": "85%",
+      "id": "dom-b863fcf3",
+      "text": "89%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td:nth-of-type(2) > span.load-cell > span.meter-cell.meter-cell-inline:nth-of-type(2) > b.num",
@@ -3674,8 +3722,8 @@
       "redacted": false
     },
     {
-      "id": "dom-5eb1ebfa",
-      "text": "1.2",
+      "id": "dom-5bb1e741",
+      "text": "1.7",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(1) > span.num:nth-of-type(2)",
@@ -3734,8 +3782,8 @@
       "redacted": false
     },
     {
-      "id": "dom-6d279db7",
-      "text": "487.6",
+      "id": "dom-6bf68a94",
+      "text": "664.8",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(2) > span.num:nth-of-type(2)",
@@ -3794,11 +3842,11 @@
       "redacted": false
     },
     {
-      "id": "dom-6f6e2564",
+      "id": "dom-6858b95b",
       "text": "node-4",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -4010,11 +4058,11 @@
       "redacted": false
     },
     {
-      "id": "dom-42c779ad",
+      "id": "dom-06f3f802",
       "text": "192.0.2.15",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(5) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(5) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -4334,11 +4382,11 @@
       "redacted": false
     },
     {
-      "id": "dom-bebf1926",
+      "id": "dom-47b9082b",
       "text": "node-5",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(5) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(5) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -4574,11 +4622,11 @@
       "redacted": false
     },
     {
-      "id": "dom-a788ad97",
+      "id": "dom-01d10826",
       "text": "192.0.2.16",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(6) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(6) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -4610,11 +4658,11 @@
       "redacted": false
     },
     {
-      "id": "dom-84516bc1",
+      "id": "dom-ee88007a",
       "text": "2001:db8::16",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(6) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(2) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(6) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(2) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -4910,11 +4958,11 @@
       "redacted": false
     },
     {
-      "id": "dom-826570ac",
+      "id": "dom-50ae7daf",
       "text": "node-6",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(6) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(6) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -5126,11 +5174,11 @@
       "redacted": false
     },
     {
-      "id": "dom-152dac91",
+      "id": "dom-3b882b6a",
       "text": "192.0.2.17",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -5210,8 +5258,8 @@
       "redacted": false
     },
     {
-      "id": "dom-12853946",
-      "text": "6%",
+      "id": "dom-ae825d43",
+      "text": "7%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td:nth-of-type(2) > span.load-cell > span.meter-cell.meter-cell-inline:nth-of-type(1) > b.num",
@@ -5354,8 +5402,8 @@
       "redacted": false
     },
     {
-      "id": "dom-b1ae73c9",
-      "text": "6.7",
+      "id": "dom-b4ae7882",
+      "text": "6.2",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(1) > span.num:nth-of-type(2)",
@@ -5414,8 +5462,8 @@
       "redacted": false
     },
     {
-      "id": "dom-a5b23d39",
-      "text": "5.9",
+      "id": "dom-b1b2501d",
+      "text": "5.5",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(2) > span.num:nth-of-type(2)",
@@ -5474,11 +5522,11 @@
       "redacted": false
     },
     {
-      "id": "dom-72e49dba",
+      "id": "dom-c1e2c34f",
       "text": "node-7",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(7) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -5714,11 +5762,11 @@
       "redacted": false
     },
     {
-      "id": "dom-c4700dcf",
+      "id": "dom-ba443466",
       "text": "192.0.2.18",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -5750,11 +5798,11 @@
       "redacted": false
     },
     {
-      "id": "dom-19d385f1",
+      "id": "dom-8a2aa6f6",
       "text": "2001:db8::18",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(2) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(2) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -5810,8 +5858,8 @@
       "redacted": false
     },
     {
-      "id": "dom-6a63e3f9",
-      "text": "22%",
+      "id": "dom-6670a9a0",
+      "text": "27%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td:nth-of-type(2) > span.load-cell > span.meter-cell.meter-cell-inline:nth-of-type(1) > b.num",
@@ -5858,8 +5906,8 @@
       "redacted": false
     },
     {
-      "id": "dom-91890cf9",
-      "text": "50%",
+      "id": "dom-8d84897f",
+      "text": "52%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td:nth-of-type(2) > span.load-cell > span.meter-cell.meter-cell-inline:nth-of-type(2) > b.num",
@@ -5954,8 +6002,8 @@
       "redacted": false
     },
     {
-      "id": "dom-3b994886",
-      "text": "267.8",
+      "id": "dom-04bb8391",
+      "text": "286.2",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(1) > span.num:nth-of-type(2)",
@@ -6014,8 +6062,8 @@
       "redacted": false
     },
     {
-      "id": "dom-ee360cb2",
-      "text": "453.2",
+      "id": "dom-12d46e7c",
+      "text": "484.4",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(2) > span.num:nth-of-type(2)",
@@ -6074,11 +6122,11 @@
       "redacted": false
     },
     {
-      "id": "dom-9a1d42fc",
+      "id": "dom-17a378e3",
       "text": "node-8",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -6290,11 +6338,11 @@
       "redacted": false
     },
     {
-      "id": "dom-1f8a642d",
+      "id": "dom-2c4fc65a",
       "text": "192.0.2.19",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -6326,11 +6374,11 @@
       "redacted": false
     },
     {
-      "id": "dom-659e2f6f",
+      "id": "dom-38f3acbe",
       "text": "2001:db8::19",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(2) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(2) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -6386,8 +6434,8 @@
       "redacted": false
     },
     {
-      "id": "dom-f4ca2095",
-      "text": "16%",
+      "id": "dom-84c731ae",
+      "text": "15%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td:nth-of-type(2) > span.load-cell > span.meter-cell.meter-cell-inline:nth-of-type(1) > b.num",
@@ -6434,8 +6482,8 @@
       "redacted": false
     },
     {
-      "id": "dom-c0749595",
-      "text": "46%",
+      "id": "dom-5071a6ae",
+      "text": "45%",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td:nth-of-type(2) > span.load-cell > span.meter-cell.meter-cell-inline:nth-of-type(2) > b.num",
@@ -6530,8 +6578,8 @@
       "redacted": false
     },
     {
-      "id": "dom-f8914045",
-      "text": "3.8",
+      "id": "dom-00914cdd",
+      "text": "3.0",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(1) > span.num:nth-of-type(2)",
@@ -6590,8 +6638,8 @@
       "redacted": false
     },
     {
-      "id": "dom-3fee1eef",
-      "text": "2.2",
+      "id": "dom-b722407d",
+      "text": "1.7",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-net.num:nth-of-type(3) > span.at-net-rates > span.dir-value:nth-of-type(2) > span.num:nth-of-type(2)",
@@ -6650,11 +6698,11 @@
       "redacted": false
     },
     {
-      "id": "dom-b7a3d5f6",
+      "id": "dom-010317f3",
       "text": "node-9",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -7154,11 +7202,11 @@
       "redacted": false
     },
     {
-      "id": "dom-54f687cc",
+      "id": "dom-f98e7bd7",
       "text": "node-10",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(10) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card:nth-of-type(2) > table.admin-table > tbody > tr:nth-of-type(10) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -7502,6 +7550,930 @@
       "redacted": false
     },
     {
+      "id": "dom-64875800",
+      "text": "Name",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > div.field:nth-of-type(1) > label.field-label > span",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-9aae3701",
+      "text": "Note",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > div.field:nth-of-type(2) > label.field-label > span:nth-of-type(1)",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-80290a0b",
+      "text": "Optional",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > div.field:nth-of-type(2) > label.field-label > span.field-optional:nth-of-type(2)",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-f684135a",
+      "text": "Provider, purpose",
+      "kind": "attribute",
+      "channel": "placeholder",
+      "location": "input#field-4-control",
+      "visibility": "hidden",
+      "attribute": "placeholder",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-c88f4c31",
+      "text": "Only admins can see this",
+      "kind": "accessible-reference",
+      "channel": "aria-describedby",
+      "location": "input#field-4-control",
+      "visibility": "hidden",
+      "attribute": "aria-describedby",
+      "reference": "field-4-message",
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-da252799",
+      "text": "Only admins can see this",
+      "kind": "text",
+      "channel": "text",
+      "location": "p#field-4-message > span",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-32f83c68",
+      "text": "Display priority",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > div.form-grid:nth-of-type(3) > div.field:nth-of-type(1) > label.field-label > span",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-42b257f7",
+      "text": "Whole number 0–999999; higher comes first",
+      "kind": "accessible-reference",
+      "channel": "aria-describedby",
+      "location": "input#field-5-control",
+      "visibility": "hidden",
+      "attribute": "aria-describedby",
+      "reference": "field-5-message",
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-c19f7f09",
+      "text": "Whole number 0–999999; higher comes first",
+      "kind": "text",
+      "channel": "text",
+      "location": "p#field-5-message > span",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-2f72e67f",
+      "text": "Public status page",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > div.form-grid:nth-of-type(3) > div.field:nth-of-type(2) > span.field-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-d15a07eb",
+      "text": "Public status page",
+      "kind": "attribute",
+      "channel": "aria-label",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > div.form-grid:nth-of-type(3) > div.field:nth-of-type(2) > div.segmented",
+      "visibility": "hidden",
+      "attribute": "aria-label",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-d512dd63",
+      "text": "public",
+      "kind": "data-attribute",
+      "channel": "data-*",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > div.form-grid:nth-of-type(3) > div.field:nth-of-type(2) > div.segmented > button:nth-of-type(1)",
+      "visibility": "hidden",
+      "attribute": "data-value",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-2fc5cd71",
+      "text": "Show",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > div.form-grid:nth-of-type(3) > div.field:nth-of-type(2) > div.segmented > button:nth-of-type(1) > span",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-527fd932",
+      "text": "private",
+      "kind": "data-attribute",
+      "channel": "data-*",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > div.form-grid:nth-of-type(3) > div.field:nth-of-type(2) > div.segmented > button:nth-of-type(2)",
+      "visibility": "hidden",
+      "attribute": "data-value",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-687c176f",
+      "text": "Hide",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > div.form-grid:nth-of-type(3) > div.field:nth-of-type(2) > div.segmented > button:nth-of-type(2) > span",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-217ec8f2",
+      "text": "Private nodes appear only in the admin list.",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > div.form-grid:nth-of-type(3) > div.field:nth-of-type(2) > p.field-message > span",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-9cc91d8e",
+      "text": "Network",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > fieldset.form-set > legend",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-18009be2",
+      "text": "IPv4",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > fieldset.form-set > div.form-grid:nth-of-type(1) > div.field:nth-of-type(1) > span.field-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-3c535342",
+      "text": "IPv4",
+      "kind": "attribute",
+      "channel": "aria-label",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > fieldset.form-set > div.form-grid:nth-of-type(1) > div.field:nth-of-type(1) > div.segmented",
+      "visibility": "hidden",
+      "attribute": "aria-label",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-97e3c747",
+      "text": "yes",
+      "kind": "data-attribute",
+      "channel": "data-*",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > fieldset.form-set > div.form-grid:nth-of-type(1) > div.field:nth-of-type(1) > div.segmented > button:nth-of-type(1)",
+      "visibility": "hidden",
+      "attribute": "data-value",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-1e5f8415",
+      "text": "Yes",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > fieldset.form-set > div.form-grid:nth-of-type(1) > div.field:nth-of-type(1) > div.segmented > button:nth-of-type(1) > span",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-fb02fc32",
+      "text": "no",
+      "kind": "data-attribute",
+      "channel": "data-*",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > fieldset.form-set > div.form-grid:nth-of-type(1) > div.field:nth-of-type(1) > div.segmented > button:nth-of-type(2)",
+      "visibility": "hidden",
+      "attribute": "data-value",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-4935d6ca",
+      "text": "No",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > fieldset.form-set > div.form-grid:nth-of-type(1) > div.field:nth-of-type(1) > div.segmented > button:nth-of-type(2) > span",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-c847ac2b",
+      "text": "IPv6",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > fieldset.form-set > div.form-grid:nth-of-type(1) > div.field:nth-of-type(2) > span.field-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-7df436e9",
+      "text": "IPv6",
+      "kind": "attribute",
+      "channel": "aria-label",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > fieldset.form-set > div.form-grid:nth-of-type(1) > div.field:nth-of-type(2) > div.segmented",
+      "visibility": "hidden",
+      "attribute": "aria-label",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-be23e734",
+      "text": "yes",
+      "kind": "data-attribute",
+      "channel": "data-*",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > fieldset.form-set > div.form-grid:nth-of-type(1) > div.field:nth-of-type(2) > div.segmented > button:nth-of-type(1)",
+      "visibility": "hidden",
+      "attribute": "data-value",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-13a1452c",
+      "text": "Yes",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > fieldset.form-set > div.form-grid:nth-of-type(1) > div.field:nth-of-type(2) > div.segmented > button:nth-of-type(1) > span",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-0e129427",
+      "text": "no",
+      "kind": "data-attribute",
+      "channel": "data-*",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > fieldset.form-set > div.form-grid:nth-of-type(1) > div.field:nth-of-type(2) > div.segmented > button:nth-of-type(2)",
+      "visibility": "hidden",
+      "attribute": "data-value",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-8256ae55",
+      "text": "No",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > fieldset.form-set > div.form-grid:nth-of-type(1) > div.field:nth-of-type(2) > div.segmented > button:nth-of-type(2) > span",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-a5e95526",
+      "text": "Bandwidth",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > fieldset.form-set > div.form-grid:nth-of-type(2) > div.field > label.field-label > span",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-88efdabd",
+      "text": "0 means not set",
+      "kind": "accessible-reference",
+      "channel": "aria-describedby",
+      "location": "input#field-6-control",
+      "visibility": "hidden",
+      "attribute": "aria-describedby",
+      "reference": "field-6-message",
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-770a5c3f",
+      "text": "Bandwidth unit",
+      "kind": "attribute",
+      "channel": "aria-label",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > fieldset.form-set > div.form-grid:nth-of-type(2) > div.field > span.input-group > span.select.select-unit > button.select-button",
+      "visibility": "hidden",
+      "attribute": "aria-label",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-963c3c5c",
+      "text": "Gbps",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > fieldset.form-set > div.form-grid:nth-of-type(2) > div.field > span.input-group > span.select.select-unit > button.select-button > span.select-value",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-43a84f09",
+      "text": "0 means not set",
+      "kind": "text",
+      "channel": "text",
+      "location": "p#field-6-message > span",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-86f6180c",
+      "text": "Upload matches download",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > fieldset.form-set > label.check-row > span.check-text:nth-of-type(2) > span",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-711c451d",
+      "text": "Offline alerts",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > label.switch-row > span.switch-text > span.switch-label:nth-of-type(1)",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-7436132f",
+      "text": "One alert after the grace period, another when it's back online",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > label.switch-row > span.switch-text > span.switch-detail:nth-of-type(2)",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-cc40e05a",
+      "text": "Delete node",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > div.danger-zone:nth-of-type(4) > div > p.danger-title:nth-of-type(1)",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-94d1a970",
+      "text": "Its metrics history, traffic records and credentials are deleted too. This can't be undone.",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > div.danger-zone:nth-of-type(4) > div > p.danger-detail:nth-of-type(2)",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-ad4b4e41",
+      "text": "Delete node",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(1) > div.inspector-form > div.danger-zone:nth-of-type(4) > button.btn.btn-danger-ghost > span.btn-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-fa44bed5",
+      "text": "Billing",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(2) > div.inspector-form > fieldset.form-set:nth-of-type(1) > legend",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-46201b0e",
+      "text": "Price",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(2) > div.inspector-form > fieldset.form-set:nth-of-type(1) > div.form-grid:nth-of-type(1) > div.field:nth-of-type(1) > label.field-label > span",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-3f4b72d6",
+      "text": "Free",
+      "kind": "attribute",
+      "channel": "placeholder",
+      "location": "input#field-9-control",
+      "visibility": "hidden",
+      "attribute": "placeholder",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-57e091c1",
+      "text": "Leave empty or 0 for free",
+      "kind": "accessible-reference",
+      "channel": "aria-describedby",
+      "location": "input#field-9-control",
+      "visibility": "hidden",
+      "attribute": "aria-describedby",
+      "reference": "field-9-message",
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-8cb7296d",
+      "text": "Currency",
+      "kind": "attribute",
+      "channel": "aria-label",
+      "location": "form#inspector-form > div:nth-of-type(2) > div.inspector-form > fieldset.form-set:nth-of-type(1) > div.form-grid:nth-of-type(1) > div.field:nth-of-type(1) > span.input-group > span.select.select-unit > button.select-button",
+      "visibility": "hidden",
+      "attribute": "aria-label",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-22be0d48",
+      "text": "USD",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(2) > div.inspector-form > fieldset.form-set:nth-of-type(1) > div.form-grid:nth-of-type(1) > div.field:nth-of-type(1) > span.input-group > span.select.select-unit > button.select-button > span.select-value",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-d95f4a3f",
+      "text": "Leave empty or 0 for free",
+      "kind": "text",
+      "channel": "text",
+      "location": "p#field-9-message > span",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-6e92804b",
+      "text": "Billing cycle",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(2) > div.inspector-form > fieldset.form-set:nth-of-type(1) > div.form-grid:nth-of-type(1) > div.field:nth-of-type(2) > label.field-label > span",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-0434af91",
+      "text": "Monthly",
+      "kind": "text",
+      "channel": "text",
+      "location": "button#field-11-control > span.select-value",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-38848b88",
+      "text": "Expiry date",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(2) > div.inspector-form > fieldset.form-set:nth-of-type(1) > div.field:nth-of-type(2) > label.field-label > span",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-b21a249b",
+      "text": "YYYY-MM-DD; leave empty to never expire",
+      "kind": "accessible-reference",
+      "channel": "aria-describedby",
+      "location": "input#field-13-control",
+      "visibility": "hidden",
+      "attribute": "aria-describedby",
+      "reference": "field-13-message",
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-73e0e3fb",
+      "text": "YYYY-MM-DD; leave empty to never expire",
+      "kind": "text",
+      "channel": "text",
+      "location": "p#field-13-message > span",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-d8a2a56a",
+      "text": "Traffic",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(2) > div.inspector-form > fieldset.form-set:nth-of-type(2) > legend",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-e2a15ff5",
+      "text": "Traffic quota per period",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(2) > div.inspector-form > fieldset.form-set:nth-of-type(2) > div.form-grid:nth-of-type(1) > div.field:nth-of-type(1) > label.field-label > span",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-9d89b2c7",
+      "text": "0 means unlimited. Counted in powers of 1024: 1 TB (decimal) ≈ 931 GiB",
+      "kind": "accessible-reference",
+      "channel": "aria-describedby",
+      "location": "input#field-14-control",
+      "visibility": "hidden",
+      "attribute": "aria-describedby",
+      "reference": "field-14-message",
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-9b4f026d",
+      "text": "Quota unit",
+      "kind": "attribute",
+      "channel": "aria-label",
+      "location": "form#inspector-form > div:nth-of-type(2) > div.inspector-form > fieldset.form-set:nth-of-type(2) > div.form-grid:nth-of-type(1) > div.field:nth-of-type(1) > span.input-group > span.select.select-unit > button.select-button",
+      "visibility": "hidden",
+      "attribute": "aria-label",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-97138df5",
+      "text": "GiB",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(2) > div.inspector-form > fieldset.form-set:nth-of-type(2) > div.form-grid:nth-of-type(1) > div.field:nth-of-type(1) > span.input-group > span.select.select-unit > button.select-button > span.select-value",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-2d32c9d9",
+      "text": "0 means unlimited. Counted in powers of 1024: 1 TB (decimal) ≈ 931 GiB",
+      "kind": "text",
+      "channel": "text",
+      "location": "p#field-14-message > span",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-b181f25f",
+      "text": "Monthly reset day",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(2) > div.inspector-form > fieldset.form-set:nth-of-type(2) > div.form-grid:nth-of-type(1) > div.field:nth-of-type(2) > label.field-label > span",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-22497cf5",
+      "text": "1–31. This period's traffic is recounted for the new period; totals stay the same",
+      "kind": "accessible-reference",
+      "channel": "aria-describedby",
+      "location": "input#field-16-control",
+      "visibility": "hidden",
+      "attribute": "aria-describedby",
+      "reference": "field-16-message",
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-2c32446f",
+      "text": "1–31. This period's traffic is recounted for the new period; totals stay the same",
+      "kind": "text",
+      "channel": "text",
+      "location": "p#field-16-message > span",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-33849838",
+      "text": "Traffic metering",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(2) > div.inspector-form > fieldset.form-set:nth-of-type(2) > div.field:nth-of-type(2) > span.field-label",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-592a1cbe",
+      "text": "Traffic metering",
+      "kind": "attribute",
+      "channel": "aria-label",
+      "location": "form#inspector-form > div:nth-of-type(2) > div.inspector-form > fieldset.form-set:nth-of-type(2) > div.field:nth-of-type(2) > div.segmented",
+      "visibility": "hidden",
+      "attribute": "aria-label",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-e8ffeaee",
+      "text": "sum",
+      "kind": "data-attribute",
+      "channel": "data-*",
+      "location": "form#inspector-form > div:nth-of-type(2) > div.inspector-form > fieldset.form-set:nth-of-type(2) > div.field:nth-of-type(2) > div.segmented > button:nth-of-type(1)",
+      "visibility": "hidden",
+      "attribute": "data-value",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-ead44263",
+      "text": "Download + upload",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(2) > div.inspector-form > fieldset.form-set:nth-of-type(2) > div.field:nth-of-type(2) > div.segmented > button:nth-of-type(1) > span",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-60adb260",
+      "text": "max",
+      "kind": "data-attribute",
+      "channel": "data-*",
+      "location": "form#inspector-form > div:nth-of-type(2) > div.inspector-form > fieldset.form-set:nth-of-type(2) > div.field:nth-of-type(2) > div.segmented > button:nth-of-type(2)",
+      "visibility": "hidden",
+      "attribute": "data-value",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-a728b04d",
+      "text": "Higher of the two",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(2) > div.inspector-form > fieldset.form-set:nth-of-type(2) > div.field:nth-of-type(2) > div.segmented > button:nth-of-type(2) > span",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-c0faef50",
+      "text": "up",
+      "kind": "data-attribute",
+      "channel": "data-*",
+      "location": "form#inspector-form > div:nth-of-type(2) > div.inspector-form > fieldset.form-set:nth-of-type(2) > div.field:nth-of-type(2) > div.segmented > button:nth-of-type(3)",
+      "visibility": "hidden",
+      "attribute": "data-value",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-e401197a",
+      "text": "Upload only",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(2) > div.inspector-form > fieldset.form-set:nth-of-type(2) > div.field:nth-of-type(2) > div.segmented > button:nth-of-type(3) > span",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-37ec0b84",
+      "text": "down",
+      "kind": "data-attribute",
+      "channel": "data-*",
+      "location": "form#inspector-form > div:nth-of-type(2) > div.inspector-form > fieldset.form-set:nth-of-type(2) > div.field:nth-of-type(2) > div.segmented > button:nth-of-type(4)",
+      "visibility": "hidden",
+      "attribute": "data-value",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-3e6ac310",
+      "text": "Download only",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(2) > div.inspector-form > fieldset.form-set:nth-of-type(2) > div.field:nth-of-type(2) > div.segmented > button:nth-of-type(4) > span",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-b77cde50",
+      "text": "Traffic correction",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(2) > div.inspector-form > fieldset.form-set:nth-of-type(2) > details.disclosure > summary",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-969b724f",
+      "text": "Enter corrected values in GiB. Counters you leave unchanged keep counting.",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(2) > div.inspector-form > fieldset.form-set:nth-of-type(2) > details.disclosure > p.muted.small",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-59c0b647",
+      "text": "Total download (GiB)",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(2) > div.inspector-form > fieldset.form-set:nth-of-type(2) > details.disclosure > div.form-grid > div.field:nth-of-type(1) > label.field-label > span",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-ce8f3555",
+      "text": "Total upload (GiB)",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(2) > div.inspector-form > fieldset.form-set:nth-of-type(2) > details.disclosure > div.form-grid > div.field:nth-of-type(2) > label.field-label > span",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-83d8184e",
+      "text": "Download this period (GiB)",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(2) > div.inspector-form > fieldset.form-set:nth-of-type(2) > details.disclosure > div.form-grid > div.field:nth-of-type(3) > label.field-label > span",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-1380f2f8",
+      "text": "Upload this period (GiB)",
+      "kind": "text",
+      "channel": "text",
+      "location": "form#inspector-form > div:nth-of-type(2) > div.inspector-form > fieldset.form-set:nth-of-type(2) > details.disclosure > div.form-grid > div.field:nth-of-type(4) > label.field-label > span",
+      "visibility": "hidden",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
       "id": "dom-0cece4ec",
       "text": "Tokyo · edge-01 · node ID node-1. Run the install command on the node and enter its node token. If the token is lost, reissue it; the new token is shown only once.",
       "kind": "text",
@@ -7526,23 +8498,23 @@
       "redacted": false
     },
     {
-      "id": "dom-9ef6385d",
+      "id": "dom-16a9935a",
       "text": "Whole number 3–60; default 3.",
       "kind": "accessible-reference",
       "channel": "aria-describedby",
-      "location": "input#field-4-control",
+      "location": "input#field-21-control",
       "visibility": "visible",
       "attribute": "aria-describedby",
-      "reference": "field-4-message",
+      "reference": "field-21-message",
       "jsonPath": null,
       "redacted": false
     },
     {
-      "id": "dom-c3c997d5",
+      "id": "dom-0fc7f818",
       "text": "Whole number 3–60; default 3.",
       "kind": "text",
       "channel": "text",
-      "location": "p#field-4-message > span",
+      "location": "p#field-21-message > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -7574,13 +8546,25 @@
       "redacted": false
     },
     {
-      "id": "dom-07b30a29",
+      "id": "dom-a8ac33cb",
       "text": "Copy command",
       "kind": "text",
       "channel": "text",
-      "location": "div#inspect-panel-install > div.inspector-form > div.field:nth-of-type(2) > div.code-block > button.btn.btn-secondary > span.btn-label",
+      "location": "div#inspect-panel-install > div.inspector-form > div.field:nth-of-type(2) > div.code-block > button.btn.btn-secondary > span.btn-label > span",
       "visibility": "visible",
       "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-a3b36f0c",
+      "text": "true",
+      "kind": "data-attribute",
+      "channel": "data-*",
+      "location": "div#inspect-panel-install > div.inspector-form > div.danger-zone:nth-of-type(3)",
+      "visibility": "visible",
+      "attribute": "data-armed",
       "reference": null,
       "jsonPath": null,
       "redacted": false
@@ -7598,8 +8582,8 @@
       "redacted": false
     },
     {
-      "id": "dom-0a0c71fa",
-      "text": "The old credentials stop working at once and the Agent disconnects. Restart the Agent with the new token.",
+      "id": "dom-33dd6606",
+      "text": "Press again and the current token for Tokyo · edge-01 stops working at once; a connected Agent will disconnect.",
       "kind": "text",
       "channel": "text",
       "location": "div#inspect-panel-install > div.inspector-form > div.danger-zone:nth-of-type(3) > div > p.danger-detail:nth-of-type(2)",
@@ -7610,119 +8594,11 @@
       "redacted": false
     },
     {
-      "id": "dom-ee59b87b",
-      "text": "Reissue",
+      "id": "dom-8b524391",
+      "text": "Confirm reissue",
       "kind": "text",
       "channel": "text",
-      "location": "div#inspect-panel-install > div.inspector-form > div.danger-zone:nth-of-type(3) > button.btn.btn-danger-ghost > span.btn-label",
-      "visibility": "visible",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-09ca7c4c",
-      "text": "Reissue credentials for “Tokyo · edge-01”?",
-      "kind": "accessible-reference",
-      "channel": "aria-labelledby",
-      "location": "html.is-locked > body > div.overlay.overlay-center:nth-of-type(3) > div.dialog.dialog-center",
-      "visibility": "visible",
-      "attribute": "aria-labelledby",
-      "reference": "dialog-5",
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-3ce4ffe8",
-      "text": "Reissue credentials for “Tokyo · edge-01”?",
-      "kind": "text",
-      "channel": "text",
-      "location": "h2#dialog-5",
-      "visibility": "visible",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-32ee6d40",
-      "text": "Close",
-      "kind": "attribute",
-      "channel": "aria-label",
-      "location": "html.is-locked > body > div.overlay.overlay-center:nth-of-type(3) > div.dialog.dialog-center > div.dialog-head:nth-of-type(1) > button.btn.btn-ghost",
-      "visibility": "visible",
-      "attribute": "aria-label",
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-7d6ffc35",
-      "text": "left",
-      "kind": "data-attribute",
-      "channel": "data-*",
-      "location": "html.is-locked > body > div.overlay.overlay-center:nth-of-type(3) > div.dialog.dialog-center > div.dialog-head:nth-of-type(1) > button.btn.btn-ghost",
-      "visibility": "visible",
-      "attribute": "data-tip",
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-4c8d1b31",
-      "text": "Close",
-      "kind": "text",
-      "channel": "text",
-      "location": "html.is-locked > body > div.overlay.overlay-center:nth-of-type(3) > div.dialog.dialog-center > div.dialog-head:nth-of-type(1) > button.btn.btn-ghost > span.tip",
-      "visibility": "accessibility-hidden",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-ef6c363e",
-      "text": "The old token stops working at once and the connected Agent disconnects. Update the token on the node to reconnect.",
-      "kind": "text",
-      "channel": "text",
-      "location": "html.is-locked > body > div.overlay.overlay-center:nth-of-type(3) > div.dialog.dialog-center > div.dialog-body:nth-of-type(2) > p.confirm-detail",
-      "visibility": "visible",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-dd797bb4",
-      "text": "true",
-      "kind": "data-attribute",
-      "channel": "data-*",
-      "location": "html.is-locked > body > div.overlay.overlay-center:nth-of-type(3) > div.dialog.dialog-center > div.dialog-foot:nth-of-type(3) > button.btn.btn-secondary:nth-of-type(1)",
-      "visibility": "visible",
-      "attribute": "data-autofocus",
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-95cee7a7",
-      "text": "Cancel",
-      "kind": "text",
-      "channel": "text",
-      "location": "html.is-locked > body > div.overlay.overlay-center:nth-of-type(3) > div.dialog.dialog-center > div.dialog-foot:nth-of-type(3) > button.btn.btn-secondary:nth-of-type(1) > span.btn-label",
-      "visibility": "visible",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-0aede635",
-      "text": "Reissue credentials",
-      "kind": "text",
-      "channel": "text",
-      "location": "html.is-locked > body > div.overlay.overlay-center:nth-of-type(3) > div.dialog.dialog-center > div.dialog-foot:nth-of-type(3) > button.btn.btn-danger:nth-of-type(2) > span.btn-label",
+      "location": "div#inspect-panel-install > div.inspector-form > div.danger-zone:nth-of-type(3) > button.btn.btn-danger > span.btn-label",
       "visibility": "visible",
       "attribute": null,
       "reference": null,

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "generator": "prototype-first-ui/collect_dom_content.js",
-  "capturedAt": "2026-12-03T14:24:29.734Z",
+  "capturedAt": "2026-12-04T16:41:24.252Z",
   "page": {
     "url": "http://127.0.0.1:4311/romi-next/index.html?state=offline&theme=light",
     "reviewState": {
@@ -75,11 +75,11 @@
       "redacted": false
     },
     {
-      "id": "dom-54dc073e",
+      "id": "dom-0e2f7709",
       "text": "idle",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > a.brand > svg.mark",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > a.brand > svg.mark",
       "visibility": "accessibility-hidden",
       "attribute": "data-tone",
       "reference": null,
@@ -87,11 +87,11 @@
       "redacted": false
     },
     {
-      "id": "dom-62bbdfba",
+      "id": "dom-a569b0ba",
       "text": "romi",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > a.brand > span.brand-name:nth-of-type(1)",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > a.brand > span.brand-name",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -99,23 +99,11 @@
       "redacted": false
     },
     {
-      "id": "dom-196e19e6",
-      "text": "0.1.0",
-      "kind": "text",
-      "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > a.brand > span.brand-version.num:nth-of-type(2)",
-      "visibility": "visible",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-a595b36a",
+      "id": "dom-a1bb923b",
       "text": "主导航",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > nav.side-nav",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > nav.side-nav",
       "visibility": "visible",
       "attribute": "aria-label",
       "reference": null,
@@ -123,11 +111,11 @@
       "redacted": false
     },
     {
-      "id": "dom-545800ef",
+      "id": "dom-f65b5166",
       "text": "节点",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(1) > span:nth-of-type(1)",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(1) > span:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -135,11 +123,11 @@
       "redacted": false
     },
     {
-      "id": "dom-7930d901",
+      "id": "dom-aa6863e8",
       "text": "10",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(1) > span.nav-count.num:nth-of-type(2)",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(1) > span.nav-count.num:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -147,11 +135,11 @@
       "redacted": false
     },
     {
-      "id": "dom-d95fcbef",
+      "id": "dom-55184e3a",
       "text": "监测",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(2) > span:nth-of-type(1)",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(2) > span:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -159,11 +147,11 @@
       "redacted": false
     },
     {
-      "id": "dom-46ea7747",
+      "id": "dom-37917a44",
       "text": "4",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(2) > span.nav-count.num:nth-of-type(2)",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(2) > span.nav-count.num:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -171,11 +159,11 @@
       "redacted": false
     },
     {
-      "id": "dom-08ce079e",
+      "id": "dom-43f4b6c9",
       "text": "通知",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(3) > span",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(3) > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -183,11 +171,11 @@
       "redacted": false
     },
     {
-      "id": "dom-0473321e",
+      "id": "dom-25266505",
       "text": "数据",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(4) > span",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(4) > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -195,11 +183,11 @@
       "redacted": false
     },
     {
-      "id": "dom-25798fa0",
+      "id": "dom-1cd5585f",
       "text": "安全",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(5) > span",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(5) > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -207,11 +195,11 @@
       "redacted": false
     },
     {
-      "id": "dom-749a2522",
+      "id": "dom-c5193b89",
       "text": "设置",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(6) > span",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(6) > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -219,11 +207,11 @@
       "redacted": false
     },
     {
-      "id": "dom-9605f5dd",
+      "id": "dom-fa86ea04",
       "text": "公开状态页",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > a.side-link > span",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > div.side-foot > a.side-link > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -231,11 +219,11 @@
       "redacted": false
     },
     {
-      "id": "dom-54884197",
+      "id": "dom-68a33170",
       "text": "A",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > span.avatar:nth-of-type(1)",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > span.avatar:nth-of-type(1)",
       "visibility": "accessibility-hidden",
       "attribute": null,
       "reference": null,
@@ -243,11 +231,11 @@
       "redacted": false
     },
     {
-      "id": "dom-128206c4",
+      "id": "dom-a96b3385",
       "text": "admin",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > span.side-account-text:nth-of-type(2) > span.side-account-name:nth-of-type(1)",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > span.side-account-text:nth-of-type(2) > span.side-account-name:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -255,11 +243,11 @@
       "redacted": false
     },
     {
-      "id": "dom-7a0d2fea",
+      "id": "dom-a7aadfbd",
       "text": "false",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > span.side-account-text:nth-of-type(2) > span.live:nth-of-type(2)",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > span.side-account-text:nth-of-type(2) > span.live:nth-of-type(2)",
       "visibility": "visible",
       "attribute": "data-live",
       "reference": null,
@@ -267,11 +255,11 @@
       "redacted": false
     },
     {
-      "id": "dom-8dbbd5ea",
+      "id": "dom-591b4bc1",
       "text": "已断开",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > span.side-account-text:nth-of-type(2) > span.live:nth-of-type(2) > span.num:nth-of-type(2)",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > span.side-account-text:nth-of-type(2) > span.live:nth-of-type(2) > span.num:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -279,11 +267,11 @@
       "redacted": false
     },
     {
-      "id": "dom-7f67d3b6",
+      "id": "dom-2c509fdb",
       "text": "退出登录",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > button.btn.btn-ghost",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > button.btn.btn-ghost",
       "visibility": "visible",
       "attribute": "aria-label",
       "reference": null,
@@ -291,11 +279,11 @@
       "redacted": false
     },
     {
-      "id": "dom-9302334b",
+      "id": "dom-41324e64",
       "text": "top",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > button.btn.btn-ghost",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > button.btn.btn-ghost",
       "visibility": "visible",
       "attribute": "data-tip",
       "reference": null,
@@ -303,11 +291,11 @@
       "redacted": false
     },
     {
-      "id": "dom-ae0ea3c5",
+      "id": "dom-0dee487e",
       "text": "退出登录",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > button.btn.btn-ghost > span.tip",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > button.btn.btn-ghost > span.tip",
       "visibility": "accessibility-hidden",
       "attribute": null,
       "reference": null,
@@ -315,11 +303,59 @@
       "redacted": false
     },
     {
-      "id": "dom-04e85182",
+      "id": "dom-1002a8d8",
+      "text": "Powered by",
+      "kind": "text",
+      "channel": "text",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > div.side-foot > p.powered > span",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-3e56a305",
+      "text": "ok",
+      "kind": "data-attribute",
+      "channel": "data-*",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > div.side-foot > p.powered > a.powered-brand > svg.mark",
+      "visibility": "accessibility-hidden",
+      "attribute": "data-tone",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-21158a16",
+      "text": "romi",
+      "kind": "text",
+      "channel": "text",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > div.side-foot > p.powered > a.powered-brand > span.powered-name:nth-of-type(1)",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-134d014a",
+      "text": "0.1.0",
+      "kind": "text",
+      "channel": "text",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > div.side-foot > p.powered > a.powered-brand > span.powered-version.num:nth-of-type(2)",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-a81ed769",
       "text": "打开导航",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > button.btn.btn-ghost",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > button.btn.btn-ghost",
       "visibility": "hidden",
       "attribute": "aria-label",
       "reference": null,
@@ -327,11 +363,11 @@
       "redacted": false
     },
     {
-      "id": "dom-b0430fbc",
+      "id": "dom-00fc27c7",
       "text": "bottom",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > button.btn.btn-ghost",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > button.btn.btn-ghost",
       "visibility": "hidden",
       "attribute": "data-tip",
       "reference": null,
@@ -339,11 +375,11 @@
       "redacted": false
     },
     {
-      "id": "dom-020b448f",
+      "id": "dom-5eaa916a",
       "text": "打开导航",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > button.btn.btn-ghost > span.tip",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > button.btn.btn-ghost > span.tip",
       "visibility": "accessibility-hidden",
       "attribute": null,
       "reference": null,
@@ -351,11 +387,11 @@
       "redacted": false
     },
     {
-      "id": "dom-df557087",
+      "id": "dom-b8745310",
       "text": "节点",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.admin-title:nth-of-type(1) > h1.admin-title-text",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.admin-title:nth-of-type(1) > h1.admin-title-text",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -363,11 +399,11 @@
       "redacted": false
     },
     {
-      "id": "dom-65e3a215",
+      "id": "dom-062222b8",
       "text": "10",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.admin-title:nth-of-type(1) > span.count-badge.num",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.admin-title:nth-of-type(1) > span.count-badge.num",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -375,11 +411,11 @@
       "redacted": false
     },
     {
-      "id": "dom-25777067",
+      "id": "dom-d12e6d68",
       "text": "搜索或跳转",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.search-trigger:nth-of-type(1) > span",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.search-trigger:nth-of-type(1) > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -387,11 +423,11 @@
       "redacted": false
     },
     {
-      "id": "dom-3c5e3195",
+      "id": "dom-445239f6",
       "text": "⌘K",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.search-trigger:nth-of-type(1) > kbd.kbd",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.search-trigger:nth-of-type(1) > kbd.kbd",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -399,11 +435,11 @@
       "redacted": false
     },
     {
-      "id": "dom-1909b433",
+      "id": "dom-d025df94",
       "text": "搜索或跳转",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(2)",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(2)",
       "visibility": "hidden",
       "attribute": "aria-label",
       "reference": null,
@@ -411,11 +447,11 @@
       "redacted": false
     },
     {
-      "id": "dom-f31ac62b",
+      "id": "dom-80c15e6e",
       "text": "bottom",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(2)",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(2)",
       "visibility": "hidden",
       "attribute": "data-tip",
       "reference": null,
@@ -423,11 +459,11 @@
       "redacted": false
     },
     {
-      "id": "dom-e6a443ca",
+      "id": "dom-9222336f",
       "text": "搜索或跳转",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(2) > span.tip",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(2) > span.tip",
       "visibility": "accessibility-hidden",
       "attribute": null,
       "reference": null,
@@ -435,11 +471,11 @@
       "redacted": false
     },
     {
-      "id": "dom-e8333ccd",
+      "id": "dom-b149b5b2",
       "text": "English",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(3)",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(3)",
       "visibility": "visible",
       "attribute": "aria-label",
       "reference": null,
@@ -447,11 +483,11 @@
       "redacted": false
     },
     {
-      "id": "dom-cd9465e0",
+      "id": "dom-9d59baf9",
       "text": "bottom",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(3)",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(3)",
       "visibility": "visible",
       "attribute": "data-tip",
       "reference": null,
@@ -459,11 +495,11 @@
       "redacted": false
     },
     {
-      "id": "dom-383d0467",
+      "id": "dom-af6d0cd6",
       "text": "EN",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(3) > span.lang-mark:nth-of-type(1)",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(3) > span.lang-mark:nth-of-type(1)",
       "visibility": "accessibility-hidden",
       "attribute": null,
       "reference": null,
@@ -471,11 +507,11 @@
       "redacted": false
     },
     {
-      "id": "dom-107d8c36",
+      "id": "dom-83b08065",
       "text": "English",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(3) > span.tip:nth-of-type(2)",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(3) > span.tip:nth-of-type(2)",
       "visibility": "accessibility-hidden",
       "attribute": null,
       "reference": null,
@@ -483,11 +519,11 @@
       "redacted": false
     },
     {
-      "id": "dom-6580a027",
+      "id": "dom-db5b3462",
       "text": "切换深色主题",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(4)",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(4)",
       "visibility": "visible",
       "attribute": "aria-label",
       "reference": null,
@@ -495,11 +531,11 @@
       "redacted": false
     },
     {
-      "id": "dom-76013525",
+      "id": "dom-4db8366c",
       "text": "bottom",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(4)",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(4)",
       "visibility": "visible",
       "attribute": "data-tip",
       "reference": null,
@@ -507,11 +543,11 @@
       "redacted": false
     },
     {
-      "id": "dom-269a83ac",
+      "id": "dom-3e78ff87",
       "text": "切换深色主题",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(4) > span.tip",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(4) > span.tip",
       "visibility": "accessibility-hidden",
       "attribute": null,
       "reference": null,
@@ -567,11 +603,11 @@
       "redacted": false
     },
     {
-      "id": "dom-0c0bc5d4",
+      "id": "dom-aab95907",
       "text": "bad",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(1)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(1)",
       "visibility": "visible",
       "attribute": "data-tone",
       "reference": null,
@@ -579,11 +615,11 @@
       "redacted": false
     },
     {
-      "id": "dom-d2cf0265",
+      "id": "dom-31b02968",
       "text": "德国",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(1) > span.attention-name:nth-of-type(1) > span.region:nth-of-type(1)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(1) > button.attention-open:nth-of-type(1) > span.attention-name:nth-of-type(1) > span.region:nth-of-type(1)",
       "visibility": "visible",
       "attribute": "data-tip-text",
       "reference": null,
@@ -591,11 +627,11 @@
       "redacted": false
     },
     {
-      "id": "dom-a843b422",
+      "id": "dom-1d450635",
       "text": "DE",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(1) > span.attention-name:nth-of-type(1) > span.region:nth-of-type(1) > span.region-code",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(1) > button.attention-open:nth-of-type(1) > span.attention-name:nth-of-type(1) > span.region:nth-of-type(1) > span.region-code",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -603,11 +639,11 @@
       "redacted": false
     },
     {
-      "id": "dom-27c2adee",
+      "id": "dom-c5d6467d",
       "text": "法兰克福 · eu-01",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(1) > span.attention-name:nth-of-type(1) > span:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(1) > button.attention-open:nth-of-type(1) > span.attention-name:nth-of-type(1) > span:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -615,11 +651,11 @@
       "redacted": false
     },
     {
-      "id": "dom-bf3be303",
+      "id": "dom-0ea8ce7a",
       "text": "online",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(1) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1)",
       "visibility": "visible",
       "attribute": "data-status",
       "reference": null,
@@ -627,11 +663,11 @@
       "redacted": false
     },
     {
-      "id": "dom-f8913b5a",
+      "id": "dom-c1196e15",
       "text": "online",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span.status-dot:nth-of-type(1)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(1) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span.status-dot:nth-of-type(1)",
       "visibility": "accessibility-hidden",
       "attribute": "data-status",
       "reference": null,
@@ -639,11 +675,11 @@
       "redacted": false
     },
     {
-      "id": "dom-74a8b217",
+      "id": "dom-281de9a2",
       "text": "在线",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(1) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -651,11 +687,11 @@
       "redacted": false
     },
     {
-      "id": "dom-281c55d2",
+      "id": "dom-a551d4b9",
       "text": "bad",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(1) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
       "visibility": "visible",
       "attribute": "data-tone",
       "reference": null,
@@ -663,11 +699,11 @@
       "redacted": false
     },
     {
-      "id": "dom-0a7a88fc",
+      "id": "dom-a457618b",
       "text": "CPU 91%",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(1) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -675,11 +711,11 @@
       "redacted": false
     },
     {
-      "id": "dom-c071c3ab",
+      "id": "dom-7745af50",
       "text": "bad",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(3)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(1) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(3)",
       "visibility": "visible",
       "attribute": "data-tone",
       "reference": null,
@@ -687,11 +723,11 @@
       "redacted": false
     },
     {
-      "id": "dom-7daf785f",
+      "id": "dom-f6a19f7e",
       "text": "内存 87%",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(3)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(1) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(3)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -699,11 +735,11 @@
       "redacted": false
     },
     {
-      "id": "dom-7d584ed8",
+      "id": "dom-054027a3",
       "text": "bad",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(4)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(1) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(4)",
       "visibility": "visible",
       "attribute": "data-tone",
       "reference": null,
@@ -711,11 +747,11 @@
       "redacted": false
     },
     {
-      "id": "dom-b4e17638",
+      "id": "dom-4c2f5875",
       "text": "磁盘 92%",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(4)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(1) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(4)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -723,11 +759,23 @@
       "redacted": false
     },
     {
-      "id": "dom-07eea0a3",
+      "id": "dom-50eb3555",
+      "text": "忽略 法兰克福 · eu-01",
+      "kind": "attribute",
+      "channel": "aria-label",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(1) > button.attention-dismiss:nth-of-type(2)",
+      "visibility": "visible",
+      "attribute": "aria-label",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-9cf9ccc8",
       "text": "bad",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(2)",
       "visibility": "visible",
       "attribute": "data-tone",
       "reference": null,
@@ -735,11 +783,11 @@
       "redacted": false
     },
     {
-      "id": "dom-2cbed47d",
+      "id": "dom-5f57fe4a",
       "text": "美国",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(2) > span.attention-name:nth-of-type(1) > span.region:nth-of-type(1)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(2) > button.attention-open:nth-of-type(1) > span.attention-name:nth-of-type(1) > span.region:nth-of-type(1)",
       "visibility": "visible",
       "attribute": "data-tip-text",
       "reference": null,
@@ -747,11 +795,11 @@
       "redacted": false
     },
     {
-      "id": "dom-f9bb4cee",
+      "id": "dom-55ebda6b",
       "text": "US",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(2) > span.attention-name:nth-of-type(1) > span.region:nth-of-type(1) > span.region-code",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(2) > button.attention-open:nth-of-type(1) > span.attention-name:nth-of-type(1) > span.region:nth-of-type(1) > span.region-code",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -759,11 +807,11 @@
       "redacted": false
     },
     {
-      "id": "dom-c13bb6a5",
+      "id": "dom-31bf79de",
       "text": "洛杉矶 · west-01",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(2) > span.attention-name:nth-of-type(1) > span:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(2) > button.attention-open:nth-of-type(1) > span.attention-name:nth-of-type(1) > span:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -771,11 +819,11 @@
       "redacted": false
     },
     {
-      "id": "dom-e52f7990",
+      "id": "dom-cdbb94cd",
       "text": "offline",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(2) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(2) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1)",
       "visibility": "visible",
       "attribute": "data-status",
       "reference": null,
@@ -783,11 +831,11 @@
       "redacted": false
     },
     {
-      "id": "dom-94afe669",
+      "id": "dom-8fcc7aa6",
       "text": "offline",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(2) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span.status-dot:nth-of-type(1)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(2) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span.status-dot:nth-of-type(1)",
       "visibility": "accessibility-hidden",
       "attribute": "data-status",
       "reference": null,
@@ -795,11 +843,11 @@
       "redacted": false
     },
     {
-      "id": "dom-4648c181",
+      "id": "dom-bc45d616",
       "text": "离线",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(2) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(2) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -807,11 +855,11 @@
       "redacted": false
     },
     {
-      "id": "dom-a11c59d1",
+      "id": "dom-1414cd3c",
       "text": "bad",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(2) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(2) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
       "visibility": "visible",
       "attribute": "data-tone",
       "reference": null,
@@ -819,11 +867,11 @@
       "redacted": false
     },
     {
-      "id": "dom-41567fb2",
+      "id": "dom-6838cdcb",
       "text": "已离线 12 分钟",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(2) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(2) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -831,11 +879,11 @@
       "redacted": false
     },
     {
-      "id": "dom-a3dd1408",
+      "id": "dom-a7218d55",
       "text": "bad",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(2) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(3)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(2) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(3)",
       "visibility": "visible",
       "attribute": "data-tone",
       "reference": null,
@@ -843,11 +891,11 @@
       "redacted": false
     },
     {
-      "id": "dom-919cb090",
+      "id": "dom-0a6b547d",
       "text": "已过期 2 天",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(2) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(3)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(2) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(3)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -855,11 +903,23 @@
       "redacted": false
     },
     {
-      "id": "dom-cc9f5a07",
+      "id": "dom-44471530",
+      "text": "忽略 洛杉矶 · west-01",
+      "kind": "attribute",
+      "channel": "aria-label",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(2) > button.attention-dismiss:nth-of-type(2)",
+      "visibility": "visible",
+      "attribute": "aria-label",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-f01fb1be",
       "text": "warn",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(3)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(3)",
       "visibility": "visible",
       "attribute": "data-tone",
       "reference": null,
@@ -867,11 +927,11 @@
       "redacted": false
     },
     {
-      "id": "dom-77fca900",
+      "id": "dom-d68ac061",
       "text": "荷兰",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(3) > span.attention-name:nth-of-type(1) > span.region:nth-of-type(1)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(3) > button.attention-open:nth-of-type(1) > span.attention-name:nth-of-type(1) > span.region:nth-of-type(1)",
       "visibility": "visible",
       "attribute": "data-tip-text",
       "reference": null,
@@ -879,11 +939,11 @@
       "redacted": false
     },
     {
-      "id": "dom-dbd91a61",
+      "id": "dom-3a3615fa",
       "text": "NL",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(3) > span.attention-name:nth-of-type(1) > span.region:nth-of-type(1) > span.region-code",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(3) > button.attention-open:nth-of-type(1) > span.attention-name:nth-of-type(1) > span.region:nth-of-type(1) > span.region-code",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -891,11 +951,11 @@
       "redacted": false
     },
     {
-      "id": "dom-6bdf27ce",
+      "id": "dom-9394270d",
       "text": "阿姆斯特丹 · ams-01",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(3) > span.attention-name:nth-of-type(1) > span:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(3) > button.attention-open:nth-of-type(1) > span.attention-name:nth-of-type(1) > span:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -903,11 +963,11 @@
       "redacted": false
     },
     {
-      "id": "dom-c79e078d",
+      "id": "dom-dbf4d164",
       "text": "reconnecting",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(3) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(3) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1)",
       "visibility": "visible",
       "attribute": "data-status",
       "reference": null,
@@ -915,11 +975,11 @@
       "redacted": false
     },
     {
-      "id": "dom-b8fa3294",
+      "id": "dom-260efa43",
       "text": "reconnecting",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(3) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span.status-dot:nth-of-type(1)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(3) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span.status-dot:nth-of-type(1)",
       "visibility": "accessibility-hidden",
       "attribute": "data-status",
       "reference": null,
@@ -927,11 +987,11 @@
       "redacted": false
     },
     {
-      "id": "dom-ca09016e",
+      "id": "dom-d6974879",
       "text": "重连中",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(3) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(3) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -939,11 +999,11 @@
       "redacted": false
     },
     {
-      "id": "dom-49ce8bdd",
+      "id": "dom-a92c7b64",
       "text": "warn",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(3) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(3) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
       "visibility": "visible",
       "attribute": "data-tone",
       "reference": null,
@@ -951,11 +1011,11 @@
       "redacted": false
     },
     {
-      "id": "dom-3301b66b",
+      "id": "dom-87d7daa6",
       "text": "已断开 2 分钟",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(3) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(3) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -963,11 +1023,23 @@
       "redacted": false
     },
     {
-      "id": "dom-49d27cc6",
+      "id": "dom-80c752d5",
+      "text": "忽略 阿姆斯特丹 · ams-01",
+      "kind": "attribute",
+      "channel": "aria-label",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(3) > button.attention-dismiss:nth-of-type(2)",
+      "visibility": "visible",
+      "attribute": "aria-label",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-06d72f7f",
       "text": "warn",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(4)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(4)",
       "visibility": "visible",
       "attribute": "data-tone",
       "reference": null,
@@ -975,11 +1047,11 @@
       "redacted": false
     },
     {
-      "id": "dom-eddc0ca0",
+      "id": "dom-b288660b",
       "text": "韩国",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(4) > span.attention-name:nth-of-type(1) > span.region:nth-of-type(1)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(4) > button.attention-open:nth-of-type(1) > span.attention-name:nth-of-type(1) > span.region:nth-of-type(1)",
       "visibility": "visible",
       "attribute": "data-tip-text",
       "reference": null,
@@ -987,11 +1059,11 @@
       "redacted": false
     },
     {
-      "id": "dom-2bf4844d",
+      "id": "dom-b87b88a4",
       "text": "KR",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(4) > span.attention-name:nth-of-type(1) > span.region:nth-of-type(1) > span.region-code",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(4) > button.attention-open:nth-of-type(1) > span.attention-name:nth-of-type(1) > span.region:nth-of-type(1) > span.region-code",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -999,11 +1071,11 @@
       "redacted": false
     },
     {
-      "id": "dom-0f7ffc37",
+      "id": "dom-0c926132",
       "text": "首尔 · kr-01",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(4) > span.attention-name:nth-of-type(1) > span:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(4) > button.attention-open:nth-of-type(1) > span.attention-name:nth-of-type(1) > span:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1011,11 +1083,11 @@
       "redacted": false
     },
     {
-      "id": "dom-eaaa3590",
+      "id": "dom-dd277dbf",
       "text": "online",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(4) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(4) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1)",
       "visibility": "visible",
       "attribute": "data-status",
       "reference": null,
@@ -1023,11 +1095,11 @@
       "redacted": false
     },
     {
-      "id": "dom-5e42bf0b",
+      "id": "dom-7f1ef76e",
       "text": "online",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(4) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span.status-dot:nth-of-type(1)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(4) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span.status-dot:nth-of-type(1)",
       "visibility": "accessibility-hidden",
       "attribute": "data-status",
       "reference": null,
@@ -1035,11 +1107,11 @@
       "redacted": false
     },
     {
-      "id": "dom-644d1648",
+      "id": "dom-1bb351c3",
       "text": "在线",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(4) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(4) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1047,11 +1119,11 @@
       "redacted": false
     },
     {
-      "id": "dom-df226fcc",
+      "id": "dom-9b1bcbab",
       "text": "warn",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(4) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(4) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
       "visibility": "visible",
       "attribute": "data-tone",
       "reference": null,
@@ -1059,11 +1131,11 @@
       "redacted": false
     },
     {
-      "id": "dom-5f6faa11",
+      "id": "dom-ae3d9fb6",
       "text": "5 天后到期",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(4) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(4) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1071,11 +1143,11 @@
       "redacted": false
     },
     {
-      "id": "dom-8cf576d7",
+      "id": "dom-acd88a90",
       "text": "warn",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(4) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(3)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(4) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(3)",
       "visibility": "visible",
       "attribute": "data-tone",
       "reference": null,
@@ -1083,11 +1155,11 @@
       "redacted": false
     },
     {
-      "id": "dom-52940e65",
+      "id": "dom-119e0bd2",
       "text": "本期流量 82%",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(4) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(3)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(4) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(3)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1095,11 +1167,23 @@
       "redacted": false
     },
     {
-      "id": "dom-b7d2033d",
+      "id": "dom-4c819f0c",
+      "text": "忽略 首尔 · kr-01",
+      "kind": "attribute",
+      "channel": "aria-label",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(4) > button.attention-dismiss:nth-of-type(2)",
+      "visibility": "visible",
+      "attribute": "aria-label",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-770fc404",
       "text": "info",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(5)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(5)",
       "visibility": "visible",
       "attribute": "data-tone",
       "reference": null,
@@ -1107,11 +1191,11 @@
       "redacted": false
     },
     {
-      "id": "dom-73c5b4b1",
+      "id": "dom-e4371efc",
       "text": "备用 · standby",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(5) > span.attention-name:nth-of-type(1) > span",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(5) > button.attention-open:nth-of-type(1) > span.attention-name:nth-of-type(1) > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1119,11 +1203,11 @@
       "redacted": false
     },
     {
-      "id": "dom-6bb6ac1e",
+      "id": "dom-87d7ad9d",
       "text": "never",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(5) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(5) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1)",
       "visibility": "visible",
       "attribute": "data-status",
       "reference": null,
@@ -1131,11 +1215,11 @@
       "redacted": false
     },
     {
-      "id": "dom-c021f995",
+      "id": "dom-13ce1444",
       "text": "never",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(5) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span.status-dot:nth-of-type(1)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(5) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span.status-dot:nth-of-type(1)",
       "visibility": "accessibility-hidden",
       "attribute": "data-status",
       "reference": null,
@@ -1143,11 +1227,11 @@
       "redacted": false
     },
     {
-      "id": "dom-db02e26d",
+      "id": "dom-92975fea",
       "text": "未连接",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(5) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(5) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.status.status-compact:nth-of-type(1) > span:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1155,13 +1239,25 @@
       "redacted": false
     },
     {
-      "id": "dom-84092dd7",
+      "id": "dom-4fcf948a",
       "text": "等待首次上报",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > button.attention-card:nth-of-type(5) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(5) > button.attention-open:nth-of-type(1) > span.attention-reasons:nth-of-type(2) > span.tag:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-5edacee6",
+      "text": "忽略 备用 · standby",
+      "kind": "attribute",
+      "channel": "aria-label",
+      "location": "main#main > div.stack-page > section.attention > div.attention-list:nth-of-type(2) > div.attention-card:nth-of-type(5) > button.attention-dismiss:nth-of-type(2)",
+      "visibility": "visible",
+      "attribute": "aria-label",
       "reference": null,
       "jsonPath": null,
       "redacted": false
@@ -1443,8 +1539,8 @@
       "redacted": false
     },
     {
-      "id": "dom-7f768af9",
-      "text": "已断开 · 22:24:26",
+      "id": "dom-f342c773",
+      "text": "已断开 · 00:41:21",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.toolbar:nth-of-type(1) > div.toolbar-end:nth-of-type(2) > span.live > span.num:nth-of-type(2)",
@@ -1491,8 +1587,8 @@
       "redacted": false
     },
     {
-      "id": "dom-05439bbe",
-      "text": "实时连接已断开，数据停在 22:24:26，正在重连。",
+      "id": "dom-85b8539c",
+      "text": "实时连接已断开，数据停在 00:41:21，正在重连。",
       "kind": "text",
       "channel": "text",
       "location": "main#main > div.stack-page > div.notice:nth-of-type(2) > div.notice-text",
@@ -1707,11 +1803,11 @@
       "redacted": false
     },
     {
-      "id": "dom-229a2c94",
+      "id": "dom-c14d4251",
       "text": "192.0.2.11",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(1) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(1) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -1743,11 +1839,11 @@
       "redacted": false
     },
     {
-      "id": "dom-69c9f386",
+      "id": "dom-fa9fdfe1",
       "text": "2001:db8::11",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(1) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(2) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(1) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(2) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -2067,11 +2163,11 @@
       "redacted": false
     },
     {
-      "id": "dom-3b2f4667",
+      "id": "dom-1b25e528",
       "text": "node-1",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(1) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(1) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -2295,11 +2391,11 @@
       "redacted": false
     },
     {
-      "id": "dom-08239c9e",
+      "id": "dom-370ffecd",
       "text": "192.0.2.12",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -2331,11 +2427,11 @@
       "redacted": false
     },
     {
-      "id": "dom-5479cbdd",
+      "id": "dom-9afc198c",
       "text": "2001:db8:85a3:8d3:1319:8a2e:370:7348",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(2) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(2) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -2655,11 +2751,11 @@
       "redacted": false
     },
     {
-      "id": "dom-b500ad6d",
+      "id": "dom-0382d264",
       "text": "node-2",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(2) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -2895,11 +2991,11 @@
       "redacted": false
     },
     {
-      "id": "dom-ae594f9c",
+      "id": "dom-a3e4fd11",
       "text": "192.0.2.13",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -2931,11 +3027,11 @@
       "redacted": false
     },
     {
-      "id": "dom-c65fc88e",
+      "id": "dom-e57ca0fd",
       "text": "2001:db8::13",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(2) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(2) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -3255,11 +3351,11 @@
       "redacted": false
     },
     {
-      "id": "dom-e98a926f",
+      "id": "dom-0e080994",
       "text": "node-3",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(3) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -3483,11 +3579,11 @@
       "redacted": false
     },
     {
-      "id": "dom-e65694d2",
+      "id": "dom-d67dfacd",
       "text": "192.0.2.14",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -3519,11 +3615,11 @@
       "redacted": false
     },
     {
-      "id": "dom-5b70c5b4",
+      "id": "dom-3ae55019",
       "text": "2001:db8::14",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(2) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(2) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -3843,11 +3939,11 @@
       "redacted": false
     },
     {
-      "id": "dom-05e31d31",
+      "id": "dom-e4f70ef0",
       "text": "node-4",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(4) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -4059,11 +4155,11 @@
       "redacted": false
     },
     {
-      "id": "dom-12a1b8b4",
+      "id": "dom-61c3d311",
       "text": "192.0.2.15",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(5) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(5) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -4383,11 +4479,11 @@
       "redacted": false
     },
     {
-      "id": "dom-8ea9d98f",
+      "id": "dom-b664a520",
       "text": "node-5",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(5) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(5) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -4623,11 +4719,11 @@
       "redacted": false
     },
     {
-      "id": "dom-659dbb76",
+      "id": "dom-ab48cbf5",
       "text": "192.0.2.16",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(6) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(6) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -4659,11 +4755,11 @@
       "redacted": false
     },
     {
-      "id": "dom-913f5260",
+      "id": "dom-84c39d55",
       "text": "2001:db8::16",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(6) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(2) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(6) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(2) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -4959,11 +5055,11 @@
       "redacted": false
     },
     {
-      "id": "dom-3bf24865",
+      "id": "dom-66186a14",
       "text": "node-6",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(6) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(6) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -5175,11 +5271,11 @@
       "redacted": false
     },
     {
-      "id": "dom-300763fc",
+      "id": "dom-45cfef71",
       "text": "192.0.2.17",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(7) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(7) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -5523,11 +5619,11 @@
       "redacted": false
     },
     {
-      "id": "dom-19bcd4b7",
+      "id": "dom-5fc3b2f4",
       "text": "node-7",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(7) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(7) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -5763,11 +5859,11 @@
       "redacted": false
     },
     {
-      "id": "dom-49bb7092",
+      "id": "dom-e4195125",
       "text": "192.0.2.18",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -5799,11 +5895,11 @@
       "redacted": false
     },
     {
-      "id": "dom-4bef4514",
+      "id": "dom-3e1e1ee9",
       "text": "2001:db8::18",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(2) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(2) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -6123,11 +6219,11 @@
       "redacted": false
     },
     {
-      "id": "dom-56107941",
+      "id": "dom-cd4e0338",
       "text": "node-8",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(8) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -6339,11 +6435,11 @@
       "redacted": false
     },
     {
-      "id": "dom-cfaf40b4",
+      "id": "dom-34f7b3d1",
       "text": "192.0.2.19",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(1) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -6375,11 +6471,11 @@
       "redacted": false
     },
     {
-      "id": "dom-c778b0b6",
+      "id": "dom-764ffce1",
       "text": "2001:db8::19",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(2) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-addr:nth-of-type(1) > span.addr-line:nth-of-type(2) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -6699,11 +6795,11 @@
       "redacted": false
     },
     {
-      "id": "dom-35c1d727",
+      "id": "dom-da0d4888",
       "text": "node-9",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(9) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -7203,11 +7299,11 @@
       "redacted": false
     },
     {
-      "id": "dom-5f74981d",
+      "id": "dom-28dfe710",
       "text": "node-10",
       "kind": "text",
       "channel": "text",
-      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(10) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text",
+      "location": "main#main > div.stack-page > div.table-card.is-stale:nth-of-type(3) > table.admin-table > tbody > tr:nth-of-type(10) > td.at-id:nth-of-type(5) > span.copy-value.mono:nth-of-type(2) > span.copy-text:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,

@@ -6,7 +6,8 @@ const RANGES = [
   { hours: 24, label: "24 小时" },
   { hours: 168, label: "7 天" },
 ]
-const ADMIN_RANGES = [...RANGES, { hours: 720, label: "30 天" }, { hours: 2160, label: "90 天" }, { hours: 8760, label: "1 年" }]
+// Signed in, the same page reaches further back; nothing else on it changes.
+const SIGNED_IN_RANGES = [...RANGES, { hours: 720, label: "30 天" }, { hours: 2160, label: "90 天" }, { hours: 8760, label: "1 年" }]
 
 // Hampel filter: a sample far from its window's median is replaced by that
 // median; everything else passes through unchanged.
@@ -25,9 +26,9 @@ function despike(values, window = 7, sigmas = 3) {
   })
 }
 
-// Every tile ends in the same 30px slot: the last three minutes, or a meter
-// where the figure is a level. A percentage trace keeps the 0–100% axis, so
-// tiles and nodes compare; a sub-line given as parts breaks only between them.
+// Every tile ends in the same 30px slot. A level (CPU, memory, disk) fills a
+// meter, as it does on the node card; a rate or a count draws its last three
+// minutes. A sub-line given as parts breaks only between them.
 function VitalTile({ icon, label, value, unit, sub, tone, spark, get, max, beat, color, meter }) {
   const parts = Array.isArray(sub) ? sub.filter(Boolean) : null
   return (
@@ -59,53 +60,50 @@ function Fact({ label, children, mono, wide }) {
   )
 }
 
-function BillingPanel({ node }) {
+// What the node costs and what it has moved this period: one card, read
+// together, as the panel's inspector groups them.
+function BillingTrafficPanel({ node, threshold }) {
   const exp = fmt.expiry(node)
   const cycleDays = { monthly: 30, quarterly: 91, semiannual: 182, yearly: 365, biennial: 730, triennial: 1095 }[node.billing_cycle] || 30
   const left = exp.days == null ? null : Math.max(0, exp.days)
   return (
-    <section className="panel panel-billing" aria-labelledby="billing-title">
-      <h2 id="billing-title" className="panel-title"><Icon name="wallet" size={16} />{T("账单")}</h2>
-      <div className="billing-main">
-        <Ring value={left ?? cycleDays} max={cycleDays} size={64} stroke={5} tone={exp.tone === "bad" ? "bad" : exp.tone === "warn" ? "warn" : exp.days == null ? "muted" : "accent"}>
-          {exp.days == null ? "∞" : exp.days < 0 ? "!" : <>{exp.days}<span className="ring-unit">{T("天")}</span></>}
-        </Ring>
-        <div className="billing-text">
-          <strong className="num">{fmt.price(node)}</strong>
-          <span className={`ink-${exp.tone}`}>{exp.text}</span>
+    <section className="panel" aria-labelledby="billing-title">
+      <h2 id="billing-title" className="panel-title"><Icon name="wallet" size={16} />{T("账单与流量")}</h2>
+      <div className="billing-row">
+        <div className="billing-main">
+          <Ring value={left ?? cycleDays} max={cycleDays} size={64} stroke={5} tone={exp.tone === "bad" ? "bad" : exp.tone === "warn" ? "warn" : exp.days == null ? "muted" : "accent"}>
+            {exp.days == null ? "∞" : exp.days < 0 ? "!" : <>{exp.days}<span className="ring-unit">{T("天")}</span></>}
+          </Ring>
+          <div className="billing-text">
+            <strong className="num">{fmt.price(node)}</strong>
+            <span className={`ink-${exp.tone}`}>{exp.text}</span>
+          </div>
         </div>
+        {node.expires_at && (
+          <dl className="facts billing-facts">
+            <Fact label={T("到期日期")}><span className="num">{fmt.date(node.expires_at)}</span></Fact>
+          </dl>
+        )}
       </div>
-      {node.expires_at && (
-        <dl className="facts billing-facts">
-          <Fact label={T("到期日期")}>{fmt.date(node.expires_at)}</Fact>
-        </dl>
-      )}
-    </section>
-  )
-}
-
-function TrafficPanel({ node, threshold }) {
-  return (
-    <section className="panel" aria-labelledby="traffic-title">
-      <h2 id="traffic-title" className="panel-title"><Icon name="arrow-down-up" size={16} />{T("流量")}</h2>
+      <div className="panel-rule"></div>
       <QuotaBar node={node} threshold={threshold} />
       <dl className="facts facts-2">
         <Fact label={T("流量计算方式")}>{fmt.MODES[node.traffic_mode]}</Fact>
         <Fact label={T("每月重置日")}>{T("{n} 日", { n: node.traffic_reset_day || 1 })}</Fact>
         <Fact label={T("今日下载 / 上传")}><span className="num">{fmt.bytes(node.day_rx)} / {fmt.bytes(node.day_tx)}</span></Fact>
-        <Fact wide label={T("累计下载 / 上传")}><span className="num">{fmt.bytes(node.total_rx)} / {fmt.bytes(node.total_tx)}</span></Fact>
-        <Fact wide label={T("可用带宽 · 下载 / 上传")}>{`${fmt.bandwidth(node.bandwidth_down)} / ${fmt.bandwidth(node.bandwidth_up)}`}</Fact>
+        <Fact label={T("累计下载 / 上传")}><span className="num">{fmt.bytes(node.total_rx)} / {fmt.bytes(node.total_tx)}</span></Fact>
       </dl>
     </section>
   )
 }
 
-function SystemPanel({ node, admin }) {
-  const m = node.online ? node.metrics : null
+// The machine as it reported itself. The same for every reader: what only the
+// panel may show has its own card there.
+function SystemPanel({ node }) {
   return (
     <section className="panel" aria-labelledby="system-title">
       <h2 id="system-title" className="panel-title"><Icon name="server" size={16} />{T("系统")}</h2>
-      <dl className="facts facts-2">
+      <dl className="facts facts-2 facts-spread">
         <Fact label={T("系统")}>{node.os ? fmt.osName(node.os) : T("待上报")}</Fact>
         <Fact label={T("内核")} mono>{node.kernel || "—"}</Fact>
         <Fact label={T("架构")} mono>{node.arch || "—"}</Fact>
@@ -113,16 +111,26 @@ function SystemPanel({ node, admin }) {
         <Fact wide label="CPU">{node.cpu_name ? `${node.cpu_name} · ${node.cpu_cores} vCPU` : T("待上报")}</Fact>
         <Fact label={T("内存 / Swap")}><span className="num">{node.mem_total ? fmt.bytes(node.mem_total) : "—"} / {node.swap_total ? fmt.bytes(node.swap_total) : T("未启用")}</span></Fact>
         <Fact label={T("磁盘")}><span className="num">{node.disk_total ? fmt.bytes(node.disk_total) : "—"}</span></Fact>
-        <Fact label={T("Agent 版本")} mono>{node.agent_version || T("未上报")}</Fact>
+        <Fact label={T("下载带宽")}><span className="num">{fmt.bandwidth(node.bandwidth_down)}</span></Fact>
+        <Fact label={T("上传带宽")}><span className="num">{fmt.bandwidth(node.bandwidth_up)}</span></Fact>
       </dl>
-      {admin && (
-        <dl className="facts facts-2 facts-admin">
-          <Fact label="IPv4"><CopyValue value={node.ipv4} label=" IPv4" /></Fact>
-          <Fact label="IPv6"><CopyValue value={node.ipv6} label=" IPv6" /></Fact>
-          <Fact label={T("接入标识")}><CopyValue value={`node-${node.id}`} label={T("接入标识")} /></Fact>
-          <Fact label={T("备注")}>{node.remark || "—"}</Fact>
-        </dl>
-      )}
+    </section>
+  )
+}
+
+// Addresses, the Agent's release, the access id and the note: the panel's
+// alone. The status page never shows them, signed in or not.
+function AccessPanel({ node }) {
+  return (
+    <section className="panel" aria-labelledby="access-title">
+      <h2 id="access-title" className="panel-title"><Icon name="key-round" size={16} />{T("接入")}</h2>
+      <dl className="facts facts-4">
+        <Fact label="IPv4"><CopyValue value={node.ipv4} label=" IPv4" /></Fact>
+        <Fact label="IPv6"><CopyValue value={node.ipv6} label=" IPv6" /></Fact>
+        <Fact label={T("接入标识")}><CopyValue value={`node-${node.id}`} label={T("接入标识")} /></Fact>
+        <Fact label={T("Agent 版本")} mono>{node.agent_version || T("未上报")}</Fact>
+        {node.remark && <Fact label={T("备注")} wide>{node.remark}</Fact>}
+      </dl>
     </section>
   )
 }
@@ -141,7 +149,7 @@ function useHistory(node, hours, key) {
   return state
 }
 
-function HistorySection({ node, admin, scenarioState, onRetry }) {
+function HistorySection({ node, extended, scenarioState, onRetry }) {
   const [tab, setTab] = useState("resources")
   const [ranges, setRanges] = useState({ resources: 24, traffic: 24, latency: 6 })
   const [zoom, setZoom] = useState(null)
@@ -152,7 +160,7 @@ function HistorySection({ node, admin, scenarioState, onRetry }) {
   const [retryKey, setRetryKey] = useState(0)
   const hours = ranges[tab]
   const { loading, metrics, pings } = useHistory(node, tab === "latency" ? Math.min(hours, 24) : hours, retryKey)
-  const available = (tab === "latency" ? RANGES.filter((r) => r.hours <= 24) : admin ? ADMIN_RANGES : RANGES)
+  const available = (tab === "latency" ? RANGES.filter((r) => r.hours <= 24) : extended ? SIGNED_IN_RANGES : RANGES)
   const end = Math.floor(Date.now() / 1000 / 60) * 60
   const domain = zoom || [end - hours * 3600, end]
   useEffect(() => setZoom(null), [tab, hours])
@@ -338,7 +346,9 @@ function HistorySection({ node, admin, scenarioState, onRetry }) {
   )
 }
 
-function NodeDetail({ node, beat, theme, admin, onBack, backLabel = T("全部节点"), onManage, scenarioState, threshold = 80 }) {
+// `admin` is the panel's own page for a node. `extended` is all that signing
+// in changes on the status page: the longer history ranges.
+function NodeDetail({ node, beat, theme, admin, extended = admin, onBack, backLabel = T("全部节点"), onManage, scenarioState, threshold = 80 }) {
   const f = nodeFacts(node)
   const place = window.romiGeo.place(node.country)
   const down = outage(node)
@@ -359,8 +369,7 @@ function NodeDetail({ node, beat, theme, admin, onBack, backLabel = T("全部节
         <div className="detail-id">
           <div className="detail-where">
             {node.country ? <Region code={node.country} full /> : <span className="muted">{T("未定位")}</span>}
-            <LocalSky code={node.country} text />
-            {admin && !node.public && <span className="tag"><Icon name="lock" size={12} />{T("私有")}</span>}
+            {(admin || extended) && !node.public && <span className="tag"><Icon name="lock" size={12} />{T("私有")}</span>}
           </div>
           <h1 className="detail-name">{node.name}</h1>
           <div className="detail-line">
@@ -383,23 +392,21 @@ function NodeDetail({ node, beat, theme, admin, onBack, backLabel = T("全部节
       {down && <Notice tone={down.tone} icon={down.tone === "bad" ? "wifi-off" : "loader-circle"}>{T("{text}。历史数据仍可查看。", { text: down.text })}</Notice>}
       {f.status === "never" && <Notice icon="clock">{T("此节点还没有上报。安装 Agent 后，实时数据和历史会显示在这里。")}</Notice>}
       <div className="vitals">
-        <VitalTile icon="cpu" label="CPU" value={f.cpu} unit="%" tone={fmt.tone(f.cpu)} sub={m ? T("负载 {load}", { load: m.load.map((v) => v.toFixed(2)).join(" · ") }) : node.cpu_cores ? `${node.cpu_cores} vCPU` : T("待上报")} spark={spark} get={(p) => p.cpu} max={100} beat={beat} color="var(--trend)" />
-        <VitalTile icon="memory-stick" label={T("内存")} value={f.mem} unit="%" tone={fmt.tone(f.mem)} sub={m ? [fmt.pair(m.mem_used, m.mem_total), m.zram_total > 0 && `ZRAM ${fmt.bytes(m.zram_used)}`, m.swap_total > 0 && `Swap ${fmt.bytes(m.swap_used)}`] : node.mem_total ? fmt.bytes(node.mem_total) : T("待上报")} spark={spark} get={(p) => (p.mem == null || !node.mem_total ? null : (p.mem / node.mem_total) * 100)} max={100} beat={beat} color="var(--trend)" />
+        <VitalTile icon="cpu" label="CPU" value={f.cpu} unit="%" tone={fmt.tone(f.cpu)} sub={m ? T("负载 {load}", { load: m.load.map((v) => v.toFixed(2)).join(" · ") }) : node.cpu_cores ? `${node.cpu_cores} vCPU` : T("待上报")} meter={f.cpu} />
+        <VitalTile icon="memory-stick" label={T("内存")} value={f.mem} unit="%" tone={fmt.tone(f.mem)} sub={m ? [fmt.pair(m.mem_used, m.mem_total), m.zram_total > 0 && `ZRAM ${fmt.bytes(m.zram_used)}`, m.swap_total > 0 && `Swap ${fmt.bytes(m.swap_used)}`] : node.mem_total ? fmt.bytes(node.mem_total) : T("待上报")} meter={f.mem} />
         <VitalTile icon="hard-drive" label={T("磁盘")} value={f.disk} unit="%" tone={fmt.tone(f.disk)} sub={m ? fmt.pair(m.disk_used, m.disk_total) : node.disk_total ? fmt.bytes(node.disk_total) : T("待上报")} meter={f.disk} />
         <VitalTile icon="arrow-down-up" label={T("网络")} value={m ? <span className="vital-rates"><FlowValue dir="down" value={m.net_rx} /><FlowValue dir="up" value={m.net_tx} /></span> : null} sub={T("带宽 {bandwidth}", { bandwidth: fmt.bandwidth(node.bandwidth_down) })} spark={spark} get={(p) => p.rx} beat={beat} color="var(--flow-down)" />
         <VitalTile icon="network" label={T("连接")} value={m ? <span className="vital-pair"><span>TCP <b>{m.tcp}</b></span><span>UDP <b>{m.udp}</b></span></span> : null} sub={high("tcp")} spark={spark} get={(p) => p.tcp} beat={beat} color="var(--trend)" />
         <VitalTile icon="activity" label={T("进程")} value={m ? m.procs : null} sub={high("procs")} spark={spark} get={(p) => p.procs} beat={beat} color="var(--trend)" />
       </div>
       <div className="panels">
-        <div className="panel-stack">
-          <BillingPanel node={node} />
-          <TrafficPanel node={node} threshold={threshold} />
-        </div>
-        <SystemPanel node={node} admin={admin} />
+        <BillingTrafficPanel node={node} threshold={threshold} />
+        <SystemPanel node={node} />
+        {admin && <AccessPanel node={node} />}
       </div>
-      <HistorySection key={node.id} node={node} admin={admin} scenarioState={scenarioState} />
+      <HistorySection key={node.id} node={node} extended={extended} scenarioState={scenarioState} />
     </article>
   )
 }
 
-Object.assign(window, { NodeDetail, HistorySection, VitalTile, Fact, RANGES, ADMIN_RANGES })
+Object.assign(window, { NodeDetail, HistorySection, VitalTile, Fact, RANGES, SIGNED_IN_RANGES })

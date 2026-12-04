@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "generator": "prototype-first-ui/collect_dom_content.js",
-  "capturedAt": "2026-12-03T14:24:12.401Z",
+  "capturedAt": "2026-12-04T16:41:22.333Z",
   "page": {
     "url": "http://127.0.0.1:4311/romi-next/index.html?state=empty&theme=light",
     "reviewState": {
@@ -75,11 +75,11 @@
       "redacted": false
     },
     {
-      "id": "dom-452dfc3e",
+      "id": "dom-644091ed",
       "text": "ok",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > a.brand > svg.mark",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > a.brand > svg.mark",
       "visibility": "accessibility-hidden",
       "attribute": "data-tone",
       "reference": null,
@@ -87,11 +87,11 @@
       "redacted": false
     },
     {
-      "id": "dom-62bbdfba",
+      "id": "dom-a569b0ba",
       "text": "romi",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > a.brand > span.brand-name:nth-of-type(1)",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > a.brand > span.brand-name",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -99,23 +99,11 @@
       "redacted": false
     },
     {
-      "id": "dom-196e19e6",
-      "text": "0.1.0",
-      "kind": "text",
-      "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > a.brand > span.brand-version.num:nth-of-type(2)",
-      "visibility": "visible",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-a595b36a",
+      "id": "dom-a1bb923b",
       "text": "主导航",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > nav.side-nav",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > nav.side-nav",
       "visibility": "visible",
       "attribute": "aria-label",
       "reference": null,
@@ -123,11 +111,11 @@
       "redacted": false
     },
     {
-      "id": "dom-545800ef",
+      "id": "dom-f65b5166",
       "text": "节点",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(1) > span:nth-of-type(1)",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(1) > span:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -135,11 +123,11 @@
       "redacted": false
     },
     {
-      "id": "dom-cad3a618",
+      "id": "dom-d21e1edb",
       "text": "0",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(1) > span.nav-count.num:nth-of-type(2)",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(1) > span.nav-count.num:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -147,11 +135,11 @@
       "redacted": false
     },
     {
-      "id": "dom-d95fcbef",
+      "id": "dom-55184e3a",
       "text": "监测",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(2) > span:nth-of-type(1)",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(2) > span:nth-of-type(1)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -159,11 +147,11 @@
       "redacted": false
     },
     {
-      "id": "dom-46ea7747",
+      "id": "dom-37917a44",
       "text": "4",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(2) > span.nav-count.num:nth-of-type(2)",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(2) > span.nav-count.num:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -171,11 +159,11 @@
       "redacted": false
     },
     {
-      "id": "dom-08ce079e",
+      "id": "dom-43f4b6c9",
       "text": "通知",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(3) > span",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(3) > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -183,11 +171,11 @@
       "redacted": false
     },
     {
-      "id": "dom-0473321e",
+      "id": "dom-25266505",
       "text": "数据",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(4) > span",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(4) > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -195,11 +183,11 @@
       "redacted": false
     },
     {
-      "id": "dom-25798fa0",
+      "id": "dom-1cd5585f",
       "text": "安全",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(5) > span",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(5) > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -207,11 +195,11 @@
       "redacted": false
     },
     {
-      "id": "dom-749a2522",
+      "id": "dom-c5193b89",
       "text": "设置",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(6) > span",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > nav.side-nav > a:nth-of-type(6) > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -219,11 +207,11 @@
       "redacted": false
     },
     {
-      "id": "dom-9605f5dd",
+      "id": "dom-fa86ea04",
       "text": "公开状态页",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > a.side-link > span",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > div.side-foot > a.side-link > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -231,11 +219,11 @@
       "redacted": false
     },
     {
-      "id": "dom-54884197",
+      "id": "dom-68a33170",
       "text": "A",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > span.avatar:nth-of-type(1)",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > span.avatar:nth-of-type(1)",
       "visibility": "accessibility-hidden",
       "attribute": null,
       "reference": null,
@@ -243,11 +231,11 @@
       "redacted": false
     },
     {
-      "id": "dom-128206c4",
+      "id": "dom-1b250dac",
       "text": "admin",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > span.side-account-text:nth-of-type(2) > span.side-account-name:nth-of-type(1)",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > span.side-account-text:nth-of-type(2) > span.side-account-name",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -255,35 +243,11 @@
       "redacted": false
     },
     {
-      "id": "dom-a0859ca7",
-      "text": "true",
-      "kind": "data-attribute",
-      "channel": "data-*",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > span.side-account-text:nth-of-type(2) > span.live:nth-of-type(2)",
-      "visibility": "visible",
-      "attribute": "data-live",
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-82712da5",
-      "text": "实时",
-      "kind": "text",
-      "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > span.side-account-text:nth-of-type(2) > span.live:nth-of-type(2) > span:nth-of-type(2)",
-      "visibility": "visible",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-7f67d3b6",
+      "id": "dom-2c509fdb",
       "text": "退出登录",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > button.btn.btn-ghost",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > button.btn.btn-ghost",
       "visibility": "visible",
       "attribute": "aria-label",
       "reference": null,
@@ -291,11 +255,11 @@
       "redacted": false
     },
     {
-      "id": "dom-9302334b",
+      "id": "dom-41324e64",
       "text": "top",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > button.btn.btn-ghost",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > button.btn.btn-ghost",
       "visibility": "visible",
       "attribute": "data-tip",
       "reference": null,
@@ -303,11 +267,11 @@
       "redacted": false
     },
     {
-      "id": "dom-ae0ea3c5",
+      "id": "dom-0dee487e",
       "text": "退出登录",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > button.btn.btn-ghost > span.tip",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > div.side-foot > div.side-account > button.btn.btn-ghost > span.tip",
       "visibility": "accessibility-hidden",
       "attribute": null,
       "reference": null,
@@ -315,11 +279,59 @@
       "redacted": false
     },
     {
-      "id": "dom-04e85182",
+      "id": "dom-1002a8d8",
+      "text": "Powered by",
+      "kind": "text",
+      "channel": "text",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > div.side-foot > p.powered > span",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-3e56a305",
+      "text": "ok",
+      "kind": "data-attribute",
+      "channel": "data-*",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > div.side-foot > p.powered > a.powered-brand > svg.mark",
+      "visibility": "accessibility-hidden",
+      "attribute": "data-tone",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-21158a16",
+      "text": "romi",
+      "kind": "text",
+      "channel": "text",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > div.side-foot > p.powered > a.powered-brand > span.powered-name:nth-of-type(1)",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-134d014a",
+      "text": "0.1.0",
+      "kind": "text",
+      "channel": "text",
+      "location": "div#root > div.admin > aside.sidebar > div.sidebar-inner > div.side-foot > p.powered > a.powered-brand > span.powered-version.num:nth-of-type(2)",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-a81ed769",
       "text": "打开导航",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > button.btn.btn-ghost",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > button.btn.btn-ghost",
       "visibility": "hidden",
       "attribute": "aria-label",
       "reference": null,
@@ -327,11 +339,11 @@
       "redacted": false
     },
     {
-      "id": "dom-b0430fbc",
+      "id": "dom-00fc27c7",
       "text": "bottom",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > button.btn.btn-ghost",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > button.btn.btn-ghost",
       "visibility": "hidden",
       "attribute": "data-tip",
       "reference": null,
@@ -339,11 +351,11 @@
       "redacted": false
     },
     {
-      "id": "dom-020b448f",
+      "id": "dom-5eaa916a",
       "text": "打开导航",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > button.btn.btn-ghost > span.tip",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > button.btn.btn-ghost > span.tip",
       "visibility": "accessibility-hidden",
       "attribute": null,
       "reference": null,
@@ -351,11 +363,11 @@
       "redacted": false
     },
     {
-      "id": "dom-df557087",
+      "id": "dom-b8745310",
       "text": "节点",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.admin-title:nth-of-type(1) > h1.admin-title-text",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.admin-title:nth-of-type(1) > h1.admin-title-text",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -363,11 +375,11 @@
       "redacted": false
     },
     {
-      "id": "dom-44acb4f4",
+      "id": "dom-0903e6eb",
       "text": "0",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.admin-title:nth-of-type(1) > span.count-badge.num",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.admin-title:nth-of-type(1) > span.count-badge.num",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -375,11 +387,11 @@
       "redacted": false
     },
     {
-      "id": "dom-25777067",
+      "id": "dom-d12e6d68",
       "text": "搜索或跳转",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.search-trigger:nth-of-type(1) > span",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.search-trigger:nth-of-type(1) > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -387,11 +399,11 @@
       "redacted": false
     },
     {
-      "id": "dom-3c5e3195",
+      "id": "dom-445239f6",
       "text": "⌘K",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.search-trigger:nth-of-type(1) > kbd.kbd",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.search-trigger:nth-of-type(1) > kbd.kbd",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -399,11 +411,11 @@
       "redacted": false
     },
     {
-      "id": "dom-1909b433",
+      "id": "dom-d025df94",
       "text": "搜索或跳转",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(2)",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(2)",
       "visibility": "hidden",
       "attribute": "aria-label",
       "reference": null,
@@ -411,11 +423,11 @@
       "redacted": false
     },
     {
-      "id": "dom-f31ac62b",
+      "id": "dom-80c15e6e",
       "text": "bottom",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(2)",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(2)",
       "visibility": "hidden",
       "attribute": "data-tip",
       "reference": null,
@@ -423,11 +435,11 @@
       "redacted": false
     },
     {
-      "id": "dom-e6a443ca",
+      "id": "dom-9222336f",
       "text": "搜索或跳转",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(2) > span.tip",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(2) > span.tip",
       "visibility": "accessibility-hidden",
       "attribute": null,
       "reference": null,
@@ -435,11 +447,11 @@
       "redacted": false
     },
     {
-      "id": "dom-e8333ccd",
+      "id": "dom-b149b5b2",
       "text": "English",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(3)",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(3)",
       "visibility": "visible",
       "attribute": "aria-label",
       "reference": null,
@@ -447,11 +459,11 @@
       "redacted": false
     },
     {
-      "id": "dom-cd9465e0",
+      "id": "dom-9d59baf9",
       "text": "bottom",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(3)",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(3)",
       "visibility": "visible",
       "attribute": "data-tip",
       "reference": null,
@@ -459,11 +471,11 @@
       "redacted": false
     },
     {
-      "id": "dom-383d0467",
+      "id": "dom-af6d0cd6",
       "text": "EN",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(3) > span.lang-mark:nth-of-type(1)",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(3) > span.lang-mark:nth-of-type(1)",
       "visibility": "accessibility-hidden",
       "attribute": null,
       "reference": null,
@@ -471,11 +483,11 @@
       "redacted": false
     },
     {
-      "id": "dom-107d8c36",
+      "id": "dom-83b08065",
       "text": "English",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(3) > span.tip:nth-of-type(2)",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(3) > span.tip:nth-of-type(2)",
       "visibility": "accessibility-hidden",
       "attribute": null,
       "reference": null,
@@ -483,11 +495,11 @@
       "redacted": false
     },
     {
-      "id": "dom-6580a027",
+      "id": "dom-db5b3462",
       "text": "切换深色主题",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(4)",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(4)",
       "visibility": "visible",
       "attribute": "aria-label",
       "reference": null,
@@ -495,11 +507,11 @@
       "redacted": false
     },
     {
-      "id": "dom-76013525",
+      "id": "dom-4db8366c",
       "text": "bottom",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(4)",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(4)",
       "visibility": "visible",
       "attribute": "data-tip",
       "reference": null,
@@ -507,11 +519,11 @@
       "redacted": false
     },
     {
-      "id": "dom-269a83ac",
+      "id": "dom-3e78ff87",
       "text": "切换深色主题",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div.admin:nth-of-type(1) > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(4) > span.tip",
+      "location": "div#root > div.admin > div.admin-main > header.admin-top > div.topbar-actions:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(4) > span.tip",
       "visibility": "accessibility-hidden",
       "attribute": null,
       "reference": null,

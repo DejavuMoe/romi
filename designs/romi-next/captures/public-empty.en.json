@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "generator": "prototype-first-ui/collect_dom_content.js",
-  "capturedAt": "2026-12-03T14:15:45.465Z",
+  "capturedAt": "2026-12-04T16:40:02.882Z",
   "page": {
     "url": "http://127.0.0.1:4311/romi-next/public.html?state=empty&theme=light",
     "reviewState": {
@@ -411,66 +411,6 @@
       "redacted": false
     },
     {
-      "id": "dom-89ad79d9",
-      "text": "ok",
-      "kind": "data-attribute",
-      "channel": "data-*",
-      "location": "div#root > footer.footer > div.footer-inner > div.footer-meta:nth-of-type(1) > span.brand.footer-brand > svg.mark",
-      "visibility": "accessibility-hidden",
-      "attribute": "data-tone",
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-4a655be9",
-      "text": "romi",
-      "kind": "text",
-      "channel": "text",
-      "location": "div#root > footer.footer > div.footer-inner > div.footer-meta:nth-of-type(1) > span.brand.footer-brand > span.brand-name:nth-of-type(1)",
-      "visibility": "visible",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-e702e7b9",
-      "text": "0.1.0",
-      "kind": "text",
-      "channel": "text",
-      "location": "div#root > footer.footer > div.footer-inner > div.footer-meta:nth-of-type(1) > span.brand.footer-brand > span.brand-version.num:nth-of-type(2)",
-      "visibility": "visible",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-67275390",
-      "text": "true",
-      "kind": "data-attribute",
-      "channel": "data-*",
-      "location": "div#root > footer.footer > div.footer-inner > div.footer-meta:nth-of-type(1) > ul.footer-facts > li:nth-of-type(1) > span.live",
-      "visibility": "visible",
-      "attribute": "data-live",
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
-      "id": "dom-55806194",
-      "text": "Live",
-      "kind": "text",
-      "channel": "text",
-      "location": "div#root > footer.footer > div.footer-inner > div.footer-meta:nth-of-type(1) > ul.footer-facts > li:nth-of-type(1) > span.live > span:nth-of-type(2)",
-      "visibility": "visible",
-      "attribute": null,
-      "reference": null,
-      "jsonPath": null,
-      "redacted": false
-    },
-    {
       "id": "dom-32dc0420",
       "text": "0 nodes",
       "kind": "text",
@@ -512,6 +452,54 @@
       "kind": "text",
       "channel": "text",
       "location": "div#root > footer.footer > div.footer-inner > div.footer-meta:nth-of-type(1) > ul.footer-facts > li.num:nth-of-type(3)",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-931f06f9",
+      "text": "Powered by",
+      "kind": "text",
+      "channel": "text",
+      "location": "div#root > footer.footer > div.footer-inner > div.footer-meta:nth-of-type(1) > p.powered > span",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-ba765124",
+      "text": "ok",
+      "kind": "data-attribute",
+      "channel": "data-*",
+      "location": "div#root > footer.footer > div.footer-inner > div.footer-meta:nth-of-type(1) > p.powered > a.powered-brand > svg.mark",
+      "visibility": "accessibility-hidden",
+      "attribute": "data-tone",
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-16979be7",
+      "text": "romi",
+      "kind": "text",
+      "channel": "text",
+      "location": "div#root > footer.footer > div.footer-inner > div.footer-meta:nth-of-type(1) > p.powered > a.powered-brand > span.powered-name:nth-of-type(1)",
+      "visibility": "visible",
+      "attribute": null,
+      "reference": null,
+      "jsonPath": null,
+      "redacted": false
+    },
+    {
+      "id": "dom-288ec34b",
+      "text": "0.1.0",
+      "kind": "text",
+      "channel": "text",
+      "location": "div#root > footer.footer > div.footer-inner > div.footer-meta:nth-of-type(1) > p.powered > a.powered-brand > span.powered-version.num:nth-of-type(2)",
       "visibility": "visible",
       "attribute": null,
       "reference": null,

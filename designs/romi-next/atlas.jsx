@@ -516,8 +516,9 @@ function createGlobe(canvas, host, opts) {
       ctx.globalAlpha = fade * (0.26 + 0.2 * L)
       ctx.fillStyle = halo
       ctx.beginPath(); ctx.arc(x, y, reach, 0, TAU); ctx.fill()
-      // A push just arrived.
-      const since = now - S.beatAt
+      // A push just arrived. It is stamped when it comes in, the frame with when
+      // it was due, so on a busy page a push can be newer than the frame drawing it.
+      const since = Math.max(0, now - S.beatAt)
       if (motion && g.status === "online" && since < 1600) {
         const q = since / 1600
         ctx.strokeStyle = color
@@ -936,9 +937,10 @@ function minuteRate(id) {
 
 // The hero's globe with its hover card, flow key and the list of places. The
 // list is what a keyboard or screen reader uses; the globe is the picture.
+// The globe turns to a place only when its row is pressed: passing the pointer
+// over the list, or tabbing through it, moves nothing.
 function FleetGlobe({ nodes, beat, theme, connected, onOpen }) {
   const [hover, setHover] = useState(null)
-  const [focus, setFocus] = useState(null)
   const [pinned, setPinned] = useState(null)
   const card = useRef(null)
   const stage = useRef(null)
@@ -946,7 +948,7 @@ function FleetGlobe({ nodes, beat, theme, connected, onOpen }) {
   const clear = useRef(0)
   const groups = placeGroups(nodes)
   const byCode = new Map(groups.map((g) => [g.code, g]))
-  const code = [pinned && pinned.code, focus, hover].find((c) => c && byCode.has(c)) || null
+  const code = [pinned && pinned.code, hover].find((c) => c && byCode.has(c)) || null
   const group = code && byCode.get(code)
   // Worst status first, then the busiest over the last minute. The order is
   // taken afresh at most every 30 seconds, and never while the list is under
@@ -985,7 +987,7 @@ function FleetGlobe({ nodes, beat, theme, connected, onOpen }) {
           theme={theme}
           connected={connected}
           active={code}
-          follow={!!code && (code === focus || (pinned && pinned.code === code && pinned.follow))}
+          follow={!!(code && pinned && pinned.code === code && pinned.follow)}
           cardRef={card}
           onHover={(c) => {
             clearTimeout(clear.current)
@@ -1031,16 +1033,9 @@ function FleetGlobe({ nodes, beat, theme, connected, onOpen }) {
               data-code={g.code}
               data-status={g.status}
               data-active={code === g.code ? "true" : undefined}
-              aria-haspopup={g.nodes.length > 1 ? "dialog" : undefined}
-              aria-expanded={g.nodes.length > 1 ? !!(pinned && pinned.code === g.code) : undefined}
-              onPointerEnter={(e) => e.pointerType === "mouse" && setFocus(g.code)}
-              onPointerLeave={(e) => e.pointerType === "mouse" && setFocus(null)}
-              onFocus={() => setFocus(g.code)}
-              onBlur={() => setFocus(null)}
-              onClick={(e) => {
-                if (g.nodes.length === 1) return onOpen(g.nodes[0])
-                setPinned({ code: g.code, by: e.detail === 0 ? "keyboard" : "pointer", follow: true })
-              }}
+              aria-haspopup="dialog"
+              aria-expanded={!!(pinned && pinned.code === g.code)}
+              onClick={(e) => setPinned(pinned && pinned.code === g.code ? null : { code: g.code, by: e.detail === 0 ? "keyboard" : "pointer", follow: true })}
             >
               <StatusDot status={g.status} />
               {/* The name a screen reader gets is the row as it reads: the place,

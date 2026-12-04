@@ -48,6 +48,8 @@
   --t-pulse: 1600ms;
   --t-push: 1900ms;
   --t-radar: 2400ms;
+  /* How long an armed button waits for its second press; ui.jsx counts the same. */
+  --t-armed: 4000ms;
   --t-stagger: 40ms;
   --t-none: 1ms;
 
@@ -435,16 +437,38 @@ textarea::-webkit-resizer {
   color: var(--text);
   border-radius: var(--r-md);
 }
-.brand-version {
-  align-self: center;
-  padding: 2px 6px;
-  border-radius: var(--r-xs);
-  background: var(--surface-3);
+/* "Powered by romi 0.3.3": one size and one line box for every part, so the
+   words, the mark and the release sit on the same line. */
+.powered {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   color: var(--text-3);
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  font-weight: 500;
-  letter-spacing: 0;
+  font-size: var(--fs-sm);
+  line-height: 1;
+}
+.powered-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  margin: 0 -4px;
+  padding: 0 4px;
+  border-radius: var(--r-sm);
+  color: var(--text-2);
+  text-decoration: none;
+}
+.powered-brand:hover {
+  background: var(--surface-3);
+  color: var(--text);
+}
+.powered-name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.powered-version {
+  color: var(--text-3);
 }
 
 /* ---- buttons --------------------------------------------------------------- */
@@ -1166,63 +1190,67 @@ textarea::-webkit-resizer {
   line-height: var(--lh-loose);
 }
 
-.toasts {
-  position: fixed;
-  z-index: 90;
-  left: 50%;
-  bottom: 24px;
-  translate: -50% 0;
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  pointer-events: none;
-  width: min(92vw, 440px);
-}
-.toast {
-  display: flex;
+/* ---- action feedback --------------------------------------------------------
+   An action answers where it was asked: in the note beside its button, and on
+   the button itself. Nothing floats over the page. */
+.action-note {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  max-width: 100%;
-  padding: 12px 16px 12px 14px;
-  border-radius: var(--r-lg);
-  background: var(--text);
-  color: var(--bg);
-  box-shadow: var(--shadow-3);
-  font-weight: 500;
-  animation: toast-in var(--t-slow) var(--spring);
-  /* A toast that stays must not cover what is under it: presses pass through
-     to the page, and only its close button takes them. */
-  pointer-events: none;
+  gap: 6px;
+  min-width: 0;
+  margin-right: auto;
+  color: var(--text-3);
+  font-size: var(--fs-md);
 }
-.toast .icon {
-  color: var(--ok);
+.action-note[data-tone="ok"] {
+  color: var(--ok-ink);
+  animation: note-in var(--t) var(--ease-out);
 }
-.toast[data-tone="bad"] .icon {
-  color: var(--bad);
+.action-note[data-tone="bad"] {
+  color: var(--bad-ink);
 }
-.toast[data-tone="info"] .icon {
-  color: var(--accent-line);
-}
-.toast-close {
-  pointer-events: auto;
-  display: grid;
-  place-items: center;
+.action-note .icon {
   flex: none;
-  width: 28px;
-  height: 28px;
-  margin: -6px -8px -6px 2px;
-  border-radius: var(--r-sm);
-  color: inherit;
-  opacity: 0.7;
 }
-.toast-close:hover {
+@keyframes note-in {
+  from { opacity: 0; transform: translateY(2px); }
+}
+/* The save button holds its tick for the moment the note says "saved". */
+.btn.is-done:disabled {
   opacity: 1;
 }
-.toast .toast-close .icon {
-  color: inherit;
+/* An armed button: solid, with the time left to press it again draining along
+   its lower edge. */
+.btn-armed {
+  position: relative;
+  overflow: hidden;
 }
-@keyframes toast-in {
-  from { opacity: 0; transform: translateY(12px) scale(0.96); }
+.btn-armed.is-armed::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 2px;
+  background: var(--on-bad);
+  opacity: 0.6;
+  transform-origin: left;
+  animation: armed-drain var(--t-armed) linear both;
+}
+@keyframes armed-drain {
+  to { transform: scaleX(0); }
+}
+/* A card a save just landed on. */
+[data-fresh] {
+  animation: fresh var(--t-pulse) var(--ease-out);
+}
+@keyframes fresh {
+  from { box-shadow: 0 0 0 2px var(--accent-line), var(--shadow-1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-armed.is-armed::after,
+  .action-note[data-tone="ok"],
+  [data-fresh] {
+    animation: none;
+  }
 }
 
 /* ---- feedback -------------------------------------------------------------- */
@@ -1618,15 +1646,6 @@ tr:hover .copy-button {
 }
 .meter-cell[data-tone="critical"] b {
   color: var(--bad-ink);
-}
-.meter-cell-trend {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-.meter-cell-trend .spark {
-  width: 80px;
 }
 .meter-cell-inline {
   grid-template-columns: max-content minmax(48px, 1fr) max-content;

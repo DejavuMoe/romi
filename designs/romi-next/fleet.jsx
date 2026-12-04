@@ -29,15 +29,14 @@ function openNode(e, node, onOpen) {
   onOpen(node)
 }
 
-// A resource line: name, used of total, the percentage, and its bar — or, for
-// CPU, the last three minutes in its place.
-function MeterRow({ label, pct, detail, trend }) {
+// A resource line: name, used of total, the percentage, and its bar. CPU,
+// memory and disk are all levels, so all three read the same way.
+function MeterRow({ label, pct, detail }) {
   return (
-    <div className={cx("meter-row", trend && "has-trend")} data-tone={fmt.tone(pct)}>
+    <div className="meter-row" data-tone={fmt.tone(pct)}>
       <span className="meter-row-label">{label}</span>
       <span className="meter-row-detail num">{detail}</span>
       <span className="meter-row-pct num">{pct == null ? "—" : `${Math.round(pct)}%`}</span>
-      {trend}
       <Meter value={pct} />
     </div>
   )
@@ -61,9 +60,7 @@ function RateCell({ dir, value, bandwidth, total }) {
 
 function NodeCard({ node, beat, onOpen, index = 0, href }) {
   const f = nodeFacts(node)
-  const down = outage(node)
   const exp = fmt.expiry(node)
-  const spark = window.romiSim.spark(node.id)
   const pending = T("待上报")
   return (
     <article className="node-card" data-status={f.status} data-tone={f.tone} style={{ "--i": index }}>
@@ -72,25 +69,15 @@ function NodeCard({ node, beat, onOpen, index = 0, href }) {
           <h3>
             <Region code={node.country} />
             <a className="nc-link" href={href || `#/node/${node.id}`} onClick={(e) => openNode(e, node, onOpen)}>{node.name}</a>
-            <LocalSky code={node.country} />
           </h3>
           <p className="nc-meta">{systemLine(node)}</p>
         </div>
-        <StatusBadge node={node} beat={beat} />
+        {/* How long a node has been away is said beside its status, so every
+            card keeps the same rows and the same height. */}
+        <StatusBadge node={node} beat={beat} since />
       </header>
-      {down && (
-        <p className="nc-alert" data-tone={down.tone}>
-          <Icon name={down.tone === "bad" ? "wifi-off" : "loader-circle"} size={14} className={down.tone === "warn" ? "spin" : ""} />
-          <span>{down.text}</span>
-        </p>
-      )}
       <div className="nc-meters">
-        <MeterRow
-          label="CPU"
-          pct={f.cpu}
-          detail={f.m ? T("负载 {load}", { load: f.m.load[0].toFixed(2) }) : node.cpu_cores ? `${node.cpu_cores} vCPU` : pending}
-          trend={<Sparkline points={spark} get={(p) => p.cpu} max={100} fixed beat={beat} height={28} color="var(--trend)" />}
-        />
+        <MeterRow label="CPU" pct={f.cpu} detail={f.m ? T("负载 {load}", { load: f.m.load[0].toFixed(2) }) : node.cpu_cores ? `${node.cpu_cores} vCPU` : pending} />
         <MeterRow label={T("内存")} pct={f.mem} detail={f.m ? fmt.pair(f.m.mem_used, f.m.mem_total) : node.mem_total ? fmt.bytes(node.mem_total) : pending} />
         <MeterRow label={T("磁盘")} pct={f.disk} detail={f.m ? fmt.pair(f.m.disk_used, f.m.disk_total) : node.disk_total ? fmt.bytes(node.disk_total) : pending} />
       </div>
@@ -142,9 +129,9 @@ function NodeRows({ nodes, beat, onOpen, stale }) {
                     <span className="nl-meta">{systemLine(node)}</span>
                   </span>
                 </th>
-                <td className="nl-cpu">
+                <td className="nl-meter">
                   <span className="nl-label">CPU</span>
-                  <MeterCell value={f.cpu} trend={<Sparkline points={window.romiSim.spark(node.id).slice(-40)} get={(p) => p.cpu} max={100} fixed beat={beat} height={24} color="var(--trend)" />} />
+                  <MeterCell value={f.cpu} />
                 </td>
                 <td className="nl-meter">
                   <span className="nl-label">{T("内存")}</span>
@@ -270,7 +257,7 @@ function FleetHero({ nodes, beat, theme, onOpen, filter, setFilter, connected, u
           <FleetFlow nodes={nodes} beat={beat} />
           <dl className="hero-stat-list">
             <div className="hero-stat">
-              <dt>{connected ? T("实时速率") : T("最后速率")}</dt>
+              <dt>{connected ? T("网络速率") : T("最后速率")}</dt>
               <dd>
                 <DirValue dir="down" value={rx.value} unit={rx.unit} digits={rx.digits} />
                 <DirValue dir="up" value={tx.value} unit={tx.unit} digits={tx.digits} />

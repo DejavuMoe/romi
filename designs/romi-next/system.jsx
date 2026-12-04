@@ -224,8 +224,6 @@ function SystemColumn({ theme }) {
       </Row>
       <Row label={T("位置与标记")}>
         <Region code="JP" full />
-        <LocalSky code="JP" text />
-        <LocalSky code="US" text />
         <span className="tag"><Icon name="lock" size={12} />{T("私有")}</span>
         <span className="tag" data-tone="warn"><Icon name="calendar" size={12} />{T("5 天后到期")}</span>
         <span className="tag" data-tone="bad"><Icon name="hard-drive" size={12} />{T("磁盘 92%")}</span>
@@ -249,7 +247,26 @@ function SystemColumn({ theme }) {
           <Notice>{T("此节点还没有上报。")}</Notice>
           <Notice tone="warn" icon="key-round">{T("节点令牌仅本次显示，关闭后无法再次查看。")}</Notice>
           <Notice tone="bad">{T("恢复会覆盖现有数据并结束所有登录会话。")}</Notice>
-          <div className="toast sys-toast"><Icon name="circle-check" /><span>{T("节点已保存")}</span></div>
+        </div>
+      </Row>
+      <Row label={T("操作结果")}>
+        <div className="sys-stack">
+          <div className="inspector-actions"><ActionNote dirty /><Button>{T("放弃")}</Button><Button kind="primary">{T("保存")}</Button></div>
+          <div className="inspector-actions"><ActionNote action={{ isDone: true }} /><Button disabled>{T("放弃")}</Button><Button kind="primary" done disabled>{T("保存")}</Button></div>
+          <div className="inspector-actions"><ActionNote action={{ failed: true, message: T("保存失败，请重试") }} /><Button>{T("放弃")}</Button><Button kind="primary">{T("保存")}</Button></div>
+        </div>
+      </Row>
+      <Row label={T("不可撤销的操作")}>
+        <div className="sys-stack">
+          <DangerZone
+            title={T("删除节点")}
+            detail={T("历史指标、流量记录和凭证一并删除，不可恢复。")}
+            armedDetail={T("再按一次，删除「{name}」和它的全部记录。", { name: T("香港 · 甲商家") })}
+            busyLabel={T("正在删除…")}
+            onConfirm={() => new Promise((done) => setTimeout(done, 900))}
+          >
+            {T("删除节点")}
+          </DangerZone>
         </div>
       </Row>
       <Row label={T("空与失败")}>
@@ -325,7 +342,6 @@ function SystemPage() {
         <SystemColumn theme="light" />
         <SystemColumn theme="dark" />
       </div>
-      <Toasts />
     </main>
   )
 }

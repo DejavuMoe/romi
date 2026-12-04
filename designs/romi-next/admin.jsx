@@ -74,7 +74,7 @@ function Sidebar({ route, go, counts, connected, updated, account, onLogout, onN
   return (
     <div className="sidebar-inner">
       <a className="brand" href="#/nodes" onClick={(e) => { e.preventDefault(); go("nodes"); onNavigate && onNavigate() }}>
-        <Brand name={site} tone={tone} beat={connected ? beat : undefined} version={window.romiFixtures.version} />
+        <Brand name={site} tone={tone} beat={connected ? beat : undefined} />
       </a>
       <nav className="side-nav" aria-label={T("主导航")}>
         {NAV.map((item) => (
@@ -104,6 +104,7 @@ function Sidebar({ route, go, counts, connected, updated, account, onLogout, onN
           </span>
           <IconButton label={T("退出登录")} icon="log-out" onClick={onLogout} tip="top" />
         </div>
+        <Powered version={window.romiFixtures.version} />
       </div>
     </div>
   )
@@ -166,15 +167,14 @@ function AdminApp() {
   if (!logged)
     return (
       <>
-        <Login site={settings.site_name} theme={theme} onTheme={toggleTheme} publicOpen={settings.public_page === "on"} notice={loginNotice} onLogin={() => { setLogged(true); setLoginNotice(""); setExpired(false); toast(T("已登录")) }} />
-        <Toasts />
+        <Login site={settings.site_name} theme={theme} onTheme={toggleTheme} publicOpen={settings.public_page === "on"} notice={loginNotice} onLogin={() => { setLogged(true); setLoginNotice(""); setExpired(false) }} />
       </>
     )
 
   const counts = { nodes: nodes.length, probes: probes.length }
   // Stand-in for the request a retry makes: it takes a moment, and the page
-  // only says it reloaded once it has.
-  const retry = () => new Promise((done) => setTimeout(() => { setPageState("ready"); toast(T("已重新加载")); done() }, 900))
+  // coming back is what says it worked.
+  const retry = () => new Promise((done) => setTimeout(() => { setPageState("ready"); done() }, 900))
   // The bar names the section on every route. A node's page carries its own
   // h1, so there the section name is not a second one.
   const title = T(NAV.find((n) => n.id === section).label)
@@ -217,7 +217,7 @@ function AdminApp() {
     { id: "act-add", group: T("操作"), icon: "plus", label: T("添加节点"), run: () => { go("nodes", { animate: false }); setAdding(true) } },
     { id: "act-register", group: T("操作"), icon: "ticket", label: T("批量注册"), run: () => { go("nodes", { animate: false }); setRegistering(true) } },
     { id: "act-probe", group: T("操作"), icon: "radar", label: T("添加监测"), run: () => go("probes", { animate: false }) },
-    { id: "act-backup", group: T("操作"), icon: "download", label: T("下载备份"), run: () => toast(T("备份已开始下载")) },
+    { id: "act-backup", group: T("操作"), icon: "download", label: T("下载备份"), run: () => go("data", { animate: false }) },
     { id: "act-theme", group: T("操作"), icon: theme === "dark" ? "sun" : "moon", label: theme === "dark" ? T("切换浅色主题") : T("切换深色主题"), run: () => toggleTheme() },
     { id: "act-public", group: T("操作"), icon: "globe", label: T("打开公开状态页"), run: () => (location.href = "public.html") },
     { id: "act-logout", group: T("操作"), icon: "log-out", label: T("退出登录"), run: () => logout("") },
@@ -269,13 +269,12 @@ function AdminApp() {
           initialTab={inspect.tab}
           onClose={() => setInspect(null)}
           onOpen={openDetail}
-          onDeleted={(n) => { setInspect(null); if (route[0] === "node") go("nodes"); toast(T("已删除")) }}
+          onDeleted={() => { setInspect(null); if (route[0] === "node") go("nodes", { animate: false }) }}
         />
       )}
       {adding && <AddNodeFlow beat={tick} onClose={() => setAdding(false)} onOpen={openDetail} />}
       {registering && <RegisterDialog reg={reg} nodes={nodes} beat={tick} onClose={() => setRegistering(false)} />}
       {palette && <Palette items={items} placeholder={T("搜索节点、页面或操作")} onClose={() => setPalette(false)} />}
-      <Toasts />
     </>
   )
 }

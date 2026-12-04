@@ -82,16 +82,5 @@
     }
   }
 
-  // Daylight where a country's marker sits: day, night, or which twilight.
-  function sky(code, date = new Date()) {
-    const p = place(code)
-    if (!p) return null
-    const el = elevation(p[0], p[1], subsolar(date))
-    if (el > 0) return "day"
-    if (el < -6) return "night"
-    const solarHour = (((date.getUTCHours() + date.getUTCMinutes() / 60 + p[0] / 15) % 24) + 24) % 24
-    return solarHour < 12 ? "dawn" : "dusk"
-  }
-
-  window.romiGeo = { isLand, subsolar, elevation, place, countryName, sky, RAD }
+  window.romiGeo = { isLand, subsolar, elevation, place, countryName, RAD }
 })()

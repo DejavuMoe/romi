@@ -39,20 +39,6 @@ function PageLoad({ state, onRetry, section, children }) {
   return children
 }
 
-// The one save row: what is pending, then discard and save at the card's
-// bottom right. Save waits for a change; `children` are the card's other
-// actions, placed before the pair.
-function SaveRow({ dirty, busy, invalid, note, dirtyNote, onDiscard, children }) {
-  return (
-    <div className="inspector-actions">
-      <span className="dirty-note">{dirty ? dirtyNote || T("有未保存的修改") : note}</span>
-      {children}
-      <Button disabled={!dirty || busy} onClick={onDiscard}>{T("放弃")}</Button>
-      <Button kind="primary" type="submit" busy={busy} disabled={!dirty || invalid}>{T("保存")}</Button>
-    </div>
-  )
-}
-
 // A whole number grouped the way the page's language groups it.
 const groupedNumber = (n) => new Intl.NumberFormat(window.romiI18n.intl).format(n)
 
@@ -145,8 +131,14 @@ function ProbeDialog({ probe, nodes, onClose, onSave }) {
 
 function ProbesPage({ probes, setProbes, nodes, state, onRetry }) {
   const [editing, setEditing] = useState(null)
-  const [deleting, setDeleting] = useState(null)
-  const [busy, setBusy] = useState(false)
+  // The card a save just landed on is lit for a moment: the dialog closing
+  // over a changed card is the confirmation.
+  const [fresh, setFresh] = useState(null)
+  useEffect(() => {
+    if (fresh == null) return
+    const t = setTimeout(() => setFresh(null), 1600)
+    return () => clearTimeout(t)
+  }, [fresh])
   return (
     <PageLoad state={state} onRetry={onRetry} section="probes">
       <div className="probe-page">
@@ -161,12 +153,19 @@ function ProbesPage({ probes, setProbes, nodes, state, onRetry }) {
         ) : (
           <div className="probe-grid">
             {probes.map((p, i) => (
-              <article key={p.id} className="card probe-card" style={{ "--i": i }} aria-labelledby={`probe-${p.id}`}>
+              <article key={p.id} className="card probe-card" data-fresh={fresh === p.id || undefined} style={{ "--i": i }} aria-labelledby={`probe-${p.id}`}>
                 <div className="card-head">
                   <h3 id={`probe-${p.id}`} className="card-title"><Icon name="radar" size={16} />{p.name}</h3>
                   <div className="probe-actions">
                     <Button size="sm" icon="pencil" onClick={() => setEditing(p)} aria-label={T("编辑 {name}", { name: p.name })}>{T("编辑")}</Button>
-                    <Button size="sm" icon="trash-2" onClick={() => setDeleting(p)} aria-label={T("删除 {name}", { name: p.name })}>{T("删除")}</Button>
+                    <ArmedButton
+                      size="sm"
+                      kind="secondary"
+                      aria-label={T("删除 {name}", { name: p.name })}
+                      onConfirm={() => new Promise((done) => later(() => { transition(() => setProbes((list) => list.filter((x) => x.id !== p.id))); done() }))}
+                    >
+                      {T("删除")}
+                    </ArmedButton>
                   </div>
                 </div>
                 <dl className="facts facts-2">
@@ -185,27 +184,10 @@ function ProbesPage({ probes, setProbes, nodes, state, onRetry }) {
             nodes={nodes}
             onClose={() => setEditing(null)}
             onSave={(p) => {
-              setProbes(p.id ? probes.map((x) => (x.id === p.id ? p : x)) : [...probes, { ...p, id: Math.max(0, ...probes.map((x) => x.id)) + 1 }])
+              const id = p.id || Math.max(0, ...probes.map((x) => x.id)) + 1
+              setProbes(p.id ? probes.map((x) => (x.id === p.id ? p : x)) : [...probes, { ...p, id }])
               setEditing(null)
-              toast(T("已保存，正在下发"))
-            }}
-          />
-        )}
-        {deleting && (
-          <Confirm
-            title={T("删除监测「{name}」？", { name: deleting.name })}
-            detail={T("该监测及其历史延迟记录一并删除，不可恢复。")}
-            confirmLabel={T("删除监测")}
-            busy={busy}
-            onClose={() => setDeleting(null)}
-            onConfirm={() => {
-              setBusy(true)
-              later(() => {
-                setProbes(probes.filter((x) => x.id !== deleting.id))
-                setDeleting(null)
-                setBusy(false)
-                toast(T("监测已删除"))
-              })
+              setFresh(id)
             }}
           />
         )}
@@ -276,7 +258,7 @@ function TemplateEditor({ value, onChange, json, site, label, hint }) {
   )
 }
 
-function ChannelCard({ name, icon, configured, children, dirty, invalid, onSave, onDiscard, onTest, testing, saving, testReason }) {
+function ChannelCard({ name, icon, configured, children, dirty, invalid, onSave, onDiscard, onTest, testing, action, testReason }) {
   return (
     <Card
       id={`ch-${name}`}
@@ -287,7 +269,7 @@ function ChannelCard({ name, icon, configured, children, dirty, invalid, onSave,
     >
       <form className="inspector-form" onSubmit={(e) => { e.preventDefault(); onSave() }} noValidate>
         {children}
-        <SaveRow dirty={dirty} busy={saving} invalid={invalid} note={testReason} onDiscard={onDiscard}>
+        <SaveRow dirty={dirty} action={action} invalid={invalid} note={testReason} onDiscard={onDiscard}>
           <Button icon="send" disabled={!configured || dirty || testing} busy={testing} onClick={onTest}>{testing ? T("发送中…") : T("测试")}</Button>
         </SaveRow>
       </form>
@@ -301,9 +283,11 @@ function NotifyPage({ settings, setSettings, nodes, state, onRetry }) {
   const whInit = { url: "", headers: "", body: settings.notify_webhook_body }
   const ruleInit = { grace: settings.notify_grace, traffic: settings.notify_traffic, expiry: settings.notify_expiry, login: settings.notify_login === "on" }
   const tg = useForm(tgInit), wh = useForm(whInit), rules = useForm(ruleInit)
-  const [busy, setBusy] = useState("")
+  // Each card answers for itself: its save row says what its last save or
+  // test did.
+  const actions = { tg: useAction(), wh: useAction(), rules: useAction() }
+  const [testing, setTesting] = useState("")
   const [cleared, setCleared] = useState(false)
-  const [clearing, setClearing] = useState(false)
   const tgSet = settings.notify_telegram_token_set && !cleared
   const tgConfigured = tgSet && !!settings.notify_telegram_chat
   const whConfigured = settings.notify_webhook_url_set
@@ -317,19 +301,18 @@ function NotifyPage({ settings, setSettings, nodes, state, onRetry }) {
   }
   // Each card saves only its own keys, and clears only its own secrets:
   // whatever is typed in another card stays as it is.
-  const save = (key, form, patch, text) => {
-    setBusy(key)
+  const save = (key, form, patch) => {
+    actions[key].start()
     later(() => {
       setSettings((s) => ({ ...s, ...patch }))
       if (key === "tg") form.set("token", "")
       if (key === "wh") { form.set("url", ""); form.set("headers", "") }
-      setBusy("")
-      toast(text)
+      actions[key].done()
     })
   }
-  const test = (key, label) => {
-    setBusy(`test-${key}`)
-    later(() => { setBusy(""); toast(T("测试通知已发送：{label}", { label })) }, 900)
+  const test = (key) => {
+    setTesting(key)
+    later(() => { setTesting(""); actions[key].done(T("测试通知已发送")) }, 900)
   }
   return (
     <PageLoad state={state} onRetry={onRetry} section="notify">
@@ -341,11 +324,11 @@ function NotifyPage({ settings, setSettings, nodes, state, onRetry }) {
           dirty={tg.dirty}
           invalid={!!(tokenError || chatError)}
           onDiscard={tg.reset}
-          saving={busy === "tg"}
-          testing={busy === "test-tg"}
+          action={actions.tg}
+          testing={testing === "tg"}
           testReason={tgConfigured ? T("使用已保存的配置测试") : T("先保存渠道配置")}
-          onTest={() => test("tg", "Telegram")}
-          onSave={() => !tokenError && !chatError && save("tg", tg, { notify_telegram_token_set: tgSet || !!tg.values.token, notify_telegram_chat: tg.values.chat, notify_telegram_text: tg.values.text }, T("Telegram 已保存"))}
+          onTest={() => test("tg")}
+          onSave={() => !tokenError && !chatError && save("tg", tg, { notify_telegram_token_set: tgSet || !!tg.values.token, notify_telegram_chat: tg.values.chat, notify_telegram_text: tg.values.text })}
         >
           <div className="form-grid">
             <Field label="Bot Token" hint={tgSet ? T("已设置，留空不变") : T("从 @BotFather 获取")} error={tokenError}>
@@ -356,18 +339,15 @@ function NotifyPage({ settings, setSettings, nodes, state, onRetry }) {
             </Field>
           </div>
           {tgSet && (
-            <button type="button" className="link-button danger-link" onClick={() => setClearing(true)}>
-              <Icon name="x" size={14} />{T("清除已保存的 Bot Token")}
-            </button>
-          )}
-          {clearing && (
-            <Confirm
-              title={T("清除已保存的 Bot Token？")}
-              detail={T("清除后 Telegram 通知立即停止，重新填写 Token 才能恢复。")}
-              confirmLabel={T("清除")}
-              onConfirm={() => { setClearing(false); setCleared(true); setSettings((s) => ({ ...s, notify_telegram_token_set: false })); toast(T("已清除 Bot Token")) }}
-              onClose={() => setClearing(false)}
-            />
+            <ArmedButton
+              size="sm"
+              icon="x"
+              className="clear-secret"
+              armedLabel={T("确认清除，通知将停止")}
+              onConfirm={() => { setCleared(true); setSettings((s) => ({ ...s, notify_telegram_token_set: false })) }}
+            >
+              {T("清除已保存的 Bot Token")}
+            </ArmedButton>
           )}
           <TemplateEditor label={T("消息模板")} hint={T("纯文本，可插入下方占位符")} value={tg.values.text} onChange={(x) => tg.set("text", x)} site={site} />
         </ChannelCard>
@@ -378,11 +358,11 @@ function NotifyPage({ settings, setSettings, nodes, state, onRetry }) {
           dirty={wh.dirty}
           invalid={!!urlError}
           onDiscard={wh.reset}
-          saving={busy === "wh"}
-          testing={busy === "test-wh"}
+          action={actions.wh}
+          testing={testing === "wh"}
           testReason={whConfigured ? T("使用已保存的配置测试") : T("先保存渠道配置")}
-          onTest={() => test("wh", "Webhook")}
-          onSave={() => !urlError && save("wh", wh, { notify_webhook_url_set: whConfigured || !!wh.values.url, notify_webhook_body: wh.values.body }, T("Webhook 已保存"))}
+          onTest={() => test("wh")}
+          onSave={() => !urlError && save("wh", wh, { notify_webhook_url_set: whConfigured || !!wh.values.url, notify_webhook_body: wh.values.body })}
         >
           <Field label="URL" hint={whConfigured ? T("已设置，留空不变") : T("以 POST 发送，Content-Type 为 application/json")} error={urlError}>
             <Input className="mono" value={wh.values.url} placeholder={whConfigured ? "••••••••" : "https://…"} onChange={(e) => wh.set("url", e.target.value)} />
@@ -399,7 +379,7 @@ function NotifyPage({ settings, setSettings, nodes, state, onRetry }) {
             onSubmit={(e) => {
               e.preventDefault()
               if (Object.values(ruleErrors).some(Boolean)) return
-              save("rules", rules, { notify_grace: rules.values.grace, notify_traffic: rules.values.traffic, notify_expiry: rules.values.expiry, notify_login: rules.values.login ? "on" : "off" }, T("已保存"))
+              save("rules", rules, { notify_grace: rules.values.grace, notify_traffic: rules.values.traffic, notify_expiry: rules.values.expiry, notify_login: rules.values.login ? "on" : "off" })
             }}
           >
             <Field label={T("离线宽限期（分钟）")} hint={T("断开超过这么久才算离线，1–30")} error={ruleErrors.grace}>
@@ -412,7 +392,7 @@ function NotifyPage({ settings, setSettings, nodes, state, onRetry }) {
               <Input inputMode="numeric" value={rules.values.expiry} onChange={(e) => rules.set("expiry", e.target.value)} />
             </Field>
             <Switch checked={rules.values.login} onChange={(x) => rules.set("login", x)} label={T("登录后台时提醒")} />
-            <SaveRow dirty={rules.dirty} busy={busy === "rules"} invalid={Object.values(ruleErrors).some(Boolean)} onDiscard={rules.reset} />
+            <SaveRow dirty={rules.dirty} action={actions.rules} invalid={Object.values(ruleErrors).some(Boolean)} onDiscard={rules.reset} />
           </form>
         </Card>
         <Card id="offline-alerts" title={T("离线通知")} icon="wifi-off" aside={<span className="muted small num">{nodes.filter((n) => n.notify).length} / {nodes.length}</span>}>
@@ -421,7 +401,7 @@ function NotifyPage({ settings, setSettings, nodes, state, onRetry }) {
               <Switch
                 key={n.id}
                 checked={!!n.notify}
-                onChange={(x) => { window.romiSim.update(n.id, { notify: x }); toast(x ? T("已开启「{name}」离线通知", { name: n.name }) : T("已关闭「{name}」离线通知", { name: n.name })) }}
+                onChange={(x) => window.romiSim.update(n.id, { notify: x })}
                 label={n.name}
                 detail={<StatusBadge node={n} compact />}
               />
@@ -544,9 +524,14 @@ function DataPage({ settings, setSettings, state, onRetry, onRestored }) {
   const [file, setFile] = useState(null)
   const [drag, setDrag] = useState(false)
   const picker = useRef(null)
+  // What the last pick or restore came to, said under the drop zone; what the
+  // last maintenance run did, said in its own row.
+  const [restoreNote, setRestoreNote] = useState(null)
+  const [maintResult, setMaintResult] = useState("")
   const choose = (f) => {
     if (!f) return
-    if (!/\.(tar\.gz|tgz|gz)$/i.test(f.name)) return toast(T("请选择 .tar.gz 备份文件"), "bad")
+    if (!/\.(tar\.gz|tgz|gz)$/i.test(f.name)) return setRestoreNote({ tone: "bad", text: T("请选择 .tar.gz 备份文件") })
+    setRestoreNote(null)
     setFile({ name: f.name, size: f.size || 38 * 1024 * 1024 })
   }
   const used = db.size - db.free
@@ -581,7 +566,7 @@ function DataPage({ settings, setSettings, state, onRetry, onRestored }) {
         <Card id="backup" title={T("备份与恢复")} icon="file-archive">
           <div className="backup-row">
             <p className="muted">{T("备份包含凭据摘要，请勿公开。仅导入此处导出的备份文件。")}</p>
-            <Button icon="download" busy={busy === "backup"} onClick={() => { setBusy("backup"); later(() => { setBusy(""); toast(T("备份已开始下载")) }, 900) }}>
+            <Button icon="download" busy={busy === "backup"} onClick={() => { setBusy("backup"); later(() => setBusy(""), 900) }}>
               {busy === "backup" ? T("正在准备…") : T("下载备份")}
             </Button>
           </div>
@@ -598,6 +583,9 @@ function DataPage({ settings, setSettings, state, onRetry, onRestored }) {
             <span className="muted small">{T(".tar.gz · 验证通过前不会替换当前数据库")}</span>
           </button>
           <input ref={picker} type="file" accept=".gz,.tgz" hidden onChange={(e) => { choose(e.target.files[0]); e.target.value = "" }} />
+          <p className={cx("field-message dropzone-note", restoreNote && restoreNote.tone === "bad" && "is-error")} role={restoreNote && restoreNote.tone === "bad" ? "alert" : "status"}>
+            {restoreNote && <>{restoreNote.tone === "bad" && <Icon name="circle-alert" size={12} />}<span>{restoreNote.text}</span></>}
+          </p>
         </Card>
         <Card id="queue" title={T("写入队列")} icon="activity">
           <div className="queue">
@@ -624,32 +612,33 @@ function DataPage({ settings, setSettings, state, onRetry, onRestored }) {
             <div className="maint-row">
               <div>
                 <p className="danger-title">{T("立即维护")}</p>
-                <p className="muted small">{T("维护期间写入可能短暂等待。")}</p>
+                <p className="muted small" role="status">{maintResult || T("维护期间写入可能短暂等待。")}</p>
               </div>
               <Button icon="wrench" busy={busy === "maint"} onClick={() => setConfirm(true)}>{T("运行维护")}</Button>
             </div>
           </div>
           <div className="divider"></div>
-          <form
-            className="inspector-form"
-            noValidate
-            onSubmit={(e) => {
-              e.preventDefault()
-              setBusy("maint-save")
-              later(() => { setSettings((s) => ({ ...s, maintenance_days: maint })); setBusy(""); toast(T("已保存")) })
-            }}
-          >
-            <Field
-              label={T("自动维护周期")}
-              hint={settings.maintenance_days === "0" ? T("自动维护已关闭") : T("已启用 · 每 {maintenance_days} 天，每小时检查一次是否到期", { maintenance_days: settings.maintenance_days })}
+          {/* A choice from a list takes effect when it is made; the line under
+              its name states what is now in force. */}
+          <div className="maint-row">
+            <div>
+              <p className="danger-title" id="maint-days-label">{T("自动维护周期")}</p>
+              <p className="muted small" role="status">{settings.maintenance_days === "0" ? T("自动维护已关闭") : T("已启用 · 每 {maintenance_days} 天，每小时检查一次是否到期", { maintenance_days: settings.maintenance_days })}</p>
+            </div>
+            <Select
+              className="maint-select"
+              aria-labelledby="maint-days-label"
+              value={maint}
+              onChange={(e) => {
+                const days = e.target.value
+                setMaint(days)
+                later(() => setSettings((s) => ({ ...s, maintenance_days: days })))
+              }}
             >
-              <Select value={maint} onChange={(e) => setMaint(e.target.value)}>
-                <option value="0">{T("关闭#off")}</option>
-                {["7", "30", "90", "180"].map((d) => <option key={d} value={d}>{T("每 {n} 天", { n: d })}</option>)}
-              </Select>
-            </Field>
-            <SaveRow dirty={maint !== settings.maintenance_days} busy={busy === "maint-save"} onDiscard={() => setMaint(settings.maintenance_days)} />
-          </form>
+              <option value="0">{T("关闭#off")}</option>
+              {["7", "30", "90", "180"].map((d) => <option key={d} value={d}>{T("每 {n} 天", { n: d })}</option>)}
+            </Select>
+          </div>
         </Card>
         {confirm && (
           <Confirm
@@ -659,13 +648,13 @@ function DataPage({ settings, setSettings, state, onRetry, onRestored }) {
             danger={false}
             busy={busy === "maint"}
             onClose={() => setConfirm(false)}
-            onConfirm={() => { setBusy("maint"); later(() => { setBusy(""); setConfirm(false); toast(T("已清理 1,284 行，可复用 18.4 MiB 未达重写阈值，本次未重写文件")) }, 1400) }}
+            onConfirm={() => { setBusy("maint"); later(() => { setBusy(""); setConfirm(false); setMaintResult(T("已清理 1,284 行，可复用 18.4 MiB 未达重写阈值，本次未重写文件")) }, 1400) }}
           />
         )}
         {file && (
           <RestoreDialog
             file={file}
-            onClose={(msg) => { setFile(null); if (msg) toast(msg, "info") }}
+            onClose={(msg) => { setFile(null); setRestoreNote(msg ? { tone: "info", text: msg } : null) }}
             onDone={() => { setFile(null); onRestored() }}
           />
         )}
@@ -682,10 +671,9 @@ function SecurityPage({ settings, setSettings, state, onRetry }) {
   const [next, setNext] = useState("")
   const [tried, setTried] = useState(false)
   const [currentError, setCurrentError] = useState("")
-  const [busy, setBusy] = useState("")
+  const saving = useAction()
   const [sessions, setSessions] = useState(window.romiFixtures.sessions)
   const [sessionsFailed, setSessionsFailed] = useState(scenario === "sessions-error")
-  const [revoking, setRevoking] = useState(null)
   const accountError = !/^[A-Za-z0-9_.-]{1,64}$/.test(account) ? T("1–64 位字母、数字、点、下划线或连字符") : ""
   const nextError = next.length < 12 ? T("至少 12 位") : ""
   const submit = (e) => {
@@ -693,10 +681,10 @@ function SecurityPage({ settings, setSettings, state, onRetry }) {
     setTried(true)
     if (!current) return setCurrentError(T("请填写当前密码"))
     if (accountError || nextError) return
-    setBusy("save")
+    saving.start()
     later(() => {
-      setBusy("")
       if (current !== "romi-prototype") {
+        saving.reset()
         setCurrentError(T("当前密码不正确"))
         document.getElementById("current-password")?.focus()
         return
@@ -707,7 +695,7 @@ function SecurityPage({ settings, setSettings, state, onRetry }) {
       setCurrent("")
       setNext("")
       setTried(false)
-      toast(T("账号与密码已修改"))
+      saving.done(T("账号与密码已修改"))
     }, 700)
   }
   const dirty = account !== settings.admin_username || !!current || !!next
@@ -732,12 +720,12 @@ function SecurityPage({ settings, setSettings, state, onRetry }) {
             <Field label={T("新密码")} hint={T("至少 12 位 · 已输入 {n} 位", { n: next.length })} error={tried && nextError}>
               <PasswordInput autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
             </Field>
-            <SaveRow dirty={dirty} busy={busy === "save"} note={T("修改后，其他设备的登录会话失效")} dirtyNote={T("修改后，其他设备的登录会话失效")} onDiscard={discard} />
+            <SaveRow dirty={dirty} action={saving} note={T("修改后，其他设备的登录会话失效")} dirtyNote={T("修改后，其他设备的登录会话失效")} onDiscard={discard} />
           </form>
         </Card>
         <Card id="sessions" title={T("登录会话")} icon="monitor" aside={!sessionsFailed && <span className="muted small num">{T("{n} 个", { n: sessions.length })}</span>}>
           {sessionsFailed ? (
-            <Empty error compact title={T("暂时无法加载登录会话")} detail={T("暂时无法确认其他设备的登录状态。")} action={T("重试")} onAction={() => { setSessionsFailed(false); toast(T("会话列表已更新")) }} />
+            <Empty error compact title={T("暂时无法加载登录会话")} detail={T("暂时无法确认其他设备的登录状态。")} action={T("重试")} onAction={() => setSessionsFailed(false)} />
           ) : (
             <ul className="session-list">
               {sessions.map((s) => {
@@ -749,7 +737,16 @@ function SecurityPage({ settings, setSettings, state, onRetry }) {
                       <span className="num">{T("登录于 {time}", { time: fmt.dateTime(s.created_at * 1000) })}</span>
                       <span className="muted small">{T("{n} 天后过期", { n: left })}</span>
                     </span>
-                    {s.current ? <span className="tag" data-tone="accent">{T("当前设备")}</span> : <Button size="sm" icon="trash-2" onClick={() => setRevoking(s)} aria-label={T("删除会话")}>{T("删除")}</Button>}
+                    {s.current ? <span className="tag" data-tone="accent">{T("当前设备")}</span> : (
+                      <ArmedButton
+                        size="sm"
+                        kind="secondary"
+                        aria-label={T("删除登录于 {time} 的会话", { time: fmt.dateTime(s.created_at * 1000) })}
+                        onConfirm={() => new Promise((done) => later(() => { transition(() => setSessions((list) => list.filter((x) => x.id !== s.id))); done() }))}
+                      >
+                        {T("删除")}
+                      </ArmedButton>
+                    )}
                   </li>
                 )
               })}
@@ -757,16 +754,6 @@ function SecurityPage({ settings, setSettings, state, onRetry }) {
           )}
           <p className="card-foot muted small">{T("每次登录一条，14 天后过期。删除后该设备下一次请求就被登出。")}</p>
         </Card>
-        {revoking && (
-          <Confirm
-            title={T("删除会话？")}
-            detail={T("登录于 {time} 的设备下一次请求就会被登出。", { time: fmt.dateTime(revoking.created_at * 1000) })}
-            confirmLabel={T("删除会话")}
-            busy={busy === "revoke"}
-            onClose={() => setRevoking(null)}
-            onConfirm={() => { setBusy("revoke"); later(() => { setSessions(sessions.filter((x) => x.id !== revoking.id)); setRevoking(null); setBusy(""); toast(T("已删除会话")) }) }}
-          />
-        )}
       </div>
     </PageLoad>
   )
@@ -808,7 +795,6 @@ function GeoCard({ settings, setSettings }) {
         }
         if (received >= total) {
           clearInterval(timer.current)
-          toast(T("GeoLite2 Country 已更新"))
           return { state: "complete", received, error: "", configured: true }
         }
         return { ...s, received }
@@ -829,7 +815,7 @@ function GeoCard({ settings, setSettings }) {
         </div>
       )}
       <div className="inspector-actions">
-        <span className="dirty-note">{status.state === "complete" ? T("更新完成") : status.state === "cancelled" ? T("已取消") : ""}</span>
+        <span className="action-note" data-tone={status.state === "complete" ? "ok" : undefined} role="status">{status.state === "complete" ? <><Icon name="check" size={14} /><span>{T("更新完成")}</span></> : status.state === "cancelled" ? T("已取消") : ""}</span>
         {downloading && <Button onClick={() => { clearInterval(timer.current); setStatus({ ...status, state: "cancelled" }) }}>{T("取消")}</Button>}
         <Button icon={status.state === "error" ? "refresh-cw" : "download"} disabled={downloading || !valid} onClick={start}>{status.state === "error" ? T("重试") : T("下载并更新")}</Button>
       </div>
@@ -842,20 +828,19 @@ function SettingsPage({ settings, setSettings, state, onRetry }) {
   // input as typed.
   const site = useForm({ site_name: settings.site_name, public_page: settings.public_page === "on", public_default_view: settings.public_default_view })
   const retention = useForm({ retention_days: settings.retention_days, online_grace_minutes: settings.online_grace_minutes })
-  const [busy, setBusy] = useState("")
+  const actions = { site: useAction(), history: useAction() }
   const siteError = site.values.site_name.trim() ? "" : T("请填写站点名称")
   const historyErrors = {
     retention_days: fmt.numericError(retention.values.retention_days, { min: 1, max: 3650, required: true }),
     online_grace_minutes: fmt.numericError(retention.values.online_grace_minutes, { min: 1, max: 60, required: true }),
   }
   const historyInvalid = Object.values(historyErrors).some(Boolean)
-  const save = (key, patch, text) => (e) => {
+  const save = (key, patch) => (e) => {
     e.preventDefault()
-    setBusy(key)
+    actions[key].start()
     later(() => {
       setSettings((s) => ({ ...s, ...patch }))
-      setBusy("")
-      toast(text)
+      actions[key].done()
     })
   }
   return (
@@ -865,7 +850,7 @@ function SettingsPage({ settings, setSettings, state, onRetry }) {
           <form
             className="inspector-form"
             noValidate
-            onSubmit={siteError ? (e) => e.preventDefault() : save("site", { ...site.values, public_page: site.values.public_page ? "on" : "off" }, T("站点设置已保存"))}
+            onSubmit={siteError ? (e) => e.preventDefault() : save("site", { ...site.values, public_page: site.values.public_page ? "on" : "off" })}
           >
             <div className="site-grid">
               <div className="inspector-form">
@@ -878,18 +863,20 @@ function SettingsPage({ settings, setSettings, state, onRetry }) {
                 <p className="field-message"><span>{T("访客可临时切换，不影响这里的设置。")}</span></p>
               </div>
             </div>
-            <SaveRow dirty={site.dirty} busy={busy === "site"} invalid={!!siteError} onDiscard={site.reset} />
+            <SaveRow dirty={site.dirty} action={actions.site} invalid={!!siteError} onDiscard={site.reset} />
           </form>
         </Card>
         <Card id="history" title={T("历史与在线")} icon="history">
           <form
             className="inspector-form"
             noValidate
-            onSubmit={historyInvalid ? (e) => e.preventDefault() : save("history", retention.values, T("已保存"))}
+            onSubmit={historyInvalid ? (e) => e.preventDefault() : save("history", retention.values)}
           >
-            <Field label={T("分钟历史保留天数")} hint={T("1–3650；小时历史保留一年")} error={historyErrors.retention_days}><Input inputMode="numeric" value={retention.values.retention_days} onChange={(e) => retention.set("retention_days", e.target.value)} /></Field>
-            <Field label={T("连续在线重置阈值（分钟）")} hint={T("1–60；中断超过此时长后重新计时")} error={historyErrors.online_grace_minutes}><Input inputMode="numeric" value={retention.values.online_grace_minutes} onChange={(e) => retention.set("online_grace_minutes", e.target.value)} /></Field>
-            <SaveRow dirty={retention.dirty} busy={busy === "history"} invalid={historyInvalid} onDiscard={retention.reset} />
+            <div className="form-grid">
+              <Field label={T("分钟历史保留天数")} hint={T("1–3650；小时历史保留一年")} error={historyErrors.retention_days}><Input inputMode="numeric" value={retention.values.retention_days} onChange={(e) => retention.set("retention_days", e.target.value)} /></Field>
+              <Field label={T("连续在线重置阈值（分钟）")} hint={T("1–60；中断超过此时长后重新计时")} error={historyErrors.online_grace_minutes}><Input inputMode="numeric" value={retention.values.online_grace_minutes} onChange={(e) => retention.set("online_grace_minutes", e.target.value)} /></Field>
+            </div>
+            <SaveRow dirty={retention.dirty} action={actions.history} invalid={historyInvalid} onDiscard={retention.reset} />
           </form>
         </Card>
         <GeoCard settings={settings} setSettings={setSettings} />

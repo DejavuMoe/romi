@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "generator": "prototype-first-ui/collect_dom_content.js",
-  "capturedAt": "2026-12-03T14:16:18.836Z",
+  "capturedAt": "2026-12-04T16:40:10.343Z",
   "page": {
     "url": "http://127.0.0.1:4311/romi-next/index.html?state=login&theme=light",
     "reviewState": {
@@ -63,11 +63,11 @@
       "redacted": false
     },
     {
-      "id": "dom-7c57f5e8",
+      "id": "dom-56b90b67",
       "text": "login",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "div#root > div[data-screen-id=\"login\"]:nth-of-type(1)",
+      "location": "div#root > div[data-screen-id=\"login\"]",
       "visibility": "visible",
       "attribute": "data-screen-id",
       "reference": null,
@@ -75,11 +75,11 @@
       "redacted": false
     },
     {
-      "id": "dom-2510ad9a",
+      "id": "dom-0be201e3",
       "text": "中文",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "div#root > div[data-screen-id=\"login\"]:nth-of-type(1) > div.login-corner:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(1)",
+      "location": "div#root > div[data-screen-id=\"login\"] > div.login-corner:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(1)",
       "visibility": "visible",
       "attribute": "aria-label",
       "reference": null,
@@ -87,11 +87,11 @@
       "redacted": false
     },
     {
-      "id": "dom-c63db03d",
+      "id": "dom-b1ddfa48",
       "text": "bottom",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "div#root > div[data-screen-id=\"login\"]:nth-of-type(1) > div.login-corner:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(1)",
+      "location": "div#root > div[data-screen-id=\"login\"] > div.login-corner:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(1)",
       "visibility": "visible",
       "attribute": "data-tip",
       "reference": null,
@@ -99,11 +99,11 @@
       "redacted": false
     },
     {
-      "id": "dom-fdc227a4",
+      "id": "dom-bc159bf7",
       "text": "中",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div[data-screen-id=\"login\"]:nth-of-type(1) > div.login-corner:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(1) > span.lang-mark:nth-of-type(1)",
+      "location": "div#root > div[data-screen-id=\"login\"] > div.login-corner:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(1) > span.lang-mark:nth-of-type(1)",
       "visibility": "accessibility-hidden",
       "attribute": null,
       "reference": null,
@@ -111,11 +111,11 @@
       "redacted": false
     },
     {
-      "id": "dom-65ff9733",
+      "id": "dom-9d294e16",
       "text": "中文",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div[data-screen-id=\"login\"]:nth-of-type(1) > div.login-corner:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(1) > span.tip:nth-of-type(2)",
+      "location": "div#root > div[data-screen-id=\"login\"] > div.login-corner:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(1) > span.tip:nth-of-type(2)",
       "visibility": "accessibility-hidden",
       "attribute": null,
       "reference": null,
@@ -123,11 +123,11 @@
       "redacted": false
     },
     {
-      "id": "dom-09f90321",
+      "id": "dom-6af36cec",
       "text": "Switch to dark theme",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "div#root > div[data-screen-id=\"login\"]:nth-of-type(1) > div.login-corner:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(2)",
+      "location": "div#root > div[data-screen-id=\"login\"] > div.login-corner:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(2)",
       "visibility": "visible",
       "attribute": "aria-label",
       "reference": null,
@@ -135,11 +135,11 @@
       "redacted": false
     },
     {
-      "id": "dom-566e430c",
+      "id": "dom-58db0cc9",
       "text": "bottom",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "div#root > div[data-screen-id=\"login\"]:nth-of-type(1) > div.login-corner:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(2)",
+      "location": "div#root > div[data-screen-id=\"login\"] > div.login-corner:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(2)",
       "visibility": "visible",
       "attribute": "data-tip",
       "reference": null,
@@ -147,11 +147,11 @@
       "redacted": false
     },
     {
-      "id": "dom-b08491dc",
+      "id": "dom-ef926953",
       "text": "Switch to dark theme",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div[data-screen-id=\"login\"]:nth-of-type(1) > div.login-corner:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(2) > span.tip",
+      "location": "div#root > div[data-screen-id=\"login\"] > div.login-corner:nth-of-type(2) > button.btn.btn-ghost:nth-of-type(2) > span.tip",
       "visibility": "accessibility-hidden",
       "attribute": null,
       "reference": null,
@@ -159,11 +159,11 @@
       "redacted": false
     },
     {
-      "id": "dom-a159ce6f",
+      "id": "dom-cfa2e9e6",
       "text": "ok",
       "kind": "data-attribute",
       "channel": "data-*",
-      "location": "div#root > div[data-screen-id=\"login\"]:nth-of-type(1) > form.login-card > div.login-brand:nth-of-type(1) > svg.mark",
+      "location": "div#root > div[data-screen-id=\"login\"] > form.login-card > div.login-brand:nth-of-type(1) > svg.mark",
       "visibility": "accessibility-hidden",
       "attribute": "data-tone",
       "reference": null,
@@ -171,11 +171,11 @@
       "redacted": false
     },
     {
-      "id": "dom-94c49128",
+      "id": "dom-92a23e93",
       "text": "romi",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div[data-screen-id=\"login\"]:nth-of-type(1) > form.login-card > div.login-brand:nth-of-type(1) > span.brand-name",
+      "location": "div#root > div[data-screen-id=\"login\"] > form.login-card > div.login-brand:nth-of-type(1) > span.brand-name",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -183,11 +183,11 @@
       "redacted": false
     },
     {
-      "id": "dom-3821cbce",
+      "id": "dom-b1f43467",
       "text": "Sign in",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div[data-screen-id=\"login\"]:nth-of-type(1) > form.login-card > h1",
+      "location": "div#root > div[data-screen-id=\"login\"] > form.login-card > h1",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -195,11 +195,11 @@
       "redacted": false
     },
     {
-      "id": "dom-662a944d",
+      "id": "dom-5f4a4660",
       "text": "Username",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div[data-screen-id=\"login\"]:nth-of-type(1) > form.login-card > div.field:nth-of-type(2) > label.field-label > span",
+      "location": "div#root > div[data-screen-id=\"login\"] > form.login-card > div.field:nth-of-type(2) > label.field-label > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -219,11 +219,11 @@
       "redacted": false
     },
     {
-      "id": "dom-ff3cac99",
+      "id": "dom-bcce54f4",
       "text": "Password",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div[data-screen-id=\"login\"]:nth-of-type(1) > form.login-card > div.field:nth-of-type(3) > label.field-label > span",
+      "location": "div#root > div[data-screen-id=\"login\"] > form.login-card > div.field:nth-of-type(3) > label.field-label > span",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -231,11 +231,11 @@
       "redacted": false
     },
     {
-      "id": "dom-676f72b9",
+      "id": "dom-a1d22ab8",
       "text": "Show password",
       "kind": "attribute",
       "channel": "aria-label",
-      "location": "div#root > div[data-screen-id=\"login\"]:nth-of-type(1) > form.login-card > div.field:nth-of-type(3) > span.input-group.input-password > button.input-reveal",
+      "location": "div#root > div[data-screen-id=\"login\"] > form.login-card > div.field:nth-of-type(3) > span.input-group.input-password > button.input-reveal",
       "visibility": "visible",
       "attribute": "aria-label",
       "reference": null,
@@ -243,11 +243,11 @@
       "redacted": false
     },
     {
-      "id": "dom-6820f0d3",
+      "id": "dom-378cd0b8",
       "text": "Sign in",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div[data-screen-id=\"login\"]:nth-of-type(1) > form.login-card > button.btn.btn-primary > span.btn-label",
+      "location": "div#root > div[data-screen-id=\"login\"] > form.login-card > button.btn.btn-primary > span.btn-label",
       "visibility": "visible",
       "attribute": null,
       "reference": null,
@@ -255,11 +255,11 @@
       "redacted": false
     },
     {
-      "id": "dom-30d03ee6",
+      "id": "dom-0c051371",
       "text": "Back to the public status page",
       "kind": "text",
       "channel": "text",
-      "location": "div#root > div[data-screen-id=\"login\"]:nth-of-type(1) > form.login-card > a.login-back",
+      "location": "div#root > div[data-screen-id=\"login\"] > form.login-card > a.login-back",
       "visibility": "visible",
       "attribute": null,
       "reference": null,

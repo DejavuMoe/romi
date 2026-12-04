@@ -41,7 +41,7 @@ const submitRestore = click('.dialog-foot .btn-danger')
 const STATES = {
   'public-cards': ['public.html'],
   'public-list': ['public.html', click('[role=radio][data-value=list]')],
-  'public-globe': ['public.html', hover('.region-row[data-code="JP"]')],
+  'public-globe': ['public.html', steps(click('.region-row[data-code="JP"]'), wait(1400))],
   'public-globe-pinned': ['public.html', steps(click('.region-row[data-code="US"]'), wait(1400))],
   'public-palette': ['public.html', steps(press('/'), fill('.palette-input input', 'e'))],
   'public-detail': ['public.html#/node/1'],
@@ -57,15 +57,20 @@ const STATES = {
   'public-error': ['public.html?state=error'],
   'public-offline': ['public.html?state=offline'],
   'public-closed': ['public.html?state=closed'],
+  'public-signed-in': ['public.html?state=signed-in'],
+  'public-detail-signed-in': ['public.html?state=signed-in#/node/1'],
   login: ['index.html?state=login'],
   'login-error': ['index.html?state=login', steps(fill('input[autocomplete=username]', 'admin'), fill('input[autocomplete=current-password]', 'not-this-one'), click('.login-submit'), wait(900))],
   'admin-nodes': ['index.html#/nodes'],
+  'admin-attention-dismissed': ['index.html#/nodes', click('.attention-dismiss')],
   'admin-inspector': ['index.html#/nodes', inspect(4)],
+  'admin-inspector-dirty': ['index.html#/nodes', steps(inspect(1, 'settings'), typed('#inspector-form input', '东京 · edge-01b', 'Tokyo · edge-01b'), click('#inspect-billing'))],
+  'admin-inspector-saved': ['index.html#/nodes', steps(inspect(1, 'settings'), typed('#inspector-form input', '东京 · edge-01b', 'Tokyo · edge-01b'), click('.dialog-foot .btn-primary'), wait(500))],
   'admin-inspector-settings': ['index.html#/nodes', inspect(1, 'settings')],
   'admin-inspector-billing': ['index.html#/nodes', steps(inspect(1, 'billing'), click('.disclosure summary'))],
-  'admin-inspector-install': ['index.html#/nodes', steps(inspect(1, 'install'), click('.danger-zone .btn'))],
-  'admin-inspector-token': ['index.html#/nodes', steps(inspect(1, 'install'), click('.danger-zone .btn'), click('.dialog-sm .btn-danger'), wait(900))],
-  'admin-delete': ['index.html#/nodes', steps(inspect(1, 'settings'), click('.danger-zone .btn'))],
+  'admin-inspector-install': ['index.html#/nodes', steps(inspect(1, 'install'), click('.inspector-panel > .inspector-form .danger-zone .btn'))],
+  'admin-inspector-token': ['index.html#/nodes', steps(inspect(1, 'install'), click('.inspector-panel > .inspector-form .danger-zone .btn'), click('.inspector-panel > .inspector-form .danger-zone .btn'), wait(900))],
+  'admin-delete': ['index.html#/nodes', steps(inspect(1, 'settings'), click('#inspector-form .danger-zone .btn'))],
   'admin-add': ['index.html?open=add'],
   'admin-add-install': ['index.html?open=add', addToInstall],
   'admin-add-joined': ['index.html?open=add', steps(addToInstall, click('.field .code-block .btn'), wait(7200))],
@@ -105,8 +110,11 @@ const OVERFLOW_PAGES = ['public-cards', 'public-list', 'public-detail', 'public-
 const TOUCH_PAGES = ['public-cards', 'public-list', 'public-detail', 'login', 'admin-nodes', 'admin-inspector-settings', 'admin-notify', 'admin-settings', 'admin-probe-dialog', 'admin-restore-filled', 'admin-restore-locked', 'admin-register-open']
 const LANGS = ['zh-CN', 'en']
 const ONLY = process.env.ONLY ? process.env.ONLY.split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7, 8]
-// Admin-only facts that must never reach an anonymous page, in either language.
+// Admin-only facts that must never reach the status page, in either language.
+// Signed in, the page lists private nodes as well, so their names are the one
+// thing a signed-in state may show from this list.
 const PRIVATE = /192\.0\.2\.|198\.51\.100\.|2001:db8|node-\d+|香港 · relay-03|前端入口|API 与队列|中转，仅内部|构建与备份|镜像源|免费实例|Hong Kong · relay-03|Front door|API and queue|Relay, internal only|Builds and backups|Package mirror|Free instance|sample-token|register-key/
+const PRIVATE_NODE = /^(香港 · relay-03|Hong Kong · relay-03)(，在线|, Online)?$/
 // Chinese left on an English page. The language switch names its target in
 // that language and is marked up with lang="zh-CN".
 const CJK = /[\u3400-\u9fff\uff00-\uffef\u3000-\u303f]/
@@ -187,7 +195,7 @@ async function loads() {
       if (theme === 'light') {
         const report = await capture(page, name, lang)
         if (name.startsWith('public')) {
-          const leaked = report.items.map((i) => i.text).filter((t) => PRIVATE.test(t))
+          const leaked = report.items.map((i) => i.text).filter((t) => PRIVATE.test(t) && !(name.includes('signed-in') && PRIVATE_NODE.test(t)))
           assert.deepEqual(leaked, [], `${name} (${lang}) shows panel-only data`)
         }
         if (lang === 'en') {

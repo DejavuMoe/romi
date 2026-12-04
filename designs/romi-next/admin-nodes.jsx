@@ -20,35 +20,62 @@ function attention(nodes, settings) {
     const f = nodeFacts(n)
     const reasons = []
     const down = outage(n)
-    if (down) reasons.push({ tone: down.tone, icon: down.tone === "bad" ? "wifi-off" : "loader-circle", text: down.text })
-    if (f.status === "never") reasons.push({ tone: "info", icon: "clock", text: T("等待首次上报") })
+    if (down) reasons.push({ kind: down.tone === "bad" ? "offline" : "reconnecting", tone: down.tone, icon: down.tone === "bad" ? "wifi-off" : "loader-circle", text: down.text })
+    if (f.status === "never") reasons.push({ kind: "never", tone: "info", icon: "clock", text: T("等待首次上报") })
     if (f.m) {
-      if (f.cpu >= 85) reasons.push({ tone: "bad", icon: "cpu", text: `CPU ${f.cpu.toFixed(0)}%` })
-      if (f.mem >= 85) reasons.push({ tone: "bad", icon: "memory-stick", text: T("内存 {pct}%", { pct: f.mem.toFixed(0) }) })
-      if (f.disk >= 85) reasons.push({ tone: "bad", icon: "hard-drive", text: T("磁盘 {pct}%", { pct: f.disk.toFixed(0) }) })
+      if (f.cpu >= 85) reasons.push({ kind: "cpu", tone: "bad", icon: "cpu", text: `CPU ${f.cpu.toFixed(0)}%` })
+      if (f.mem >= 85) reasons.push({ kind: "mem", tone: "bad", icon: "memory-stick", text: T("内存 {pct}%", { pct: f.mem.toFixed(0) }) })
+      if (f.disk >= 85) reasons.push({ kind: "disk", tone: "bad", icon: "hard-drive", text: T("磁盘 {pct}%", { pct: f.disk.toFixed(0) }) })
     }
     const exp = fmt.expiry(n)
-    if (exp.days != null && exp.days < 0) reasons.push({ tone: "bad", icon: "calendar", text: exp.text })
-    else if (exp.days != null && expiry && exp.days <= expiry) reasons.push({ tone: "warn", icon: "calendar", text: exp.text })
+    if (exp.days != null && exp.days < 0) reasons.push({ kind: "expired", tone: "bad", icon: "calendar", text: exp.text })
+    else if (exp.days != null && expiry && exp.days <= expiry) reasons.push({ kind: "expiring", tone: "warn", icon: "calendar", text: exp.text })
     if (n.traffic_limit > 0 && traffic) {
       const pct = (fmt.monthUsage(n) / n.traffic_limit) * 100
-      if (pct >= 100) reasons.push({ tone: "bad", icon: "arrow-down-up", text: T("本期流量已用尽") })
-      else if (pct >= traffic) reasons.push({ tone: "warn", icon: "arrow-down-up", text: T("本期流量 {pct}%", { pct: pct.toFixed(0) }) })
+      if (pct >= 100) reasons.push({ kind: "traffic-out", tone: "bad", icon: "arrow-down-up", text: T("本期流量已用尽") })
+      else if (pct >= traffic) reasons.push({ kind: "traffic", tone: "warn", icon: "arrow-down-up", text: T("本期流量 {pct}%", { pct: pct.toFixed(0) }) })
     }
-    if (reasons.length) out.push({ node: n, reasons, rank: reasons.some((r) => r.tone === "bad") ? 0 : reasons.some((r) => r.tone === "warn") ? 1 : 2 })
+    // What the card is about, apart from its figures: a card set aside comes
+    // back when this changes.
+    const sign = reasons.map((r) => r.kind).sort().join()
+    if (reasons.length) out.push({ node: n, reasons, sign, rank: reasons.some((r) => r.tone === "bad") ? 0 : reasons.some((r) => r.tone === "warn") ? 1 : 2 })
   }
   // Most severe first, then in list order. A reason coming or going within the
   // same severity never reorders the cards.
   return out.sort((a, b) => a.rank - b.rank || nodes.indexOf(a.node) - nodes.indexOf(b.node))
 }
 
+// Cards set aside in this browser, by node: the reasons each was set aside
+// with. A card stays away while its reasons are the same and returns when one
+// is added, goes or gets worse; a node with nothing to report is forgotten.
+const SET_ASIDE_KEY = "romi-prototype-attention"
+function useSetAside(items) {
+  const [aside, setAside] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(SET_ASIDE_KEY)) || {} } catch (_) { return {} }
+  })
+  const write = (next) => {
+    setAside(next)
+    try { localStorage.setItem(SET_ASIDE_KEY, JSON.stringify(next)) } catch (_) {}
+  }
+  const hidden = items.filter((x) => aside[x.node.id] === x.sign)
+  return {
+    shown: items.filter((x) => aside[x.node.id] !== x.sign),
+    hidden,
+    dismiss: (item) => write({ ...Object.fromEntries(hidden.map((x) => [x.node.id, x.sign])), [item.node.id]: item.sign }),
+    restore: () => write({}),
+  }
+}
+
 // As many columns as fit at 200px, then fewer so the rows come out even: five
-// cards sit in one row, six in two rows of three, never four and one.
+// cards sit in one row, six in two rows of three, never four and one. A card
+// can be set aside; the head then says how many are, that they come back when
+// something changes, and offers them back.
 function AttentionBand({ items, onInspect }) {
   const list = useRef(null)
   const width = useWidth(list)
+  const { shown, hidden, dismiss, restore } = useSetAside(items)
   const fit = Math.max(1, Math.floor((width + 10) / 210))
-  const cols = Math.ceil(items.length / Math.ceil(items.length / fit))
+  const cols = Math.ceil(shown.length / Math.ceil(shown.length / fit)) || 1
   if (!items.length)
     return (
       <div className="attention attention-clear">
@@ -60,27 +87,43 @@ function AttentionBand({ items, onInspect }) {
     <section className="attention" aria-labelledby="attention-title">
       <div className="attention-head">
         <h2 id="attention-title">{T("需要关注")}</h2>
-        <span className="count-badge num">{items.length}</span>
+        <span className="count-badge num">{shown.length}</span>
+        {hidden.length > 0 && (
+          <p className="attention-aside" role="status">
+            <span>{T("已忽略 {n} 项，情况变化时会重新出现", { n: hidden.length })}</span>
+            <button type="button" className="link-button" onClick={restore}>{T("恢复显示")}</button>
+          </p>
+        )}
       </div>
-      <div ref={list} className="attention-list" style={{ "--cols": cols }}>
-        {items.map(({ node, reasons }) => (
-          <button type="button" key={node.id} className="attention-card" data-tone={reasons[0].tone} onClick={() => onInspect(node)}>
-            <span className="attention-name">
-              <Region code={node.country} />
-              <span>{node.name}</span>
-            </span>
-            <span className="attention-reasons">
-              <StatusBadge node={node} compact />
-              {reasons.map((r, i) => (
-                <span key={i} className="tag" data-tone={r.tone === "info" ? undefined : r.tone}>
-                  <Icon name={r.icon} size={12} />
-                  {r.text}
-                </span>
-              ))}
-            </span>
-          </button>
-        ))}
-      </div>
+      {shown.length > 0 && (
+        <div ref={list} className="attention-list" style={{ "--cols": cols }}>
+          {shown.map((item) => {
+            const { node, reasons } = item
+            return (
+              <div key={node.id} className="attention-card" data-tone={reasons[0].tone}>
+                <button type="button" className="attention-open" onClick={() => onInspect(node)}>
+                  <span className="attention-name">
+                    <Region code={node.country} />
+                    <span>{node.name}</span>
+                  </span>
+                  <span className="attention-reasons">
+                    <StatusBadge node={node} compact />
+                    {reasons.map((r, i) => (
+                      <span key={i} className="tag" data-tone={r.tone === "info" ? undefined : r.tone}>
+                        <Icon name={r.icon} size={12} />
+                        {r.text}
+                      </span>
+                    ))}
+                  </span>
+                </button>
+                <button type="button" className="attention-dismiss" aria-label={T("忽略 {name}", { name: node.name })} onClick={() => dismiss(item)}>
+                  <Icon name="x" size={14} />
+                </button>
+              </div>
+            )
+          })}
+        </div>
+      )}
     </section>
   )
 }
@@ -257,28 +300,22 @@ function useForm(initial) {
   return { values, set, setValues, dirty, reset: () => setValues(initial) }
 }
 
-// Tells the inspector whether a form holds edits, and stops telling it when
-// the form goes away.
-function useDirtyReport(dirty, onDirty) {
-  useEffect(() => {
-    onDirty?.(dirty)
-    return () => onDirty?.(false)
-  }, [dirty])
-}
-
-// Mbps stored; typed as Mbps or Gbps.
+// Mbps stored; typed as Gbps or Mbps. Links are sold by the gigabit, so that
+// is the unit an unset field starts in, and any speed of 1 Gbps or more reads
+// in it; a slower link keeps Mbps.
+const bandwidthUnit = (mbps) => (!mbps || mbps >= 1000 ? "Gbps" : "Mbps")
 function BandwidthInput({ label, value, onChange, error }) {
-  const [unit, setUnit] = useState(value >= 1000 && value % 1000 === 0 ? "Gbps" : "Mbps")
+  const [unit, setUnit] = useState(bandwidthUnit(value))
   const [text, setText] = useState(String(unit === "Gbps" ? value / 1000 : value))
   const msg = fmt.numericError(text, { min: 0, max: unit === "Gbps" ? 1000 : 1000000, step: "any", required: true })
-  useEffect(() => onChange(msg ? NaN : Number(text) * (unit === "Gbps" ? 1000 : 1)), [text, unit])
+  useEffect(() => onChange(msg ? NaN : Math.round(Number(text) * (unit === "Gbps" ? 1000 : 1) * 1000) / 1000), [text, unit])
   return (
     <Field label={label} hint={T("0 表示未设置")} error={msg || error}>
       <UnitInput
         value={text}
         onChange={(e) => setText(e.target.value)}
         unit={unit}
-        units={["Mbps", "Gbps"]}
+        units={["Gbps", "Mbps"]}
         unitLabel={T("{label}单位", { label })}
         onUnit={(u) => { if (!msg) setText(String(+(Number(text) * (u === "Gbps" ? 0.001 : 1000)).toFixed(3))); setUnit(u) }}
       />
@@ -286,36 +323,57 @@ function BandwidthInput({ label, value, onChange, error }) {
   )
 }
 
-function SettingsForm({ node, onSaved, onDelete, onDirty }) {
-  const initial = useMemo(() => ({
-    name: node.name, remark: node.remark || "", priority: String(node.priority ?? 0), public: node.public !== false,
-    has_ipv4: !!node.has_ipv4, has_ipv6: !!node.has_ipv6, bandwidth_down: node.bandwidth_down || 0, bandwidth_up: node.bandwidth_up || 0,
-    same: (node.bandwidth_down || 0) === (node.bandwidth_up || 0), notify: !!node.notify,
-  }), [node.id])
-  const form = useForm(initial)
-  useDirtyReport(form.dirty, onDirty)
+// The inspector's two editable tabs are one form with one save: what each
+// starts from, what makes it invalid, and what it sends.
+const settingsInitial = (node) => ({
+  name: node.name, remark: node.remark || "", priority: String(node.priority ?? 0), public: node.public !== false,
+  has_ipv4: !!node.has_ipv4, has_ipv6: !!node.has_ipv6, bandwidth_down: node.bandwidth_down || 0, bandwidth_up: node.bandwidth_up || 0,
+  same: (node.bandwidth_down || 0) === (node.bandwidth_up || 0), notify: !!node.notify,
+})
+const settingsErrors = (v) => ({
+  name: v.name.trim() ? "" : T("请填写节点名称"),
+  priority: fmt.numericError(v.priority, { min: 0, max: 999999, required: true }),
+  // The bandwidth fields show their own message; this only holds the save.
+  bandwidth: Number.isNaN(v.bandwidth_down) || (!v.same && Number.isNaN(v.bandwidth_up)) ? "invalid" : "",
+})
+const settingsPatch = (v) => ({
+  name: v.name.trim(), remark: v.remark, priority: Number(v.priority), public: v.public, has_ipv4: v.has_ipv4, has_ipv6: v.has_ipv6,
+  bandwidth_down: v.bandwidth_down, bandwidth_up: v.same ? v.bandwidth_down : v.bandwidth_up, notify: v.notify,
+})
+// An allowance not yet set starts in TiB, the unit plans are sold in; one that
+// is set keeps the unit it was saved with.
+const billingInitial = (node) => {
+  const unit = node.traffic_limit > 0 ? (node.traffic_unit === "TB" ? "TB" : "GB") : "TB"
+  return {
+    price: node.price ? String(node.price) : "", currency: node.currency || "USD", billing_cycle: node.billing_cycle || "monthly",
+    expires_at: node.expires_at || "", limit: String(+(node.traffic_limit / GB / (unit === "TB" ? 1024 : 1)).toFixed(3)), unit,
+    traffic_mode: node.traffic_mode || "sum", reset: String(node.traffic_reset_day || 1),
+    total_rx: gb(node.total_rx), total_tx: gb(node.total_tx), month_rx: gb(node.month_rx), month_tx: gb(node.month_tx),
+  }
+}
+const billingErrors = (v) => ({
+  price: fmt.numericError(v.price, { min: 0, max: 1000000, step: "any" }),
+  expires_at: fmt.dateError(v.expires_at),
+  limit: fmt.numericError(v.limit, { min: 0, step: "any", required: true }),
+  reset: fmt.numericError(v.reset, { min: 1, max: 31, required: true }),
+  total_rx: fmt.numericError(v.total_rx, { step: "any" }), total_tx: fmt.numericError(v.total_tx, { step: "any" }),
+  month_rx: fmt.numericError(v.month_rx, { step: "any" }), month_tx: fmt.numericError(v.month_tx, { step: "any" }),
+})
+const billingPatch = (v, initial) => {
+  const patch = {
+    price: Number(v.price || 0), currency: v.currency, billing_cycle: v.billing_cycle, expires_at: v.expires_at || null,
+    traffic_limit: Number(v.limit) * GB * (v.unit === "TB" ? 1024 : 1), traffic_unit: v.unit, traffic_mode: v.traffic_mode,
+    traffic_reset_day: Number(v.reset),
+  }
+  // Only counters that were edited are corrected; the others keep counting.
+  for (const k of ["total_rx", "total_tx", "month_rx", "month_tx"]) if (v[k] !== initial[k]) patch[k] = Number(v[k]) * GB
+  return patch
+}
+
+function SettingsFields({ node, form, errors, initial, onDelete }) {
   const v = form.values
-  const [busy, setBusy] = useState(false)
-  const errors = {
-    name: v.name.trim() ? "" : T("请填写节点名称"),
-    priority: fmt.numericError(v.priority, { min: 0, max: 999999, required: true }),
-  }
-  const invalid = Object.values(errors).some(Boolean) || Number.isNaN(v.bandwidth_down) || (!v.same && Number.isNaN(v.bandwidth_up))
-  const save = (e) => {
-    e.preventDefault()
-    if (invalid) return
-    setBusy(true)
-    setTimeout(() => {
-      window.romiSim.update(node.id, {
-        name: v.name.trim(), remark: v.remark, priority: Number(v.priority), public: v.public, has_ipv4: v.has_ipv4, has_ipv6: v.has_ipv6,
-        bandwidth_down: v.bandwidth_down, bandwidth_up: v.same ? v.bandwidth_down : v.bandwidth_up, notify: v.notify,
-      })
-      setBusy(false)
-      onSaved(T("节点已保存"))
-    }, 500)
-  }
   return (
-    <form className="inspector-form" onSubmit={save} noValidate>
+    <div className="inspector-form">
       <Field label={T("名称")} error={errors.name}><Input value={v.name} maxLength={128} onChange={(e) => form.set("name", e.target.value)} /></Field>
       <Field label={T("备注")} hint={T("仅管理员可见")} optional><Input value={v.remark} placeholder={T("商家、用途")} onChange={(e) => form.set("remark", e.target.value)} /></Field>
       <div className="form-grid">
@@ -345,62 +403,23 @@ function SettingsForm({ node, onSaved, onDelete, onDirty }) {
         <Check checked={v.same} onChange={(x) => form.set("same", x)}>{T("上传与下载相同")}</Check>
       </fieldset>
       <Switch checked={v.notify} onChange={(x) => form.set("notify", x)} label={T("离线通知")} detail={T("掉线超过宽限期推送一条，恢复在线时再推一条")} />
-      <div className="inspector-actions">
-        <span className="dirty-note">{form.dirty ? T("有未保存的修改") : ""}</span>
-        <Button disabled={!form.dirty || busy} onClick={form.reset}>{T("放弃")}</Button>
-        <Button kind="primary" type="submit" busy={busy} disabled={!form.dirty || invalid}>{T("保存")}</Button>
-      </div>
-      <div className="danger-zone">
-        <div>
-          <p className="danger-title">{T("删除节点")}</p>
-          <p className="danger-detail">{T("历史指标、流量记录和凭证一并删除，不可恢复。")}</p>
-        </div>
-        <Button kind="danger-ghost" icon="trash-2" onClick={onDelete}>{T("删除节点")}</Button>
-      </div>
-    </form>
+      <DangerZone
+        title={T("删除节点")}
+        detail={T("历史指标、流量记录和凭证一并删除，不可恢复。")}
+        armedDetail={T("再按一次，删除「{name}」和它的全部记录。", { name: node.name })}
+        busyLabel={T("正在删除…")}
+        onConfirm={onDelete}
+      >
+        {T("删除节点")}
+      </DangerZone>
+    </div>
   )
 }
 
-function BillingForm({ node, onSaved, onDirty }) {
-  const unit0 = node.traffic_unit === "TB" ? "TB" : "GB"
-  const initial = useMemo(() => ({
-    price: node.price ? String(node.price) : "", currency: node.currency || "USD", billing_cycle: node.billing_cycle || "monthly",
-    expires_at: node.expires_at || "", limit: String(+(node.traffic_limit / GB / (unit0 === "TB" ? 1024 : 1)).toFixed(3)), unit: unit0,
-    traffic_mode: node.traffic_mode || "sum", reset: String(node.traffic_reset_day || 1),
-    total_rx: gb(node.total_rx), total_tx: gb(node.total_tx), month_rx: gb(node.month_rx), month_tx: gb(node.month_tx),
-  }), [node.id])
-  const form = useForm(initial)
-  useDirtyReport(form.dirty, onDirty)
+function BillingFields({ form, errors }) {
   const v = form.values
-  const [busy, setBusy] = useState(false)
-  const errors = {
-    price: fmt.numericError(v.price, { min: 0, max: 1000000, step: "any" }),
-    expires_at: fmt.dateError(v.expires_at),
-    limit: fmt.numericError(v.limit, { min: 0, step: "any", required: true }),
-    reset: fmt.numericError(v.reset, { min: 1, max: 31, required: true }),
-    total_rx: fmt.numericError(v.total_rx, { step: "any" }), total_tx: fmt.numericError(v.total_tx, { step: "any" }),
-    month_rx: fmt.numericError(v.month_rx, { step: "any" }), month_tx: fmt.numericError(v.month_tx, { step: "any" }),
-  }
-  const invalid = Object.values(errors).some(Boolean)
-  const save = (e) => {
-    e.preventDefault()
-    if (invalid) return
-    setBusy(true)
-    setTimeout(() => {
-      const patch = {
-        price: Number(v.price || 0), currency: v.currency, billing_cycle: v.billing_cycle, expires_at: v.expires_at || null,
-        traffic_limit: Number(v.limit) * GB * (v.unit === "TB" ? 1024 : 1), traffic_unit: v.unit, traffic_mode: v.traffic_mode,
-        traffic_reset_day: Number(v.reset),
-      }
-      // Only counters that were edited are corrected; the others keep counting.
-      for (const k of ["total_rx", "total_tx", "month_rx", "month_tx"]) if (v[k] !== initial[k]) patch[k] = Number(v[k]) * GB
-      window.romiSim.update(node.id, patch)
-      setBusy(false)
-      onSaved(T("账单与流量已保存"))
-    }, 500)
-  }
   return (
-    <form className="inspector-form" onSubmit={save} noValidate>
+    <div className="inspector-form">
       <fieldset className="form-set">
         <legend>{T("账单")}</legend>
         <div className="form-grid">
@@ -426,7 +445,7 @@ function BillingForm({ node, onSaved, onDirty }) {
               value={v.limit}
               onChange={(e) => form.set("limit", e.target.value)}
               unit={v.unit}
-              units={[["GB", "GiB"], ["TB", "TiB"]]}
+              units={[["TB", "TiB"], ["GB", "GiB"]]}
               unitLabel={T("额度单位")}
               onUnit={(u) => { if (!errors.limit) form.set("limit", String(+(Number(v.limit) * (u === "TB" ? 1 / 1024 : 1024)).toFixed(3))); form.set("unit", u) }}
             />
@@ -449,12 +468,7 @@ function BillingForm({ node, onSaved, onDirty }) {
           </div>
         </details>
       </fieldset>
-      <div className="inspector-actions">
-        <span className="dirty-note">{form.dirty ? T("有未保存的修改") : ""}</span>
-        <Button disabled={!form.dirty || busy} onClick={form.reset}>{T("放弃")}</Button>
-        <Button kind="primary" type="submit" busy={busy} disabled={!form.dirty || invalid}>{T("保存")}</Button>
-      </div>
-    </form>
+    </div>
   )
 }
 
@@ -476,12 +490,18 @@ function IntervalField({ value, onChange }) {
   )
 }
 
-function InstallPanel({ node, onToast }) {
+function InstallPanel({ node }) {
   const [interval, setInterval_] = useState("3")
   const [token, setToken] = useState("")
-  const [confirm, setConfirm] = useState(false)
-  const [busy, setBusy] = useState(false)
+  const reveal = useRef(null)
   const valid = !fmt.numericError(interval, { min: 3, max: 60, required: true })
+  // The new token is the answer to the press: it comes into view and takes
+  // the focus, so it is read out and cannot be missed below the fold.
+  useEffect(() => {
+    if (!token) return
+    reveal.current?.scrollIntoView({ block: "nearest" })
+    reveal.current?.focus()
+  }, [token])
   if (!canProvision()) return <Notice tone="warn" icon="lock">{T("请通过 HTTPS 域名访问面板后添加或安装节点。")}</Notice>
   return (
     <div className="inspector-form">
@@ -491,32 +511,21 @@ function InstallPanel({ node, onToast }) {
         <span className="field-label">{T("安装命令")}</span>
         <CodeBlock code={valid ? agentCommand(Number(interval)) : ""} disabled={!valid} empty={T("请填写有效的上报间隔。")} label={T("复制命令")} />
       </div>
-      {token && <TokenReveal token={token} />}
-      <div className="danger-zone">
-        <div>
-          <p className="danger-title">{T("换发凭证")}</p>
-          <p className="danger-detail">{T("旧凭证立即作废，Agent 掉线，需用新令牌重新启动 Agent。")}</p>
-        </div>
-        <Button kind="danger-ghost" icon="key-round" onClick={() => setConfirm(true)}>{T("换发")}</Button>
-      </div>
-      {confirm && (
-        <Confirm
-          title={T("给「{name}」换发凭证？", { name: node.name })}
-          detail={T("旧令牌会立即失效，已连接的 Agent 将断开。请在节点更新令牌后重新连接。")}
-          confirmLabel={T("换发凭证")}
-          busy={busy}
-          onClose={() => setConfirm(false)}
-          onConfirm={() => {
-            setBusy(true)
-            setTimeout(() => {
-              setBusy(false)
-              setConfirm(false)
-              setToken(`sample-token-not-valid-${node.id}${Math.random().toString(16).slice(2, 8)}`)
-              onToast(T("凭证已换发，请保存并更新 Agent"))
-            }, 600)
-          }}
-        />
-      )}
+      {token && <div ref={reveal} tabIndex={-1} className="reveal-anchor"><TokenReveal token={token} /></div>}
+      <DangerZone
+        title={T("换发凭证")}
+        detail={T("旧凭证立即作废，Agent 掉线，需用新令牌重新启动 Agent。")}
+        armedDetail={T("再按一次，「{name}」的旧令牌立即失效，已连接的 Agent 将断开。", { name: node.name })}
+        armedLabel={T("确认换发")}
+        busyLabel={T("正在换发…")}
+        icon="key-round"
+        onConfirm={() => new Promise((done) => setTimeout(() => {
+          setToken(`sample-token-not-valid-${node.id}${Math.random().toString(16).slice(2, 8)}`)
+          done()
+        }, 600))}
+      >
+        {T("换发")}
+      </DangerZone>
     </div>
   )
 }
@@ -528,7 +537,7 @@ function Overview({ node, beat, onTab, threshold }) {
   return (
     <div className="inspector-form">
       <div className="vitals vitals-2">
-        <VitalTile icon="cpu" label="CPU" value={f.cpu} unit="%" tone={fmt.tone(f.cpu)} sub={m ? T("负载 {load}", { load: m.load[0].toFixed(2) }) : node.cpu_cores ? `${node.cpu_cores} vCPU` : T("待上报")} spark={spark} get={(p) => p.cpu} max={100} beat={beat} color="var(--trend)" />
+        <VitalTile icon="cpu" label="CPU" value={f.cpu} unit="%" tone={fmt.tone(f.cpu)} sub={m ? T("负载 {load}", { load: m.load[0].toFixed(2) }) : node.cpu_cores ? `${node.cpu_cores} vCPU` : T("待上报")} meter={f.cpu} />
         <VitalTile icon="arrow-down-up" label={T("网络")} value={m ? <span className="vital-rates"><FlowValue dir="down" value={m.net_rx} /><FlowValue dir="up" value={m.net_tx} /></span> : null} sub={T("带宽 {bandwidth}", { bandwidth: fmt.bandwidth(node.bandwidth_down) })} spark={spark} get={(p) => p.rx} beat={beat} color="var(--flow-down)" />
       </div>
       <MeterRow label={T("内存")} pct={f.mem} detail={m ? fmt.pair(m.mem_used, m.mem_total) : "—"} />
@@ -558,18 +567,49 @@ function NodeInspector({ node, beat, initialTab = "overview", onClose, onOpen, o
   const panel = useRef(null)
   // Each tab opens at its top.
   useLayoutEffect(() => { panel.current?.closest(".dialog-body")?.scrollTo(0, 0) }, [tab])
-  const [deleting, setDeleting] = useState(false)
-  // Both forms stay mounted, so what was typed in one is still there after a
-  // look at another tab. Leaving the inspector with edits unsaved asks first.
-  const [dirty, setDirty] = useState({})
-  const mark = (key) => (value) => setDirty((d) => (!!d[key] === value ? d : { ...d, [key]: value }))
+  // Settings and billing are one form: both stay mounted, so what was typed in
+  // one is still there after a look at another tab, and one save at the foot
+  // of the sheet sends everything that changed. `rev` moves when a save lands
+  // or the edits are dropped, and the form starts again from the node as it
+  // then is.
+  const [rev, setRev] = useState(0)
+  const settingsFrom = useMemo(() => settingsInitial(node), [node.id, rev])
+  const billingFrom = useMemo(() => billingInitial(node), [node.id, rev])
+  const settings = useForm(settingsFrom), billing = useForm(billingFrom)
+  useLayoutEffect(() => {
+    if (!rev) return
+    settings.setValues(settingsFrom)
+    billing.setValues(billingFrom)
+  }, [rev])
+  const errors = { settings: settingsErrors(settings.values), billing: billingErrors(billing.values) }
+  const invalidTab = ["settings", "billing"].find((key) => Object.values(errors[key]).some(Boolean))
+  const dirty = settings.dirty || billing.dirty
+  const action = useAction()
+  const edited = [settings.dirty && T("设置"), billing.dirty && T("账单与流量")].filter(Boolean)
+  const save = (e) => {
+    e.preventDefault()
+    if (!dirty || action.busy) return
+    // An error on the other tab would otherwise hold the save with nothing to
+    // show for it: go to it.
+    if (invalidTab) {
+      setTab(invalidTab)
+      requestAnimationFrame(() => panel.current?.querySelector('[aria-invalid="true"]')?.focus())
+      return
+    }
+    action.start()
+    setTimeout(() => {
+      window.romiSim.update(node.id, { ...(settings.dirty ? settingsPatch(settings.values) : {}), ...(billing.dirty ? billingPatch(billing.values, billingFrom) : {}) })
+      setRev((r) => r + 1)
+      action.done()
+    }, 500)
+  }
+  const discard = () => { action.reset(); setRev((r) => r + 1) }
+  // Leaving the inspector with edits unsaved asks first.
   const [leaving, setLeaving] = useState(null)
-  const edited = [dirty.settings && T("设置"), dirty.billing && T("账单与流量")].filter(Boolean)
   const leave = (then) => (edited.length ? setLeaving(() => then) : then())
   const close = () => leave(onClose)
   const tabLabel = (text, on) => (on ? <>{text}<span className="tab-dot" role="img" aria-label={T("有未保存的修改")}></span></> : text)
-  const [busy, setBusy] = useState(false)
-  const f = nodeFacts(node)
+  const editing = tab === "settings" || tab === "billing"
   const head = (
     <div className="inspector-head">
       <div className="inspector-where">
@@ -599,11 +639,22 @@ function NodeInspector({ node, beat, initialTab = "overview", onClose, onOpen, o
           onChange={setTab}
           tabs={[
             { value: "overview", label: T("概览") },
-            { value: "settings", label: tabLabel(T("设置"), dirty.settings) },
-            { value: "billing", label: tabLabel(T("账单与流量"), dirty.billing) },
+            { value: "settings", label: tabLabel(T("设置"), settings.dirty) },
+            { value: "billing", label: tabLabel(T("账单与流量"), billing.dirty) },
             { value: "install", label: T("安装") },
           ]}
         />
+      }
+      footer={
+        (editing || dirty || action.phase !== "idle") && (
+          <SaveRow
+            form="inspector-form"
+            dirty={dirty}
+            action={action}
+            dirtyNote={editing && edited.length < 2 && edited[0] === (tab === "settings" ? T("设置") : T("账单与流量")) ? undefined : T("未保存：{tabs}", { tabs: edited.join(T("、")) })}
+            onDiscard={discard}
+          />
+        )
       }
       labelledBy="inspector-title"
       className="inspector"
@@ -611,9 +662,20 @@ function NodeInspector({ node, beat, initialTab = "overview", onClose, onOpen, o
     >
       <div ref={panel} role="tabpanel" id={`inspect-panel-${tab}`} aria-labelledby={`inspect-${tab}`} className="inspector-panel">
         {tab === "overview" && <Overview node={node} beat={beat} onTab={setTab} threshold={threshold} />}
-        <div hidden={tab !== "settings"}><SettingsForm node={node} onSaved={(t) => toast(t)} onDelete={() => setDeleting(true)} onDirty={mark("settings")} /></div>
-        <div hidden={tab !== "billing"}><BillingForm node={node} onSaved={(t) => toast(t)} onDirty={mark("billing")} /></div>
-        {tab === "install" && <InstallPanel node={node} onToast={(t) => toast(t)} />}
+        <form id="inspector-form" onSubmit={save} noValidate hidden={!editing}>
+          <div hidden={tab !== "settings"}>
+            <SettingsFields
+              key={rev}
+              node={node}
+              form={settings}
+              errors={errors.settings}
+              initial={settingsFrom}
+              onDelete={() => new Promise((done) => setTimeout(() => { transition(() => { window.romiSim.remove(node.id); onDeleted(node) }); done() }, 500))}
+            />
+          </div>
+          <div hidden={tab !== "billing"}><BillingFields form={billing} errors={errors.billing} /></div>
+        </form>
+        {tab === "install" && <InstallPanel node={node} />}
       </div>
       {leaving && (
         <Confirm
@@ -622,23 +684,6 @@ function NodeInspector({ node, beat, initialTab = "overview", onClose, onOpen, o
           confirmLabel={T("放弃修改")}
           onConfirm={() => { const then = leaving; setLeaving(null); then() }}
           onClose={() => setLeaving(null)}
-        />
-      )}
-      {deleting && (
-        <Confirm
-          title={T("删除节点「{name}」？", { name: node.name })}
-          detail={T("历史指标、流量记录和凭证一并删除，不可恢复。")}
-          confirmLabel={T("删除节点")}
-          busy={busy}
-          onClose={() => setDeleting(false)}
-          onConfirm={() => {
-            setBusy(true)
-            setTimeout(() => {
-              window.romiSim.remove(node.id)
-              setDeleting(false)
-              onDeleted(node)
-            }, 500)
-          }}
         />
       )}
     </Dialog>
@@ -697,7 +742,6 @@ function AddNodeFlow({ onClose, onOpen, beat }) {
       setBusy(false)
       setNode(window.romiSim.addNode(name.trim()))
       setStep(1)
-      toast(T("节点已添加"))
     }, 550)
   }
   const title = step === 0 ? T("添加节点") : step === 1 ? T("安装 Agent") : T("{name} 已上线", { name: live.name })
@@ -791,6 +835,7 @@ function AddNodeFlow({ onClose, onOpen, beat }) {
 
 function RegisterDialog({ reg, onClose, nodes, beat }) {
   const now = useNow(1000)
+  const [copied, copy] = useCopied()
   const left = reg.until ? Math.max(0, Math.round((reg.until - now) / 1000)) : 0
   const open = left > 0
   const clock = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`
@@ -803,7 +848,7 @@ function RegisterDialog({ reg, onClose, nodes, beat }) {
       footer={
         <>
           <Button onClick={onClose}>{T("关闭")}</Button>
-          {open && <Button kind="primary" icon="copy" onClick={() => copyText(registrationCommand(reg.key))}>{T("复制命令")}</Button>}
+          {open && <CopyButton kind="primary" state={copied} label={T("复制命令")} onClick={() => copy(registrationCommand(reg.key), document.querySelector(".register-command pre"))} />}
         </>
       }
     >
@@ -822,7 +867,7 @@ function RegisterDialog({ reg, onClose, nodes, beat }) {
             </div>
             <Button size="sm" onClick={reg.close}>{T("立即关闭")}</Button>
           </div>
-          <div className="field">
+          <div className="field register-command">
             <span className="field-label">{T("安装命令")}</span>
             <CodeBlock code={registrationCommand(reg.key)} label={T("复制")} />
           </div>
@@ -862,7 +907,6 @@ function useRegisterWindow() {
     open() {
       const sinceId = Math.max(0, ...window.romiSim.nodes().map((n) => n.id))
       setState({ key: "sample-register-key-not-valid", until: Date.now() + 3600 * 1000, sinceId })
-      toast(T("注册窗口已开启"))
       // Stand-in for a machine running the command during the window.
       timers.current.push(setTimeout(() => {
         // The Hub names a registered node node-<6 random lowercase letters or
@@ -873,7 +917,6 @@ function useRegisterWindow() {
     },
     close() {
       setState({ key: "", until: 0, sinceId: 0 })
-      toast(T("注册窗口已关闭"))
     },
   }
 }

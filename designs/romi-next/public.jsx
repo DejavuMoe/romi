@@ -16,19 +16,20 @@ function zoneLabel(date = new Date()) {
   return `UTC${off < 0 ? "−" : "+"}${hh}:${mm}`
 }
 
-// `nodes` is null until the list is known.
-function Footer({ nodes, connected, theme, tone }) {
+// `nodes` is null until the list is known. The connection is mentioned only
+// when it is not current, which is also the one place a node's page says so.
+function Footer({ nodes, connected, theme }) {
   const regions = new Set((nodes || []).map((n) => n.country).filter(Boolean)).size
   return (
     <footer className="footer">
       <div className="footer-inner">
         <div className="footer-meta">
-          <span className="brand footer-brand"><Brand tone={tone} version={window.romiFixtures.version} /></span>
           <ul className="footer-facts">
-            <li><LiveBadge connected={connected} updated={window.romiSim.updated()} clock={false} /></li>
+            <li className="footer-live"><LiveBadge connected={connected} updated={window.romiSim.updated()} clock={false} /></li>
             <li className="num">{nodes ? <>{T("{n} 个节点", { n: nodes.length })} · {T("{n} 个国家/地区", { n: regions })}</> : "—"}</li>
             <li className="num">{T("时间按 {zone} 显示", { zone: zoneLabel() })}</li>
           </ul>
+          <Powered version={window.romiFixtures.version} />
         </div>
         <DayMap nodes={nodes || []} theme={theme} label={T("昼夜与节点位置")} />
       </div>
@@ -60,7 +61,10 @@ function PublicApp() {
     if (state === "loading") setState("ready")
   }, [])
 
-  const nodes = scenario === "empty" ? [] : all.filter((n) => n.public).map(anonymous)
+  // Signed in, the status page lists the private nodes too and reaches further
+  // back in history. It still shows nothing the panel keeps to itself.
+  const signedIn = scenario === "signed-in"
+  const nodes = scenario === "empty" ? [] : all.filter((n) => signedIn || n.public).map(anonymous)
   const known = state === "ready"
   const tone = fleetTone(known ? nodes : null, connected)
   useFavicon(tone)
@@ -88,7 +92,7 @@ function PublicApp() {
   let content
   if (route[0] === "node") {
     content = selected ? (
-      <NodeDetail node={selected} beat={tick} theme={theme} onBack={() => go("")} scenarioState={scenario} />
+      <NodeDetail node={selected} beat={tick} theme={theme} extended={signedIn} onBack={() => go("")} scenarioState={scenario} />
     ) : (
       <Empty icon="map-pin" title={T("节点不存在")} detail={T("它可能未公开或已被删除。")} action={T("返回全部节点")} onAction={() => go("")} />
     )
@@ -104,7 +108,7 @@ function PublicApp() {
         state={state}
         connected={connected}
         updated={updated}
-        onRetry={() => new Promise((done) => setTimeout(() => { setState("ready"); toast(T("已重新加载")); done() }, 900))}
+        onRetry={() => new Promise((done) => setTimeout(() => { setState("ready"); done() }, 900))}
       />
     )
   }
@@ -126,16 +130,15 @@ function PublicApp() {
             <IconButton className="search-trigger-icon" label={T("搜索节点")} icon="search" onClick={() => setPalette(true)} />
             <LangButton />
             <ThemeButton theme={theme} onToggle={toggleTheme} />
-            <a className="btn btn-ghost" href="index.html?state=login">{T("登录")}</a>
+            {signedIn ? <a className="btn btn-ghost" href="index.html">{T("后台")}</a> : <a className="btn btn-ghost" href="index.html?state=login">{T("登录")}</a>}
           </div>
         </div>
       </header>
       <main id="main" className="page" tabIndex={-1} data-screen-id={route[0] === "node" ? "node-detail" : "public"}>
         {content}
       </main>
-      <Footer nodes={known ? nodes : null} connected={connected} theme={theme} tone={tone} />
+      <Footer nodes={known ? nodes : null} connected={connected} theme={theme} />
       {palette && <Palette items={nodeItems(nodes, open)} onClose={() => setPalette(false)} />}
-      <Toasts />
     </>
   )
 }

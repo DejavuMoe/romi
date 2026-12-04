@@ -38,30 +38,45 @@ function Mark({ size = 22, tone = "ok", beat }) {
 }
 
 // Mark and name together; the name is the site's own.
-function Brand({ name = "romi", tone, beat, size, version }) {
+function Brand({ name = "romi", tone, beat, size }) {
   return (
     <>
       <Mark tone={tone} beat={beat} size={size} />
       <span className="brand-name">{name}</span>
-      {version && <span className="brand-version num">{version}</span>}
     </>
   )
 }
 
+// What runs the site, and which release of it: one line, the same in every
+// language, set on a single baseline.
+const PROJECT_URL = "https://github.com/DejavuMoe/romi"
+function Powered({ version }) {
+  return (
+    <p className="powered">
+      <span>Powered by</span>
+      <a className="powered-brand" href={PROJECT_URL} target="_blank" rel="noreferrer">
+        <Mark size={16} />
+        <span className="powered-name">romi</span>
+        {version && <span className="powered-version num">{version}</span>}
+      </a>
+    </p>
+  )
+}
+
 const Button = React.forwardRef(function Button(
-  { kind = "secondary", size, icon, iconAfter, busy, className, children, type = "button", ...rest },
+  { kind = "secondary", size, icon, iconAfter, busy, done, className, children, type = "button", ...rest },
   ref,
 ) {
   return (
     <button
       ref={ref}
       type={type}
-      className={cx("btn", `btn-${kind}`, size && `btn-${size}`, busy && "is-busy", className)}
+      className={cx("btn", `btn-${kind}`, size && `btn-${size}`, busy && "is-busy", done && "is-done", className)}
       aria-busy={busy || undefined}
       {...rest}
       disabled={rest.disabled || busy}
     >
-      {busy ? <Icon name="loader-circle" className="spin" /> : icon && <Icon name={icon} />}
+      {busy ? <Icon name="loader-circle" className="spin" /> : done ? <Icon name="check" /> : icon && <Icon name={icon} />}
       {children && <span className="btn-label">{children}</span>}
       {iconAfter && <Icon name={iconAfter} />}
     </button>
@@ -90,12 +105,11 @@ const useId = (prefix = "f") => {
 }
 
 // Label above, one message line below that holds the hint or, in its place, the
-// error, so a refusal never moves the controls around it.
-// A field that can report an error keeps a line for it, so a message that
-// appears never pushes the controls below.
+// error. A field with neither has no line: fields then follow each other at
+// one distance, and an error that appears takes its line when it is needed.
 function Field(props) {
   const { label, hint, error, children, className, htmlFor, optional, inline } = props
-  const reserve = hint || error || "error" in props
+  const reserve = hint || error
   const id = useId("field")
   const control = htmlFor || `${id}-control`
   const messageId = `${id}-message`
@@ -511,102 +525,193 @@ function Confirm({ title, detail, confirmLabel = T("确认"), danger = true, onC
   )
 }
 
-// Toasts: one live region, newest last. A confirmation dismisses itself; a
-// failure stays until it is closed, since it is the only record of what went
-// wrong and three seconds is not long enough to read one while doing
-// something else.
-const toastStore = { items: [], listeners: new Set(), seq: 0 }
-function dismissToast(id) {
-  toastStore.items = toastStore.items.filter((t) => t.id !== id)
-  toastStore.listeners.forEach((fn) => fn(toastStore.items))
+// What an action is doing, said where it was asked for: busy while it runs,
+// done for a moment once it has, or the reason it failed until the next try.
+// Nothing is announced anywhere else on the page.
+const DONE_MS = 2000
+function useAction() {
+  const [state, setState] = useState({ phase: "idle", message: "" })
+  const timer = useRef(0)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const settle = (phase, message = "") => {
+    clearTimeout(timer.current)
+    setState({ phase, message })
+    if (phase === "done") timer.current = setTimeout(() => setState({ phase: "idle", message: "" }), DONE_MS)
+  }
+  return {
+    ...state,
+    busy: state.phase === "busy",
+    isDone: state.phase === "done",
+    failed: state.phase === "failed",
+    start: () => settle("busy"),
+    done: (message) => settle("done", message),
+    fail: (message) => settle("failed", message),
+    reset: () => settle("idle"),
+  }
 }
-function toast(text, tone = "ok") {
-  const id = ++toastStore.seq
-  toastStore.items = [...toastStore.items, { id, text, tone }].slice(-3)
-  toastStore.listeners.forEach((fn) => fn(toastStore.items))
-  if (tone !== "bad") setTimeout(() => dismissToast(id), 3200)
+
+// The line beside a card's or a sheet's actions: why the last one failed, that
+// it worked, what is still unsaved, or a standing note, in that order.
+function ActionNote({ action, dirty, dirtyNote, note }) {
+  if (action && action.failed)
+    return <span className="action-note" data-tone="bad" role="alert"><Icon name="circle-alert" size={14} /><span>{action.message}</span></span>
+  if (action && action.isDone)
+    return <span className="action-note" data-tone="ok" role="status"><Icon name="check" size={14} /><span>{action.message || T("已保存")}</span></span>
+  return <span className="action-note">{dirty ? dirtyNote || T("有未保存的修改") : note}</span>
 }
-function Toasts() {
-  const [items, setItems] = useState(toastStore.items)
-  useEffect(() => {
-    toastStore.listeners.add(setItems)
-    return () => toastStore.listeners.delete(setItems)
-  }, [])
+
+// The one save row: the note, then discard and save at the bottom right. Save
+// waits for a change; `children` are the other actions, placed before the pair.
+function SaveRow({ dirty, action, invalid, note, dirtyNote, onDiscard, children, form }) {
+  const busy = !!action && action.busy
   return (
-    <div className="toasts" role="status" aria-live="polite">
-      {items.map((t) => (
-        <div key={t.id} className="toast" data-tone={t.tone} role={t.tone === "bad" ? "alert" : undefined}>
-          <Icon name={t.tone === "bad" ? "circle-alert" : t.tone === "info" ? "info" : "circle-check"} />
-          <span>{t.text}</span>
-          {t.tone === "bad" && (
-            <button type="button" className="toast-close" aria-label={T("关闭")} onClick={() => dismissToast(t.id)}>
-              <Icon name="x" size={14} />
-            </button>
-          )}
-        </div>
-      ))}
+    <div className="inspector-actions">
+      <ActionNote action={action} dirty={dirty} dirtyNote={dirtyNote} note={note} />
+      {children}
+      <Button disabled={!dirty || busy} onClick={onDiscard}>{T("放弃")}</Button>
+      <Button kind="primary" type="submit" form={form} busy={busy} done={!!action && action.isDone && !dirty} disabled={!dirty || invalid}>{T("保存")}</Button>
     </div>
   )
 }
 
-async function copyText(text, what = T("已复制")) {
+// An action that cannot be taken back is asked for twice, in the same place.
+// The first press arms the button, which then says what the next press does;
+// it stands down by itself after a few seconds, on Escape, or when focus moves
+// on. A second press that lands at once is the tail of a double click, not an
+// answer, and is ignored. No dialog opens and nothing is announced afterwards:
+// what was removed going away is the answer.
+const ARMED_MS = 4000
+const ARMED_GUARD_MS = 350
+function ArmedButton({ children, armedLabel = T("确认删除"), busyLabel, icon = "trash-2", size, kind = "danger-ghost", onConfirm, onArmed, className, ...rest }) {
+  const [armed, setArmed] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const at = useRef(0)
+  const alive = useRef(true)
+  useEffect(() => () => { alive.current = false }, [])
+  const set = (value) => { setArmed(value); onArmed && onArmed(value) }
+  useEffect(() => {
+    if (!armed || busy) return
+    const t = setTimeout(() => set(false), ARMED_MS)
+    return () => clearTimeout(t)
+  }, [armed, busy])
+  const press = () => {
+    if (!armed) {
+      at.current = performance.now()
+      return set(true)
+    }
+    if (performance.now() - at.current < ARMED_GUARD_MS) return
+    const pending = onConfirm()
+    if (!pending || typeof pending.then !== "function") return set(false)
+    setBusy(true)
+    pending.then(() => {}, () => {}).then(() => { if (alive.current) { setBusy(false); set(false) } })
+  }
+  return (
+    <Button
+      kind={armed ? "danger" : kind}
+      size={size}
+      icon={icon}
+      busy={busy}
+      className={cx("btn-armed", armed && !busy && "is-armed", className)}
+      onClick={press}
+      onBlur={() => armed && !busy && set(false)}
+      onKeyDown={(e) => { if (e.key === "Escape" && armed && !busy) { e.stopPropagation(); set(false) } }}
+      {...rest}
+    >
+      {busy ? busyLabel || armedLabel : armed ? armedLabel : children}
+    </Button>
+  )
+}
+
+// A destructive action with what it costs said beside it. Armed, the line
+// names exactly what the next press removes.
+function DangerZone({ title, detail, armedDetail, error, children, ...button }) {
+  const [armed, setArmed] = useState(false)
+  return (
+    <div className="danger-zone" data-armed={armed || undefined}>
+      <div>
+        <p className="danger-title">{title}</p>
+        {error
+          ? <p className="danger-detail is-error" role="alert">{error}</p>
+          : <p className="danger-detail" role={armed ? "status" : undefined}>{armed ? armedDetail || detail : detail}</p>}
+      </div>
+      <ArmedButton onArmed={setArmed} {...button}>{children}</ArmedButton>
+    </div>
+  )
+}
+
+// Copies, and says whether it could. Where the clipboard is out of reach the
+// caller selects the text instead, so the keyboard shortcut still works.
+async function copyText(text) {
   try {
     await navigator.clipboard.writeText(text)
-    toast(what)
     return true
   } catch (_) {
-    toast(T("无法访问剪贴板，请手动选择并复制"), "bad")
     return false
   }
+}
+function selectText(el) {
+  if (!el) return
+  const range = document.createRange()
+  range.selectNodeContents(el)
+  const selection = getSelection()
+  selection.removeAllRanges()
+  selection.addRange(range)
+}
+// "copied" or "failed" for a moment after a copy, then nothing.
+function useCopied(ms = 1600) {
+  const [state, setState] = useState("")
+  const timer = useRef(0)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const copy = async (text, el) => {
+    const ok = await copyText(text)
+    if (!ok) selectText(el)
+    clearTimeout(timer.current)
+    setState(ok ? "copied" : "failed")
+    timer.current = setTimeout(() => setState(""), ok ? ms : 4000)
+    return ok
+  }
+  return [state, copy]
 }
 
 // A value with its copy control beside it; the control shows on hover and focus,
 // and stays faintly visible on touch screens.
 function CopyValue({ value, label, empty = T("未上报"), mono = true, className }) {
-  const [done, setDone] = useState(false)
+  const [state, copy] = useCopied(1400)
+  const text = useRef(null)
   if (!value) return <span className={cx("copy-value is-empty", className)}>{empty}</span>
   return (
-    <span className={cx("copy-value", mono && "mono", className)}>
-      <span className="copy-text">{value}</span>
+    <span className={cx("copy-value", mono && "mono", className)} data-copy={state || undefined}>
+      <span className="copy-text" ref={text}>{value}</span>
       <button
         type="button"
         className="copy-button"
         aria-label={T("复制{label}", { label })}
-        onClick={async (e) => {
-          e.stopPropagation()
-          if (await copyText(value)) {
-            setDone(true)
-            setTimeout(() => setDone(false), 1400)
-          }
-        }}
+        onClick={(e) => { e.stopPropagation(); copy(value, text.current) }}
       >
-        <Icon name={done ? "check" : "copy"} size={14} />
+        <Icon name={state === "copied" ? "check" : state === "failed" ? "circle-alert" : "copy"} size={14} />
       </button>
+      <span className="sr-only" role="status">{state === "copied" ? T("已复制") : state === "failed" ? T("无法访问剪贴板，已选中文本，请手动复制") : ""}</span>
     </span>
   )
 }
 
 // A block of command text with its own copy action.
 function CodeBlock({ code, label, disabled, empty }) {
-  const [done, setDone] = useState(false)
+  const [state, copy] = useCopied()
+  const pre = useRef(null)
   return (
     <div className={cx("code-block", disabled && "is-disabled")}>
-      <pre>{disabled ? empty : code}</pre>
-      {!disabled && (
-        <Button
-          size="sm"
-          icon={done ? "check" : "copy"}
-          onClick={async () => {
-            if (await copyText(code)) {
-              setDone(true)
-              setTimeout(() => setDone(false), 1600)
-            }
-          }}
-        >
-          {done ? T("已复制") : label}
-        </Button>
-      )}
+      <pre ref={pre}>{disabled ? empty : code}</pre>
+      {!disabled && <CopyButton size="sm" state={state} label={label} onClick={() => copy(code, pre.current)} />}
     </div>
+  )
+}
+// The copy action as a labelled button: the label says what happened.
+function CopyButton({ state, label, ...rest }) {
+  return (
+    <Button icon={state === "copied" ? "check" : state === "failed" ? "circle-alert" : "copy"} {...rest}>
+      <span role="status">{state === "copied" ? T("已复制") : state === "failed" ? T("已选中，请手动复制") : label}</span>
+    </Button>
   )
 }
 
@@ -619,14 +724,21 @@ function StatusDot({ status, beat, size }) {
     </span>
   )
 }
-function StatusBadge({ node, beat, compact }) {
+// `since` adds how long a node has been away, where no other line says it.
+function StatusBadge({ node, beat, compact, since }) {
   const status = fmt.connection(node)
+  const gap = since && (status === "offline" || status === "reconnecting") ? awayFor(node) : ""
   return (
     <span className={cx("status", compact && "status-compact")} data-status={status}>
       <StatusDot status={status} beat={beat} />
-      <span>{fmt.CONNECTION[status]}</span>
+      <span>{fmt.CONNECTION[status]}{gap && <span className="status-since num"> · {gap}</span>}</span>
     </span>
   )
+}
+// How long ago a node that is not reporting was last heard from.
+function awayFor(node) {
+  const gap = Math.max(0, Date.now() / 1000 - node.last_seen)
+  return gap < 3600 ? T("{m} 分钟", { m: Math.max(1, Math.round(gap / 60)) }) : fmt.uptime(gap)
 }
 
 // Download or upload: a coloured arrow, and the word for screen readers.
@@ -663,26 +775,6 @@ function Region({ code, full }) {
   )
 }
 
-// Whether it is day or night where the node is, from the sun's position now.
-const SKY = {
-  day: { icon: "sun", label: "当地白天" },
-  night: { icon: "moon", label: "当地夜间" },
-  dawn: { icon: "sunrise", label: "当地黎明" },
-  dusk: { icon: "sunset", label: "当地黄昏" },
-}
-function LocalSky({ code, text }) {
-  useNow(60000)
-  const sky = window.romiGeo.sky(code)
-  if (!sky) return null
-  const s = { ...SKY[sky], label: T(SKY[sky].label) }
-  return (
-    <span className="sky" data-sky={sky} role={text ? undefined : "img"} aria-label={text ? undefined : s.label} data-tip-text={s.label}>
-      <Icon name={s.icon} size={14} />
-      {text && <span>{s.label}</span>}
-    </span>
-  )
-}
-
 // A bar whose fill carries the level; the number beside it says it in words.
 function Meter({ value, tone, thin, marker, label }) {
   const t = tone || fmt.tone(value)
@@ -695,17 +787,17 @@ function Meter({ value, tone, thin, marker, label }) {
   )
 }
 
-// A level in a table cell: the figure over its thin bar, or beside a trace
-// given in the bar's place. `inline` sets label, bar and figure on one line.
-// A percentage takes its level's colour; a figure given as `text` does not.
-function MeterCell({ label, value, text, tone, trend, inline }) {
+// A level in a table cell: the figure over its thin bar. `inline` sets label,
+// bar and figure on one line. A percentage takes its level's colour; a figure
+// given as `text` does not.
+function MeterCell({ label, value, text, tone, inline }) {
   const level = fmt.tone(value)
   const figure = <b className="num">{text ?? (value == null ? "—" : `${Math.round(value)}%`)}</b>
-  const bar = trend || <Meter value={value} thin tone={tone || level} />
+  const bar = <Meter value={value} thin tone={tone || level} />
   return (
-    <span className={cx("meter-cell", trend && "meter-cell-trend", inline && "meter-cell-inline")} data-tone={text == null ? level : undefined}>
+    <span className={cx("meter-cell", inline && "meter-cell-inline")} data-tone={text == null ? level : undefined}>
       {inline && <span className="meter-cell-label">{label}</span>}
-      {inline || trend ? <>{bar}{figure}</> : <>{figure}{bar}</>}
+      {inline ? <>{bar}{figure}</> : <>{figure}{bar}</>}
     </span>
   )
 }
@@ -774,10 +866,11 @@ function useNow(ms = 1000) {
   return now
 }
 
-// How fresh the page is: the time of the last push while they keep coming, how
-// long one is overdue after ten seconds without, and where the data stopped
-// once the connection is gone. `clock={false}` leaves the time out where the
-// line is short.
+// Says when the page is not current, and nothing while it is: pushes arriving
+// on time are the normal case and need no label. It reads how long a push is
+// overdue after ten seconds without one, that the page has fallen back to
+// polling, or where the data stopped once the connection is gone.
+// `clock={false}` leaves the time out where the line is short.
 const PUSH_OVERDUE = 10
 function LiveBadge({ connected, updated, clock = true }) {
   const now = useNow(1000)
@@ -786,6 +879,7 @@ function LiveBadge({ connected, updated, clock = true }) {
   // The live stream is down but the list is still being fetched: slower, not
   // stopped, and said as such.
   const polling = !connected && window.romiSim.polling()
+  if (connected && !lagging) return null
   return (
     <span className="live" data-live={polling ? "poll" : !connected ? "false" : lagging ? "lag" : "true"}>
       <span className="live-dot"></span>
@@ -796,13 +890,8 @@ function LiveBadge({ connected, updated, clock = true }) {
         </>
       ) : !connected ? (
         <span className="num">{clock && updated > 0 ? T("已断开 · {time}", { time: fmt.clock(updated) }) : T("已断开")}</span>
-      ) : lagging ? (
-        <span className="num">{T("数据延迟 {n} 秒", { n: late })}</span>
       ) : (
-        <>
-          <span>{T("实时")}</span>
-          {clock && updated > 0 && <span className="live-clock num">· {fmt.clock(updated)}</span>}
-        </>
+        <span className="num">{T("数据延迟 {n} 秒", { n: late })}</span>
       )}
     </span>
   )
@@ -991,7 +1080,8 @@ const scenario = new URLSearchParams(location.search).get("state") || "ready"
 
 Object.assign(window, {
   cx, reduceMotion, Icon, Mark, Brand, Button, IconButton, Kbd, Field, Input, PasswordInput, Textarea, Select, UnitInput, SearchField, Switch, Check,
-  Segmented, Tabs, Dialog, Confirm, toast, Toasts, copyText, CopyValue, CodeBlock, StatusDot, StatusBadge, DirMark, DirValue, Region, LocalSky,
+  Segmented, Tabs, Dialog, Confirm, useAction, ActionNote, SaveRow, ArmedButton, DangerZone, copyText, useCopied, CopyButton, CopyValue, CodeBlock, StatusDot, StatusBadge, awayFor,
+  DirMark, DirValue, Region, Powered,
   Meter, MeterCell, LiveBadge, Empty, Notice, useFleet, useNow, AnimatedNumber, Quantity, useTheme, ThemeButton, useLocale, LangButton, transition, useRoute,
   fleetTone, useFavicon, useHotkey, useId, scenario, useOverlay,
 })

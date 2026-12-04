@@ -191,6 +191,17 @@
   font-size: var(--fs-base);
   letter-spacing: 0;
 }
+/* How many cards are set aside, and the way back to them. */
+.attention-aside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px 8px;
+  margin-left: auto;
+  color: var(--text-3);
+  font-size: var(--fs-md);
+}
 /* Rows of --cols cards; a shorter last row stretches to the full width. */
 .attention-list {
   display: flex;
@@ -204,16 +215,43 @@
 .attention-card {
   position: relative;
   display: grid;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line), var(--shadow-1);
+  transition: box-shadow var(--t) var(--ease), transform var(--t) var(--ease);
+  overflow: hidden;
+}
+/* The card opens its node; the corner sets the card aside. */
+.attention-open {
+  display: grid;
   align-content: start;
   gap: 8px;
   padding: 12px 14px;
   border: 0;
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--line), var(--shadow-1);
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
   text-align: left;
-  transition: box-shadow var(--t) var(--ease), transform var(--t) var(--ease);
-  overflow: hidden;
+}
+.attention-open:focus-visible {
+  outline-offset: -2px;
+}
+.attention-dismiss {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-3);
+}
+.attention-dismiss:hover {
+  background: var(--surface-3);
+  color: var(--text);
 }
 .attention-card::before {
   content: "";
@@ -238,6 +276,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  /* Only the name gives way to the corner button; the reasons run the full width. */
+  padding-right: 24px;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -581,6 +621,11 @@
   border-top: 1px solid var(--line);
   min-width: 0;
 }
+/* The first group of a tab starts under the tab bar, which already rules it off. */
+.inspector-form > .form-set:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
 .form-set legend {
   float: left;
   display: flex;
@@ -642,10 +687,13 @@
   border-top: 1px solid var(--line);
   background: var(--surface);
 }
-.dirty-note {
-  margin-right: auto;
-  color: var(--text-3);
-  font-size: var(--fs-md);
+/* The sheet's own foot carries its one save row. */
+.dialog-foot > .inspector-actions {
+  flex: 1;
+  position: static;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 .danger-zone {
   display: flex;
@@ -665,12 +713,27 @@
   color: var(--text-3);
   font-size: var(--fs-md);
 }
-.danger-link {
-  justify-self: start;
+.danger-zone[data-armed] {
+  background: var(--bad-soft);
+}
+.danger-zone[data-armed] .danger-detail,
+.danger-detail.is-error {
   color: var(--bad-ink);
 }
-.danger-link:hover {
-  background: var(--bad-soft);
+.danger-zone .btn {
+  flex: none;
+}
+.clear-secret {
+  align-self: flex-start;
+  justify-self: start;
+}
+/* Where a newly issued token lands the focus; the block inside draws itself. */
+.reveal-anchor:focus {
+  outline: none;
+}
+/* Said only when a pick or a restore has something to say. */
+.dropzone-note:empty {
+  display: none;
 }
 .disclosure {
   border-radius: var(--r-md);
@@ -1182,6 +1245,15 @@
   display: flex;
   flex-direction: column;
 }
+/* In a card shorter than its neighbour the preview takes the height left over,
+   so the card ends at its actions and not in a gap. */
+.card > .inspector-form > .template {
+  flex: 1 1 auto;
+  grid-template-rows: auto auto 1fr;
+}
+.card > .inspector-form > .template > .template-preview {
+  align-content: start;
+}
 .card > .inspector-form > .inspector-actions,
 .card > .inspector-actions,
 .card > .card-foot {
@@ -1336,6 +1408,21 @@
 .maint-block {
   display: grid;
   gap: 12px;
+}
+/* The schedule is a row like the one above it: what it is at the left, the
+   control at the right. */
+.maint-select {
+  flex: none;
+  width: 160px;
+}
+/* A card shorter than its neighbour spreads to the shared height: the figures
+   sit on the card's foot, and nothing is left blank under them. */
+.db-card > .facts {
+  margin-top: auto;
+}
+.card > .queue {
+  flex: 1 1 auto;
+  align-content: space-between;
 }
 
 /* security */
@@ -1681,19 +1768,16 @@
   .steps li span:last-child {
     display: none;
   }
-  /* A swiped card comes to rest on the page margin, not the screen edge. */
-  .attention-list {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: 16px;
-    margin: 0 -16px;
-    padding: 4px 16px 6px;
-    scrollbar-width: none;
-  }
   .attention-list > .attention-card {
-    flex: 0 0 78%;
-    scroll-snap-align: start;
+    flex: 1 1 100%;
+  }
+  .attention-aside {
+    flex-basis: 100%;
+    justify-content: flex-start;
+    margin-left: 0;
+  }
+  .attention-head {
+    flex-wrap: wrap;
   }
 }
 @media (pointer: coarse), (max-width: 767px) {
@@ -1709,6 +1793,16 @@
   .view-option,
   .login-back {
     min-height: 44px;
+  }
+  /* The corner that sets a card aside is a full touch target. */
+  .attention-dismiss {
+    top: 0;
+    right: 0;
+    width: 44px;
+    height: 44px;
+  }
+  .attention-name {
+    padding-right: 32px;
   }
   /* The name's line is as tall as the button here, so both start together. */
   .at-actions .btn {
