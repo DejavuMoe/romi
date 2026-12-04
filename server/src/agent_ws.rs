@@ -970,21 +970,28 @@ mod tests {
     /// running totals, while history takes one row on the minute boundary.
     #[test]
     fn a_burst_of_reports_moves_the_live_view_but_writes_one_history_row() {
-        let app = app();
-        let (id, _held) = connect(&app);
-        let minute = clock::now() / 60 * 60;
-        // A session already running when this minute opened: the first report of
-        // a new one lands within a minute already accounted for, which is the
-        // reconnect case below.
-        with_state(&app, id, |state| state.last_minute -= 1);
+        // The reports are stamped with the wall clock. A run that straddles a
+        // minute boundary is not the case under test, so it is repeated.
+        let (app, id, minute, metrics, last_minute, _held) = loop {
+            let app = app();
+            let (id, held) = connect(&app);
+            let minute = clock::now() / 60 * 60;
+            // A session already running when this minute opened: the first report
+            // of a new one lands within a minute already accounted for, which is
+            // the reconnect case below.
+            with_state(&app, id, |state| state.last_minute -= 1);
 
-        dispatch(&app, id, "1.2.3.4", &report_json("boot-a", 1_000, 500)).unwrap();
-        dispatch(&app, id, "1.2.3.4", &report_json("boot-a", 3_000, 1_500)).unwrap();
+            dispatch(&app, id, "1.2.3.4", &report_json("boot-a", 1_000, 500)).unwrap();
+            dispatch(&app, id, "1.2.3.4", &report_json("boot-a", 3_000, 1_500)).unwrap();
 
-        let (metrics, last_minute) = {
-            let handle = agent(&app, id);
-            let state = handle.lock_state();
-            (state.metrics.clone(), state.last_minute)
+            let (metrics, last_minute) = {
+                let handle = agent(&app, id);
+                let state = handle.lock_state();
+                (state.metrics.clone(), state.last_minute)
+            };
+            if clock::now() / 60 * 60 == minute {
+                break (app, id, minute, metrics, last_minute, held);
+            }
         };
         assert_eq!(metrics["cpu"], 12.5);
         // The first report establishes the baseline, so only the second counts.
