@@ -1190,7 +1190,9 @@ textarea::-webkit-resizer {
   box-shadow: var(--shadow-3);
   font-weight: 500;
   animation: toast-in var(--t-slow) var(--spring);
-  pointer-events: auto;
+  /* A toast that stays must not cover what is under it: presses pass through
+     to the page, and only its close button takes them. */
+  pointer-events: none;
 }
 .toast .icon {
   color: var(--ok);
@@ -1202,6 +1204,7 @@ textarea::-webkit-resizer {
   color: var(--accent-line);
 }
 .toast-close {
+  pointer-events: auto;
   display: grid;
   place-items: center;
   flex: none;
