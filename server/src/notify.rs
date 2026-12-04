@@ -545,6 +545,27 @@ pub async fn watch(app: Shared) {
 /// silent in both directions. Nothing is recorded as announced while no channel
 /// is configured, so configuring one afterwards still reports nodes already down
 /// and traffic already past a step.
+/// Records that a node's absence has been announced (`since` is its last
+/// report) or, with 0, that its return has. Returns whether it was stored.
+///
+/// A failure costs this node's alert for one sweep and nothing else: the mark
+/// is what says an alert was sent, so the node is tried again next time, while
+/// the nodes already marked in this pass still get theirs. Ending the sweep
+/// here would leave those recorded as announced with nothing delivered.
+fn mark(app: &App, id: i64, since: i64) -> bool {
+    #[cfg(test)]
+    if tests::FAIL_MARK.with(|node| node.get() == id) {
+        return false;
+    }
+    match app.db.set_down_since(id, since) {
+        Ok(()) => true,
+        Err(e) => {
+            warn!("node {id}: its alert state could not be stored, retrying next sweep: {e:#}");
+            false
+        }
+    }
+}
+
 fn sweep(app: &App, watch: &mut Watch, now: i64) -> Result<Vec<Note>> {
     let online: HashSet<i64> = app.agents.read().unwrap_or_else(|e| e.into_inner()).keys().copied().collect();
     let nodes = app.db.nodes()?;
@@ -565,8 +586,7 @@ fn sweep(app: &App, watch: &mut Watch, now: i64) -> Result<Vec<Note>> {
             if watch.absent.remove(&node.id).is_some_and(|since| now - since >= grace) {
                 watch.returned.insert(node.id, now);
             }
-            if node.down_since > 0 {
-                app.db.set_down_since(node.id, 0)?;
+            if node.down_since > 0 && mark(app, node.id, 0) {
                 up.push((node.name.as_str(), format!("离线 {}", span(now - node.down_since))));
             }
             continue;
@@ -579,8 +599,12 @@ fn sweep(app: &App, watch: &mut Watch, now: i64) -> Result<Vec<Note>> {
         let since = *watch.absent.entry(node.id).or_insert(now);
         let flapping = watch.returned.get(&node.id).is_some_and(|back| since - back < FLAP_WINDOW);
         let wait = if flapping { FLAP_GRACE } else { grace };
-        if armed && node.notify && node.down_since == 0 && now - since >= wait {
-            app.db.set_down_since(node.id, node.last_seen)?;
+        if armed
+            && node.notify
+            && node.down_since == 0
+            && now - since >= wait
+            && mark(app, node.id, node.last_seen)
+        {
             down.push((node.name.as_str(), format!("最后上报 {}", clock(node.last_seen))));
         }
     }
@@ -666,8 +690,40 @@ mod tests {
     use crate::agent_ws::Agent;
     use crate::db::{Db, Node, NodePatch, TrafficPatch};
 
+    thread_local! {
+        /// The node whose next announcement mark fails, as a write refused
+        /// behind a database replacement would.
+        pub(super) static FAIL_MARK: std::cell::Cell<i64> = const { std::cell::Cell::new(0) };
+    }
+
     fn app() -> App {
         App::for_test(Db::open(":memory:").unwrap())
+    }
+
+    /// A mark that cannot be stored must cost that node's alert only, and only
+    /// until the next sweep: the nodes already marked in the same pass are
+    /// recorded as announced, so dropping their alerts would leave them silent
+    /// for good and later report a return nobody was told about.
+    #[test]
+    fn one_failed_mark_does_not_lose_the_alerts_already_recorded() {
+        let app = app();
+        with_channel(&app);
+        let now = 1_000_000;
+        node(&app, "a", true, now - 10);
+        let b = node(&app, "b", true, now - 10);
+        let mut watch = Watch { primed: true, ..Default::default() };
+        assert!(sweep(&app, &mut watch, now).unwrap().is_empty(), "first sight of the absence");
+
+        FAIL_MARK.with(|node| node.set(b));
+        let notes = sweep(&app, &mut watch, now + 240).unwrap();
+        FAIL_MARK.with(|node| node.set(0));
+        assert_eq!(notes.len(), 1);
+        assert_eq!(notes[0].node, "a", "the node whose mark was stored is announced");
+
+        let notes = sweep(&app, &mut watch, now + 270).unwrap();
+        assert_eq!(notes.len(), 1, "the other is announced by the next sweep");
+        assert_eq!(notes[0].node, "b");
+        assert!(sweep(&app, &mut watch, now + 300).unwrap().is_empty(), "each exactly once");
     }
 
     fn node(app: &App, name: &str, notify: bool, last_seen: i64) -> i64 {
