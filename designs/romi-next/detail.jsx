@@ -200,7 +200,10 @@ function HistorySection({ node, admin, scenarioState, onRetry }) {
           ]
         : []
   // Transfer inside the visible window, from the bucket rates.
-  const moved = (k) => metrics.reduce((t, p) => (p.ts >= domain[0] && p.ts <= domain[1] ? t + p[k] * p.step : t), 0)
+  const moved = (k) => metrics.reduce((t, p) => {
+    const covered = Math.min(p.ts + p.step, domain[1]) - Math.max(p.ts, domain[0])
+    return covered > 0 ? t + p[k] * covered : t
+  }, 0)
   const peak = (values) => Math.max(0, ...values.filter((v, i) => v != null && ts[i] >= domain[0] && ts[i] <= domain[1]))
   // An odd count would leave the last row half empty, so the first chart takes
   // the whole row and the rest pair up.

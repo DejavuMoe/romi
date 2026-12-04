@@ -829,6 +829,15 @@
   place-items: center;
   padding: 10px 0 4px;
 }
+.tab-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--warn);
+  vertical-align: middle;
+}
 .joined-burst {
   position: absolute;
   top: 40%;

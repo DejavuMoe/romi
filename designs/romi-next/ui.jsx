@@ -418,6 +418,10 @@ const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:n
 // Keeps focus inside, closes on Escape, hands focus back to what opened it, and
 // locks page scroll without the scrollbar's width shifting the layout.
 function useOverlay(open, onClose, panelRef, focusPanel) {
+  // Escape calls whatever closing means now, not what it meant when the
+  // surface opened: an inspector with edits asks before it goes.
+  const close = useRef(onClose)
+  close.current = onClose
   useLayoutEffect(() => {
     if (!open) return
     const opener = document.activeElement
@@ -432,7 +436,7 @@ function useOverlay(open, onClose, panelRef, focusPanel) {
     const key = (e) => {
       if (e.key === "Escape") {
         e.stopPropagation()
-        onClose()
+        close.current()
       }
       if (e.key !== "Tab" || !panel) return
       const items = [...panel.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null)
@@ -507,16 +511,20 @@ function Confirm({ title, detail, confirmLabel = T("确认"), danger = true, onC
   )
 }
 
-// Toasts: one live region, newest last, each dismissing itself.
+// Toasts: one live region, newest last. A confirmation dismisses itself; a
+// failure stays until it is closed, since it is the only record of what went
+// wrong and three seconds is not long enough to read one while doing
+// something else.
 const toastStore = { items: [], listeners: new Set(), seq: 0 }
+function dismissToast(id) {
+  toastStore.items = toastStore.items.filter((t) => t.id !== id)
+  toastStore.listeners.forEach((fn) => fn(toastStore.items))
+}
 function toast(text, tone = "ok") {
   const id = ++toastStore.seq
   toastStore.items = [...toastStore.items, { id, text, tone }].slice(-3)
   toastStore.listeners.forEach((fn) => fn(toastStore.items))
-  setTimeout(() => {
-    toastStore.items = toastStore.items.filter((t) => t.id !== id)
-    toastStore.listeners.forEach((fn) => fn(toastStore.items))
-  }, 3200)
+  if (tone !== "bad") setTimeout(() => dismissToast(id), 3200)
 }
 function Toasts() {
   const [items, setItems] = useState(toastStore.items)
@@ -527,9 +535,14 @@ function Toasts() {
   return (
     <div className="toasts" role="status" aria-live="polite">
       {items.map((t) => (
-        <div key={t.id} className="toast" data-tone={t.tone}>
+        <div key={t.id} className="toast" data-tone={t.tone} role={t.tone === "bad" ? "alert" : undefined}>
           <Icon name={t.tone === "bad" ? "circle-alert" : t.tone === "info" ? "info" : "circle-check"} />
           <span>{t.text}</span>
+          {t.tone === "bad" && (
+            <button type="button" className="toast-close" aria-label={T("关闭")} onClick={() => dismissToast(t.id)}>
+              <Icon name="x" size={14} />
+            </button>
+          )}
         </div>
       ))}
     </div>
@@ -632,7 +645,7 @@ function DirValue({ dir, value, unit, digits = 1 }) {
     <span className="dir-value" data-dir={dir}>
       <DirMark dir={dir} />
       <span className="num">
-        {value == null ? "—" : typeof value === "number" ? <AnimatedNumber value={value} format={(v) => v.toFixed(digits)} /> : value}
+        {value == null ? "—" : typeof value === "number" ? <AnimatedNumber key={unit} value={value} format={(v) => v.toFixed(digits)} /> : value}
         {value != null && unit && <span className="unit">{unit}</span>}
       </span>
     </span>
@@ -697,7 +710,18 @@ function MeterCell({ label, value, text, tone, trend, inline }) {
   )
 }
 
+// An action that returns a promise keeps its button busy until it settles, so
+// a retry that takes a moment is seen to be under way.
 function Empty({ icon = "server", title, detail, action, onAction, error, secondary, onSecondary, compact }) {
+  const [busy, setBusy] = useState(false)
+  const alive = useRef(true)
+  useEffect(() => () => { alive.current = false }, [])
+  const act = () => {
+    const pending = onAction?.()
+    if (!pending || typeof pending.then !== "function") return
+    setBusy(true)
+    pending.then(() => {}, () => {}).then(() => alive.current && setBusy(false))
+  }
   return (
     <div className={cx("empty", error && "is-error", compact && "empty-compact")} role={error ? "alert" : undefined}>
       <span className="empty-icon"><Icon name={error ? "triangle-alert" : icon} size={20} /></span>
@@ -706,7 +730,7 @@ function Empty({ icon = "server", title, detail, action, onAction, error, second
       {(action || secondary) && (
         <div className="empty-actions">
           {secondary && <Button onClick={onSecondary}>{secondary}</Button>}
-          {action && <Button kind={error ? "secondary" : "primary"} icon={error ? "refresh-cw" : undefined} onClick={onAction}>{action}</Button>}
+          {action && <Button kind={error ? "secondary" : "primary"} icon={error ? "refresh-cw" : undefined} busy={busy} onClick={act}>{action}</Button>}
         </div>
       )}
     </div>
@@ -733,6 +757,14 @@ function useFleet() {
   return { nodes, tick: window.romiSim.tick(), connected: window.romiSim.connected(), updated: window.romiSim.updated() }
 }
 
+// State that outlives the component: a list keeps its search and filter while
+// a node's page is open over it. Gone on reload, like the rest of the page.
+const keptState = new Map()
+function useKept(key, initial) {
+  const [value, setValue] = useState(() => (keptState.has(key) ? keptState.get(key) : initial))
+  return [value, (next) => { keptState.set(key, next); setValue(next) }]
+}
+
 function useNow(ms = 1000) {
   const [now, setNow] = useState(Date.now())
   useEffect(() => {
@@ -751,17 +783,25 @@ function LiveBadge({ connected, updated, clock = true }) {
   const now = useNow(1000)
   const late = Math.floor((now - updated) / 1000)
   const lagging = connected && late > PUSH_OVERDUE
+  // The live stream is down but the list is still being fetched: slower, not
+  // stopped, and said as such.
+  const polling = !connected && window.romiSim.polling()
   return (
-    <span className="live" data-live={!connected ? "false" : lagging ? "lag" : "true"}>
+    <span className="live" data-live={polling ? "poll" : !connected ? "false" : lagging ? "lag" : "true"}>
       <span className="live-dot"></span>
-      {!connected ? (
-        <span className="num">{clock ? T("已断开 · {time}", { time: fmt.clock(updated) }) : T("已断开")}</span>
+      {polling ? (
+        <>
+          <span>{T("每 5 秒刷新")}</span>
+          {clock && updated > 0 && <span className="live-clock num">· {fmt.clock(updated)}</span>}
+        </>
+      ) : !connected ? (
+        <span className="num">{clock && updated > 0 ? T("已断开 · {time}", { time: fmt.clock(updated) }) : T("已断开")}</span>
       ) : lagging ? (
         <span className="num">{T("数据延迟 {n} 秒", { n: late })}</span>
       ) : (
         <>
           <span>{T("实时")}</span>
-          {clock && <span className="live-clock num">· {fmt.clock(updated)}</span>}
+          {clock && updated > 0 && <span className="live-clock num">· {fmt.clock(updated)}</span>}
         </>
       )}
     </span>

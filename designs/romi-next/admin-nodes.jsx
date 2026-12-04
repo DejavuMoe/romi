@@ -184,8 +184,8 @@ function NodesSkeleton() {
 }
 
 function NodesPage({ nodes, beat, settings, onInspect, onOpen, onAdd, onRegister, state, onRetry, connected, updated = window.romiSim.updated() }) {
-  const [query, setQuery] = useState("")
-  const [filter, setFilter] = useState("all")
+  const [query, setQuery] = useKept("admin-nodes-query", "")
+  const [filter, setFilter] = useKept("admin-nodes-filter", "all")
   const q = query.trim().toLowerCase()
   const status = filter === "all" ? null : filter
   const shown = nodes.filter((n) => nodeMatches(n, status, q, [n.id, `node-${n.id}`, n.ipv4, n.ipv6, n.remark]))
@@ -236,7 +236,9 @@ function NodesPage({ nodes, beat, settings, onInspect, onOpen, onAdd, onRegister
         </div>
       </div>
       {!canProvision() && <Notice tone="warn" icon="lock">{T("请通过 HTTPS 域名访问面板后添加或安装节点。")}</Notice>}
-      {!connected && <Notice tone="warn" icon="wifi-off">{T("实时连接已断开，数据停在 {time}，正在重连。", { time: fmt.clock(updated) })}</Notice>}
+      {!connected && (window.romiSim.polling()
+        ? <Notice tone="info" icon="refresh-cw">{T("实时连接不可用，页面改为每 5 秒刷新一次，并继续尝试恢复实时连接。")}</Notice>
+        : <Notice tone="warn" icon="wifi-off">{T("实时连接已断开，数据停在 {time}，正在重连。", { time: fmt.clock(updated) })}</Notice>)}
       {!shown.length ? (
         <Empty icon="search" compact title={T("没有匹配的节点")} action={T("清除筛选")} onAction={clear} />
       ) : (
@@ -253,6 +255,15 @@ function useForm(initial) {
   const set = (key, value) => setValues((v) => ({ ...v, [key]: value }))
   const dirty = Object.keys(initial).some((k) => JSON.stringify(initial[k]) !== JSON.stringify(values[k]))
   return { values, set, setValues, dirty, reset: () => setValues(initial) }
+}
+
+// Tells the inspector whether a form holds edits, and stops telling it when
+// the form goes away.
+function useDirtyReport(dirty, onDirty) {
+  useEffect(() => {
+    onDirty?.(dirty)
+    return () => onDirty?.(false)
+  }, [dirty])
 }
 
 // Mbps stored; typed as Mbps or Gbps.
@@ -275,13 +286,14 @@ function BandwidthInput({ label, value, onChange, error }) {
   )
 }
 
-function SettingsForm({ node, onSaved, onDelete }) {
+function SettingsForm({ node, onSaved, onDelete, onDirty }) {
   const initial = useMemo(() => ({
     name: node.name, remark: node.remark || "", priority: String(node.priority ?? 0), public: node.public !== false,
     has_ipv4: !!node.has_ipv4, has_ipv6: !!node.has_ipv6, bandwidth_down: node.bandwidth_down || 0, bandwidth_up: node.bandwidth_up || 0,
     same: (node.bandwidth_down || 0) === (node.bandwidth_up || 0), notify: !!node.notify,
   }), [node.id])
   const form = useForm(initial)
+  useDirtyReport(form.dirty, onDirty)
   const v = form.values
   const [busy, setBusy] = useState(false)
   const errors = {
@@ -349,7 +361,7 @@ function SettingsForm({ node, onSaved, onDelete }) {
   )
 }
 
-function BillingForm({ node, onSaved }) {
+function BillingForm({ node, onSaved, onDirty }) {
   const unit0 = node.traffic_unit === "TB" ? "TB" : "GB"
   const initial = useMemo(() => ({
     price: node.price ? String(node.price) : "", currency: node.currency || "USD", billing_cycle: node.billing_cycle || "monthly",
@@ -358,6 +370,7 @@ function BillingForm({ node, onSaved }) {
     total_rx: gb(node.total_rx), total_tx: gb(node.total_tx), month_rx: gb(node.month_rx), month_tx: gb(node.month_tx),
   }), [node.id])
   const form = useForm(initial)
+  useDirtyReport(form.dirty, onDirty)
   const v = form.values
   const [busy, setBusy] = useState(false)
   const errors = {
@@ -546,6 +559,15 @@ function NodeInspector({ node, beat, initialTab = "overview", onClose, onOpen, o
   // Each tab opens at its top.
   useLayoutEffect(() => { panel.current?.closest(".dialog-body")?.scrollTo(0, 0) }, [tab])
   const [deleting, setDeleting] = useState(false)
+  // Both forms stay mounted, so what was typed in one is still there after a
+  // look at another tab. Leaving the inspector with edits unsaved asks first.
+  const [dirty, setDirty] = useState({})
+  const mark = (key) => (value) => setDirty((d) => (!!d[key] === value ? d : { ...d, [key]: value }))
+  const [leaving, setLeaving] = useState(null)
+  const edited = [dirty.settings && T("设置"), dirty.billing && T("账单与流量")].filter(Boolean)
+  const leave = (then) => (edited.length ? setLeaving(() => then) : then())
+  const close = () => leave(onClose)
+  const tabLabel = (text, on) => (on ? <>{text}<span className="tab-dot" role="img" aria-label={T("有未保存的修改")}></span></> : text)
   const [busy, setBusy] = useState(false)
   const f = nodeFacts(node)
   const head = (
@@ -559,7 +581,7 @@ function NodeInspector({ node, beat, initialTab = "overview", onClose, onOpen, o
         <StatusBadge node={node} beat={beat} />
         <span className="muted">{systemLine(node)}</span>
       </div>
-      <a className="link-button inspector-open" href={`#/node/${node.id}`} onClick={(e) => { e.preventDefault(); onClose(); onOpen(node) }}>
+      <a className="link-button inspector-open" href={`#/node/${node.id}`} onClick={(e) => { e.preventDefault(); leave(() => { onClose(); onOpen(node) }) }}>
         {T("查看详情与历史")} <Icon name="arrow-up-right" size={14} />
       </a>
     </div>
@@ -567,7 +589,7 @@ function NodeInspector({ node, beat, initialTab = "overview", onClose, onOpen, o
   return (
     <Dialog
       kind="sheet"
-      onClose={onClose}
+      onClose={close}
       head={head}
       bar={
         <Tabs
@@ -577,8 +599,8 @@ function NodeInspector({ node, beat, initialTab = "overview", onClose, onOpen, o
           onChange={setTab}
           tabs={[
             { value: "overview", label: T("概览") },
-            { value: "settings", label: T("设置") },
-            { value: "billing", label: T("账单与流量") },
+            { value: "settings", label: tabLabel(T("设置"), dirty.settings) },
+            { value: "billing", label: tabLabel(T("账单与流量"), dirty.billing) },
             { value: "install", label: T("安装") },
           ]}
         />
@@ -589,10 +611,19 @@ function NodeInspector({ node, beat, initialTab = "overview", onClose, onOpen, o
     >
       <div ref={panel} role="tabpanel" id={`inspect-panel-${tab}`} aria-labelledby={`inspect-${tab}`} className="inspector-panel">
         {tab === "overview" && <Overview node={node} beat={beat} onTab={setTab} />}
-        {tab === "settings" && <SettingsForm node={node} onSaved={(t) => toast(t)} onDelete={() => setDeleting(true)} />}
-        {tab === "billing" && <BillingForm node={node} onSaved={(t) => toast(t)} />}
+        <div hidden={tab !== "settings"}><SettingsForm node={node} onSaved={(t) => toast(t)} onDelete={() => setDeleting(true)} onDirty={mark("settings")} /></div>
+        <div hidden={tab !== "billing"}><BillingForm node={node} onSaved={(t) => toast(t)} onDirty={mark("billing")} /></div>
         {tab === "install" && <InstallPanel node={node} onToast={(t) => toast(t)} />}
       </div>
+      {leaving && (
+        <Confirm
+          title={T("放弃未保存的修改？")}
+          detail={T("「{tabs}」里的修改还没有保存，离开后会丢失。", { tabs: edited.join(T("、")) })}
+          confirmLabel={T("放弃修改")}
+          onConfirm={() => { const then = leaving; setLeaving(null); then() }}
+          onClose={() => setLeaving(null)}
+        />
+      )}
       {deleting && (
         <Confirm
           title={T("删除节点「{name}」？", { name: node.name })}
@@ -670,11 +701,15 @@ function AddNodeFlow({ onClose, onOpen, beat }) {
     }, 550)
   }
   const title = step === 0 ? T("添加节点") : step === 1 ? T("安装 Agent") : T("{name} 已上线", { name: live.name })
+  // The token on this step is shown once. Escape, a click outside and the
+  // button all ask before it is gone for good.
+  const [leaving, setLeaving] = useState(false)
+  const close = () => (step === 1 ? setLeaving(true) : onClose())
   return (
     <Dialog
       title={title}
       subtitle={step === 1 ? T("{name} · 接入标识 node-{id}", { name: node.name, id: node.id }) : undefined}
-      onClose={onClose}
+      onClose={close}
       size="md"
       className="add-flow"
       footer={
@@ -686,7 +721,7 @@ function AddNodeFlow({ onClose, onOpen, beat }) {
         ) : step === 1 ? (
           <>
             <span className="foot-note">{T("关闭后可在节点的「安装」中重新获取命令")}</span>
-            <Button onClick={onClose}>{T("稍后安装")}</Button>
+            <Button onClick={close}>{T("稍后安装")}</Button>
           </>
         ) : (
           <>
@@ -697,6 +732,16 @@ function AddNodeFlow({ onClose, onOpen, beat }) {
       }
     >
       <Steps at={step} steps={[T("名称"), T("安装"), T("上线")]} />
+      {leaving && (
+        <Confirm
+          title={T("还没安装就关闭？")}
+          detail={T("令牌只显示这一次。关闭后要安装这个节点，需要在它的「安装」里换发新令牌。")}
+          confirmLabel={T("仍然关闭")}
+          danger={false}
+          onConfirm={onClose}
+          onClose={() => setLeaving(false)}
+        />
+      )}
       {step === 0 && (
         <form id="add-node-form" onSubmit={create} className="inspector-form">
           {!canProvision() && <Notice tone="warn" icon="lock">{T("请通过 HTTPS 域名访问面板后添加或安装节点。")}</Notice>}

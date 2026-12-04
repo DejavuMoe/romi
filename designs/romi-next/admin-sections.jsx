@@ -88,6 +88,12 @@ function ProbeDialog({ probe, nodes, onClose, onSave }) {
   const invalid = Object.values(errors).some(Boolean)
   const shown = nodes.filter((n) => n.name.toLowerCase().includes(q.toLowerCase()))
   const toggle = (id) => set("nodes", v.nodes.includes(id) ? v.nodes.filter((x) => x !== id) : [...v.nodes, id])
+  // With a filter typed, the bulk actions reach only the nodes it shows and
+  // leave every choice outside it as it was; their names say so.
+  const narrowed = !!q.trim()
+  const inScope = new Set(shown.map((n) => n.id))
+  const outside = v.nodes.filter((id) => !inScope.has(id))
+  const pick = (list) => set("nodes", [...outside, ...list.map((n) => n.id)])
   return (
     <Dialog
       title={probe ? T("编辑监测") : T("添加监测")}
@@ -120,9 +126,9 @@ function ProbeDialog({ probe, nodes, onClose, onSave }) {
           <legend>{T("执行节点")} <span className="muted num">{v.nodes.length} / {nodes.length}</span></legend>
           <div className="picker-tools">
             <SearchField label={T("筛选节点")} placeholder={T("筛选节点")} value={q} onChange={setQ} />
-            <button type="button" className="link-button" onClick={() => set("nodes", nodes.map((n) => n.id))}>{T("全选")}</button>
-            <button type="button" className="link-button" onClick={() => set("nodes", nodes.filter((n) => n.online).map((n) => n.id))}>{T("仅在线")}</button>
-            <button type="button" className="link-button" onClick={() => set("nodes", [])}>{T("清空")}</button>
+            <button type="button" className="link-button" onClick={() => pick(shown)}>{narrowed ? T("全选筛选结果") : T("全选")}</button>
+            <button type="button" className="link-button" onClick={() => pick(shown.filter((n) => n.online))}>{T("仅在线")}</button>
+            <button type="button" className="link-button" onClick={() => pick([])}>{narrowed ? T("清空筛选结果") : T("清空")}</button>
           </div>
           <div className="picker-list">
             {shown.map((n) => (
@@ -297,6 +303,7 @@ function NotifyPage({ settings, setSettings, nodes, state, onRetry }) {
   const tg = useForm(tgInit), wh = useForm(whInit), rules = useForm(ruleInit)
   const [busy, setBusy] = useState("")
   const [cleared, setCleared] = useState(false)
+  const [clearing, setClearing] = useState(false)
   const tgSet = settings.notify_telegram_token_set && !cleared
   const tgConfigured = tgSet && !!settings.notify_telegram_chat
   const whConfigured = settings.notify_webhook_url_set
@@ -349,9 +356,18 @@ function NotifyPage({ settings, setSettings, nodes, state, onRetry }) {
             </Field>
           </div>
           {tgSet && (
-            <button type="button" className="link-button danger-link" onClick={() => { setCleared(true); setSettings((s) => ({ ...s, notify_telegram_token_set: false })); toast(T("已清除 Bot Token")) }}>
+            <button type="button" className="link-button danger-link" onClick={() => setClearing(true)}>
               <Icon name="x" size={14} />{T("清除已保存的 Bot Token")}
             </button>
+          )}
+          {clearing && (
+            <Confirm
+              title={T("清除已保存的 Bot Token？")}
+              detail={T("清除后 Telegram 通知立即停止，重新填写 Token 才能恢复。")}
+              confirmLabel={T("清除")}
+              onConfirm={() => { setClearing(false); setCleared(true); setSettings((s) => ({ ...s, notify_telegram_token_set: false })); toast(T("已清除 Bot Token")) }}
+              onClose={() => setClearing(false)}
+            />
           )}
           <TemplateEditor label={T("消息模板")} hint={T("纯文本，可插入下方占位符")} value={tg.values.text} onChange={(x) => tg.set("text", x)} site={site} />
         </ChannelCard>

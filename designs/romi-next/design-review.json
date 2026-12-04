@@ -3,13 +3,11 @@
   "assets": [
     {
       "path": "index.html",
-      "status": "approved",
-      "approvalEvidence": "Maintainer, 2026-12-03, after previewing the prototype at design commit 90f958e on the local preview server (index.html, public.html, system.html): \"批准 实施 发版 v0.3.1\"."
+      "status": "needs-review"
     },
     {
       "path": "public.html",
-      "status": "approved",
-      "approvalEvidence": "Maintainer, 2026-12-03, after previewing the prototype at design commit 90f958e on the local preview server (index.html, public.html, system.html): \"批准 实施 发版 v0.3.1\"."
+      "status": "needs-review"
     },
     {
       "path": "system.html",

@@ -1201,6 +1201,23 @@ textarea::-webkit-resizer {
 .toast[data-tone="info"] .icon {
   color: var(--accent-line);
 }
+.toast-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: -6px -8px -6px 2px;
+  border-radius: var(--r-sm);
+  color: inherit;
+  opacity: 0.7;
+}
+.toast-close:hover {
+  opacity: 1;
+}
+.toast .toast-close .icon {
+  color: inherit;
+}
 @keyframes toast-in {
   from { opacity: 0; transform: translateY(12px) scale(0.96); }
 }
@@ -1645,6 +1662,9 @@ tr:hover .copy-button {
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
+}
+.live[data-live="poll"] {
+  color: var(--text-2);
 }
 .live[data-live="false"],
 .live[data-live="lag"] {

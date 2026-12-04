@@ -292,8 +292,8 @@ function FleetHero({ nodes, beat, theme, onOpen, filter, setFilter, connected, u
 }
 
 function FleetView({ nodes, beat, theme, onOpen, view, setView, state, onRetry, connected, updated = window.romiSim.updated(), emptyAction }) {
-  const [filter, setFilter] = useState(null)
-  const [query, setQuery] = useState("")
+  const [filter, setFilter] = useKept("fleet-filter", null)
+  const [query, setQuery] = useKept("fleet-query", "")
   const q = query.trim().toLowerCase()
   const shown = nodes.filter((n) => nodeMatches(n, filter, q))
   if (state === "error")
@@ -327,7 +327,9 @@ function FleetView({ nodes, beat, theme, onOpen, view, setView, state, onRetry, 
             />
           </div>
         </div>
-        {!connected && <Notice tone="warn" icon="wifi-off">{T("实时连接已断开，数据停在 {time}，正在重连。", { time: fmt.clock(updated) })}</Notice>}
+        {!connected && (window.romiSim.polling()
+        ? <Notice tone="info" icon="refresh-cw">{T("实时连接不可用，页面改为每 5 秒刷新一次，并继续尝试恢复实时连接。")}</Notice>
+        : <Notice tone="warn" icon="wifi-off">{T("实时连接已断开，数据停在 {time}，正在重连。", { time: fmt.clock(updated) })}</Notice>)}
         {state === "loading" ? (
           <CardSkeleton />
         ) : !nodes.length ? (

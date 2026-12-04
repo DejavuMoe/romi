@@ -129,6 +129,7 @@ function AdminApp() {
   const reg = useRegisterWindow()
   useEffect(() => {
     if (scenario === "offline") window.romiSim.setConnected(false)
+    if (scenario === "polling") window.romiSim.setConnected(false, "polling")
     const open = new URLSearchParams(location.search).get("open")
     if (open === "add") setAdding(true)
     if (open === "register") setRegistering(true)
@@ -171,7 +172,9 @@ function AdminApp() {
     )
 
   const counts = { nodes: nodes.length, probes: probes.length }
-  const retry = () => { setPageState("ready"); toast(T("已重新加载")) }
+  // Stand-in for the request a retry makes: it takes a moment, and the page
+  // only says it reloaded once it has.
+  const retry = () => new Promise((done) => setTimeout(() => { setPageState("ready"); toast(T("已重新加载")); done() }, 900))
   // The bar names the section on every route. A node's page carries its own
   // h1, so there the section name is not a second one.
   const title = T(NAV.find((n) => n.id === section).label)

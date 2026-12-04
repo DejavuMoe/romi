@@ -131,8 +131,13 @@
     } else sim.event = null
   }
 
+  // With the live stream blocked the page falls back to asking every five
+  // seconds: the data keeps moving, at a fifth of the rate.
+  let polling = false
+  let skipped = 0
   function tick() {
-    if (paused || !connected) return
+    if (paused) return
+    if (!connected && (!polling || ++skipped % 5)) return
     const t = Date.now() / 1000
     tickCount++
     updatedAt = t * 1000
@@ -225,8 +230,10 @@
     tick: () => tickCount,
     connected: () => connected,
     updated: () => updatedAt,
-    setConnected(value) {
+    polling: () => polling,
+    setConnected(value, mode) {
       connected = value
+      polling = !value && mode === "polling"
       emit()
     },
     pause(value) {

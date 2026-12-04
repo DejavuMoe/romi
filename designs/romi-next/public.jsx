@@ -52,6 +52,7 @@ function PublicApp() {
   const [state, setState] = useState(scenario === "loading" ? "loading" : scenario === "error" ? "error" : "ready")
   useEffect(() => {
     if (scenario === "offline") window.romiSim.setConnected(false)
+    if (scenario === "polling") window.romiSim.setConnected(false, "polling")
   }, [])
   // The page keeps its data through the first load.
   useEffect(() => {
@@ -103,7 +104,7 @@ function PublicApp() {
         state={state}
         connected={connected}
         updated={updated}
-        onRetry={() => { setState("ready"); toast(T("已重新加载")) }}
+        onRetry={() => new Promise((done) => setTimeout(() => { setState("ready"); toast(T("已重新加载")); done() }, 900))}
       />
     )
   }
