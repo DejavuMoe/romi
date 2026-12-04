@@ -10,6 +10,31 @@
 - 小节随候选提交一起提交，因此不写候选提交自身的 SHA：版本标签指向的提交就是它适用的源树。
 - CI、Linux platforms、Release 与 Release Rehearsal 的结果以 GitHub 上同一提交的运行记录为准（查询方法见[发布](release.md)），不复制到本页。
 
+## v0.3.2
+
+2026-12-04 执行。本版本不改界面与功能：两个前端移除 Tailwind 与不再渲染的组件，Hub 的接口与存储代码按领域拆分，Hub 自身代码不再使用 chrono。完整检查交给同一提交的 CI 与 Linux platforms；下表只列发版前在本地执行过的检查，均在候选提交的源树上执行。
+
+| 检查 | 结果 | 范围 |
+| --- | --- | --- |
+| `make check-linux` | 通过 | 脚本、版本与许可、两端前端 lint/单测、fmt、Clippy；Hub 203、`clock` 对照 6、DuckDB 引擎 9、Agent 33 项测试通过 |
+| `make release-binaries` 后 `scripts/smoke.py --release` | 通过 | release Hub/Agent：登录、节点、DuckDB 存储、凭据轮换、真实 Agent 指标 |
+| `ROMI_E2E_BIN_DIR=target/release pnpm test:e2e` | 通过 | 桌面与手机两个项目共 197 项通过、5 项按项目跳过 |
+| `scripts/check_live_capacity.py --bin-dir target/release` | 通过 | 真实套接字：单地址 4 个、匿名 64 个、管理员预留 32 个实时连接，超限拒绝，关闭后席位回收 |
+| `make check-docs` | 通过 | 文档站页面、本地链接与锚点、布局、搜索与移动导航 |
+| 计算样式对比 | 通过 | 移除 Tailwind 前后，在真实 Hub 上对公开页、节点详情、登录、节点管理、检查器四个页签与五个分区页，按 1280 与 390 宽逐元素比较计算样式：除 `.sr-only` 新增的 `margin: -1px` 与 `clip-path`，只有不生效的属性不同。对比在版本号变更之前的提交上执行，节点均未连接 |
+| `server/tests/clock.rs` | 通过 | `clock` 与 chrono 对照：1500–2500 年逐日的日期换算、月份加法、日期解析，以及 20 个时区 1900–2100 年的本地午夜与偏移（glibc） |
+| `python scripts/version.py check` | 通过 | 候选提交上的 VERSION、两份 Cargo 清单与锁文件、Agent 镜像标签和本小节 |
+
+未覆盖：
+
+- 同一候选提交的远端 CI、四个平台、OpenRC Agent 演练、候选组装与 Release Rehearsal；这些结果需由该提交的实际工作流提供。
+- 从 v0.3.1 升级未演练：本版本不改数据库、备份格式和 Agent 协议。资源占用未重测。
+- 计算样式对比不含在线节点的指标界面、悬停与聚焦状态、添加节点对话框；这些只由 E2E 的断言覆盖。
+- `clock` 未在 musl 上执行（Hub 只发布 GNU 构建）；运行中更换系统时区、`TZ` 为 chrono 不接受的写法时的行为未测试。
+- 锁文件在无法访问 npm registry 的环境中以 `pnpm install --offline` 更新；联网的 `--frozen-lockfile` 安装由 CI 执行。
+- 只在 Chromium 的桌面与手机模拟下执行；真实服务器部署、Firefox、真实 iOS/Safari、触摸硬件与读屏器未验证。
+- `e2e/visual-contract.spec.mjs` 的参考图比对未启用（未设置 `ROMI_VISUAL_REFERENCE`），只执行了其中的实测断言。
+
 ## v0.3.1
 
 2026-12-04 执行。本版本只改两个前端及其测试与文档，不改 Hub、Agent、存储和发布脚本。完整检查交给同一提交的 CI 与 Linux platforms；下表只列发版前在本地执行过的检查。除版本一致性检查外，它们执行在候选提交的前一个提交上，两者只差版本号、本小节和发布说明。构建和运行时检查在 Debian Linux 的 ext4 工作区执行。
