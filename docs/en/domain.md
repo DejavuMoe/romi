@@ -31,7 +31,7 @@ Reconnecting nodes are not counted in the live online count.
 
 ### Bulk registration
 
-- The registration window exchanges a short-lived key for a permanent token; the window is 1 hour and allows at most 100 nodes, and the node count is taken in the same transaction as the insert.
+- The registration window exchanges a short-lived key for a permanent token; the window is 1 hour and allows at most 100 nodes, and the key and the node count are checked in the same transaction as the insert, so a key that passed the check can no longer create a node once the window is closed or replaced.
 - Reopening the window replaces the key with a new one, and exchanges are refused after it closes.
 - Registered nodes are public by default, and the name is a random `node-` followed by 6 lowercase letters or digits (avoiding existing node names), not the hostname. The hostname is reported by the Agent after it connects and is shown only in the admin state.
 - The admin window list shows the nodes added since it was opened. The Hub returns the largest ID that existed when the window started and returns the database creation time only in the admin node snapshot; the two are used to exclude nodes that already existed in the same second the window was opened.
@@ -72,6 +72,7 @@ The Agent reports the kernel's absolute counters, the counter epoch and the comb
 - The billing cycle is split by the reset day (1–31, falling to the end of the month in shorter months) in the Hub's local time zone.
 - The current-cycle counter is cleared at the first report after entering a new billing cycle, and reads as 0 before it is cleared.
 - The daily counter follows the local date. A manual correction is recorded against the current billing cycle.
+- When the Hub clock or timezone is set back, the cycle and daily counters are kept and keep counting; only a later cycle or date restarts them.
 
 When the reset day is changed, the current-cycle counter is moved to the new billing cycle in the same transaction:
 
@@ -156,7 +157,7 @@ For channels and template variables, see the [Configuration reference](configura
 
 ## Maintenance and public page settings
 
-- The automatic maintenance period accepts only off/7/30/90/180 days, default off; it starts counting once configured, checks every hour whether it is due, and updates the execution time after success.
+- The automatic maintenance period accepts only off/7/30/90/180 days, default off; it starts counting when the period changes, and saving the same period does not restart it; it checks every hour whether it is due, records the run before starting it, and after a failure waits for the next period.
 - History retention cleanup runs independently and does not reset cumulative traffic.
 - The default view of the public page is persisted as `public_default_view`, which accepts only `cards` or `list` and defaults to `cards`. `/api/me` gives visitors this non-sensitive display setting; a switch a visitor makes on the current page is not written back to the setting.
 

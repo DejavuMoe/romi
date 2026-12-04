@@ -121,7 +121,7 @@ A Webhook is sent as `POST` with `Content-Type` set to `application/json`. Heade
 | <code v-pre>{{node}}</code> | Name of the related node |
 | <code v-pre>{{title}}</code> | Title |
 | <code v-pre>{{message}}</code> | Body, which may have several lines |
-| <code v-pre>{{site}}</code> | The site name; `Monitor` when it is not set |
+| <code v-pre>{{site}}</code> | The site name; `romi` when it is not set |
 | <code v-pre>{{time}}</code> | Event time (Hub local time) |
 
 Saved tokens and URLs are not echoed back; leaving them empty keeps them, and saving an empty template restores the default.
