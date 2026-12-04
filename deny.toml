@@ -19,9 +19,10 @@ yanked = "deny"
 # One file serves both manifests; an entry for the Hub alone is unused for the Agent.
 unused-ignored-advisory = "allow"
 ignore = [
-    # chrono is unmaintained with no patched release; the advisory recommends
-    # jiff or time. The Hub uses it directly and DuckDB's arrow crates pull it.
-    { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained, no patched release; used by the Hub and by DuckDB's arrow crates. Remove when server/Cargo.lock no longer contains chrono (Hub moved to jiff or time and arrow dropped it), or when the advisory is withdrawn" },
+    # chrono is unmaintained with no patched release. The Hub's own code no
+    # longer uses it (server/src/clock.rs); DuckDB's arrow crates still link it.
+    # The Hub's dev-dependency on it is test-only and outside this check.
+    { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained, no patched release; not used by the Hub's own code, linked only through DuckDB's arrow crates. Remove when `cargo tree --manifest-path server/Cargo.toml -e normal -i chrono` finds nothing (arrow dropped it), or when the advisory is withdrawn" },
 ]
 
 [licenses]

@@ -4,10 +4,10 @@ use axum::extract::ws::{Message, Utf8Bytes, WebSocket, WebSocketUpgrade};
 use axum::extract::{ConnectInfo, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
-use chrono::Utc;
 use serde_json::json;
 
 use crate::auth::current_session;
+use crate::clock;
 use crate::{App, Shared};
 
 use super::{same_origin, visible_nodes};
@@ -44,7 +44,7 @@ fn push_interval() -> std::time::Duration {
 /// build would make viewer count a multiplier on database work. Two slots,
 /// because the admin view carries fields the public one must never expose.
 pub(super) fn live_snapshot(app: &App, full: bool) -> Utf8Bytes {
-    let now = Utc::now().timestamp_millis();
+    let now = clock::now_millis();
     let slot = usize::from(full);
     let mut cache = app.snapshot.lock().unwrap_or_else(|e| e.into_inner());
     // A cached frame's age must be non-negative. A wall clock can step backwards
@@ -237,7 +237,7 @@ mod tests {
     fn a_cross_origin_stream_is_not_given_the_session() {
         let app = app();
         let token = random_token();
-        app.db.create_session(&crate::auth::sha256(&token), Utc::now().timestamp() + 3600).unwrap();
+        app.db.create_session(&crate::auth::sha256(&token), clock::now() + 3600).unwrap();
         let mut headers = domain_headers();
         headers.insert(header::COOKIE, format!("{}={token}", crate::auth::COOKIE).parse().unwrap());
 
@@ -264,7 +264,7 @@ mod tests {
         let app = app();
         app.db.set("public_page", "on").unwrap();
         let hash = sha256("live-token");
-        app.db.create_session(&hash, Utc::now().timestamp() + 3_600).unwrap();
+        app.db.create_session(&hash, clock::now() + 3_600).unwrap();
 
         assert_eq!(stream_audience(&app, Some(&hash)), Some(true), "a live session gets the admin frame");
         assert_eq!(stream_audience(&app, None), Some(false), "an anonymous stream gets the public one");
@@ -277,7 +277,7 @@ mod tests {
         // The other half. `live_ws` refuses a new anonymous connection from here
         // and `nodes` answers 401, so a stream that continued was the only
         // remaining route, for as long as the tab stayed open.
-        app.db.create_session(&hash, Utc::now().timestamp() + 3_600).unwrap();
+        app.db.create_session(&hash, clock::now() + 3_600).unwrap();
         app.db.set("public_page", "off").unwrap();
         assert_eq!(stream_audience(&app, None), None, "closing the status page must end anonymous streams");
         assert_eq!(stream_audience(&app, Some(&hash)), Some(true), "a signed-in operator still gets theirs");
@@ -314,7 +314,7 @@ mod tests {
 
         // NTP correcting a fresh boot leaves the cached stamp in the future, which
         // does not constitute a young frame.
-        app.snapshot.lock().unwrap()[0].0 = Utc::now().timestamp_millis() + 60_000;
+        app.snapshot.lock().unwrap()[0].0 = clock::now_millis() + 60_000;
         node(&app, "added-after", true);
         assert!(live_snapshot(&app, false).as_str().contains("added-after"));
     }

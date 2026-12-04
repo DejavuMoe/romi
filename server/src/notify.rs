@@ -16,13 +16,13 @@ use axum::extract::{Query, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
-use chrono::{DateTime, Local, NaiveDate, TimeZone, Timelike, Utc};
 use reqwest::header::{HeaderMap, HeaderName, HeaderValue, CONTENT_TYPE};
 use serde_json::{json, Value};
 use tokio::sync::mpsc;
 use tracing::{debug, warn};
 
 use crate::api::Admin;
+use crate::clock::{self, Date, LocalTime};
 use crate::{App, Shared};
 
 /// One alert. `node` lists the node names it concerns, comma-separated, and is
@@ -344,7 +344,7 @@ async fn post(app: &App, channel: &Channel, note: &Note) -> Result<(), Failure> 
 /// Queues an alert without waiting, so that sign-in and housekeeping never
 /// stall behind a slow channel.
 pub fn send(app: &App, mut note: Note) {
-    note.time = Utc::now().timestamp();
+    note.time = clock::now();
     if let Err(mpsc::error::TrySendError::Full(note)) = app.notes.try_send(note) {
         warn!("notification queue is full; dropped {:?}", note.title);
     }
@@ -396,7 +396,7 @@ pub async fn test(_: Admin, State(app): State<Shared>, Query(target): Query<Test
         event: "test",
         title: "✅ 测试通知".into(),
         message: "收到这条说明通知渠道可用".into(),
-        time: Utc::now().timestamp(),
+        time: clock::now(),
         ..Default::default()
     };
     let mut failed = Vec::new();
@@ -432,23 +432,23 @@ pub fn renewed(app: &App, items: Vec<(&str, String)>) {
 /// window. The date is stored once sent, so a restart does not repeat it, and
 /// not while no channel is configured, so one configured later that day still
 /// receives the digest.
-pub fn expiry_digest(app: &App, now: DateTime<Local>) -> Result<Option<Note>> {
+pub fn expiry_digest(app: &App, now: LocalTime) -> Result<Option<Note>> {
     let days = number(app, "notify_expiry");
-    let today = now.date_naive();
+    let today = now.date;
     if days == 0
-        || now.hour() < 9
+        || now.hour < 9
         || app.db.get("notify_expiry_sent") == Some(today.to_string())
         || channels(app).is_empty()
     {
         return Ok(None);
     }
-    let mut soon: Vec<(NaiveDate, String)> = app
+    let mut soon: Vec<(Date, String)> = app
         .db
         .nodes()?
         .into_iter()
         .filter_map(|n| {
-            let date = n.expires_at.as_deref()?.parse::<NaiveDate>().ok()?;
-            (0..=days).contains(&(date - today).num_days()).then_some((date, n.name))
+            let date = n.expires_at.as_deref()?.parse::<Date>().ok()?;
+            (0..=days).contains(&(date.days() - today.days())).then_some((date, n.name))
         })
         .collect();
     soon.sort();
@@ -456,7 +456,7 @@ pub fn expiry_digest(app: &App, now: DateTime<Local>) -> Result<Option<Note>> {
     let items = soon
         .iter()
         .map(|(date, name)| {
-            let left = match (*date - today).num_days() {
+            let left = match date.days() - today.days() {
                 0 => "今天到期".into(),
                 d => format!("还剩 {d} 天"),
             };
@@ -512,7 +512,7 @@ pub async fn watch(app: Shared) {
         ticker.tick().await;
         // Synchronous database work, on the blocking pool like a report: a sweep
         // reads every node, so it must not hold a scheduler thread.
-        let (sweep_app, now) = (app.clone(), Utc::now().timestamp());
+        let (sweep_app, now) = (app.clone(), clock::now());
         let mut carried = std::mem::take(&mut watch);
         let outcome = tokio::task::spawn_blocking(move || {
             let result = sweep(&sweep_app, &mut carried, now);
@@ -652,7 +652,7 @@ fn site_name(app: &App) -> String {
 /// Hub-local time with its offset: a hub in a container commonly runs on UTC
 /// while its operator reads local time.
 fn clock(ts: i64) -> String {
-    Local.timestamp_opt(ts, 0).single().map(|t| t.format("%m-%d %H:%M %:z").to_string()).unwrap_or_default()
+    clock::local(ts).map(|t| t.short()).unwrap_or_default()
 }
 
 /// GiB, labelled GB as in the panel.
@@ -931,14 +931,13 @@ mod tests {
     /// holds, and moving back below the threshold announces nothing.
     #[test]
     fn traffic_alerts_follow_a_period_recounted_for_a_new_reset_day() {
-        use chrono::Datelike;
         let app = app();
         with_channel(&app);
         let id = node(&app, "t", false, 0);
         // 60 MiB per unit, so a minute row's rate is a whole number of bytes.
         let unit = 60i64 << 20;
-        let today = Local::now().date_naive();
-        let yesterday = today.pred_opt().unwrap();
+        let today = Date::today();
+        let yesterday = Date::from_days(today.days() - 1).unwrap();
         let day = |reset: u32| {
             app.db
                 .update_node(id, &NodePatch { traffic_reset_day: Some(reset), ..Default::default() })
@@ -952,8 +951,8 @@ mod tests {
                 &TrafficPatch { month_rx: Some(50 * unit), month_tx: Some(0), ..Default::default() },
             )
             .unwrap();
-        let noon = Local.from_local_datetime(&yesterday.and_hms_opt(12, 0, 0).unwrap()).earliest().unwrap();
-        app.db.insert_metric(id, noon.timestamp(), &json!({"net_rx": 40 * unit / 60})).unwrap();
+        let noon = clock::instant(yesterday, 12).unwrap();
+        app.db.insert_metric(id, noon, &json!({"net_rx": 40 * unit / 60})).unwrap();
         let mut watch = Watch::default();
         let titles = |watch: &mut Watch| -> Vec<String> {
             let notes = sweep(&app, watch, 0).unwrap().into_iter().filter(|n| n.event == "traffic");
@@ -978,7 +977,8 @@ mod tests {
     #[test]
     fn the_expiry_digest_is_sent_once_a_day_from_nine() {
         let app = app();
-        let at = |h| Local.with_ymd_and_hms(2026, 9, 15, h, 0, 0).unwrap();
+        let at =
+            |hour| LocalTime { date: Date::new(2026, 9, 15).unwrap(), hour, minute: 0, second: 0, offset: 0 };
         for (name, date) in
             [("later", "2026-09-30"), ("soon", "2026-09-20"), ("today", "2026-09-15"), ("gone", "2026-09-14")]
         {

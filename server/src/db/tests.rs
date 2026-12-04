@@ -9,7 +9,7 @@
 use super::traffic::{local_midnight, period_start};
 use super::*;
 use crate::auth::sha256;
-use chrono::{Local, NaiveDate, Utc};
+use crate::clock::{self, Date};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
@@ -727,13 +727,13 @@ fn a_node_that_went_quiet_before_a_boundary_reads_as_zero_this_period() {
     let t = db.all_traffic()[&id].clone();
     assert_eq!((t.day_rx, t.day_tx), (0, 0), "yesterday's bytes are not today's");
     assert_eq!((t.month_rx, t.month_tx), (0, 0), "last period's bytes are not this period's");
-    assert_eq!(t.month_start, period_start(Local::now().date_naive(), 1).to_string());
+    assert_eq!(t.month_start, period_start(Date::today(), 1).to_string());
     assert_eq!((t.total_rx, t.total_tx), (8_000, 4_000), "the lifetime total never resets");
 }
 
 #[test]
 fn period_start_handles_short_months_and_wraparound() {
-    let d = |y, m, day| NaiveDate::from_ymd_opt(y, m, day).unwrap();
+    let d = |y, m, day| Date::new(y, m, day).unwrap();
     assert_eq!(period_start(d(2026, 3, 20), 15), d(2026, 3, 15));
     assert_eq!(period_start(d(2026, 3, 15), 15), d(2026, 3, 15));
     assert_eq!(period_start(d(2026, 3, 10), 15), d(2026, 2, 15));
@@ -910,9 +910,9 @@ fn prune_rolls_history_but_never_traffic_totals() {
     let id = node(&db, 1);
     db.accumulate(id, "b", Some((100, 100))).unwrap();
     db.accumulate(id, "b", Some((900, 900))).unwrap();
-    let old = Utc::now().timestamp() - 40 * 86_400;
+    let old = clock::now() - 40 * 86_400;
     db.insert_metric(id, old, &serde_json::json!({"cpu": 1.0})).unwrap();
-    db.insert_metric(id, Utc::now().timestamp(), &serde_json::json!({"cpu": 2.0})).unwrap();
+    db.insert_metric(id, clock::now(), &serde_json::json!({"cpu": 2.0})).unwrap();
 
     db.prune(30).unwrap();
     assert_eq!(db.metrics(id, 0, 60).unwrap().len(), 2);
@@ -926,7 +926,7 @@ fn hourly_rollup_is_idempotent_and_preserves_weighted_metrics_and_exact_ping_med
     let db = db();
     let id = node(&db, 1);
     let task = probe(&db, vec![id]);
-    let start = (Utc::now().timestamp() - 40 * 86_400) / 7200 * 7200;
+    let start = (clock::now() - 40 * 86_400) / 7200 * 7200;
     // Unequal sample counts across hours catch an incorrect average/median of averages/medians.
     for (offset, cpu, latency) in
         [(0, 10.0, 1), (60, 20.0, 2), (120, 30.0, 3), (180, 40.0, -1), (3600, 100.0, 100)]
@@ -973,7 +973,7 @@ fn a_multi_day_backlog_is_rolled_up_once_across_daily_transactions() {
     let task = probe(&db, vec![id]);
     // Four and a half days of ten-minute samples, starting off an hour and a
     // day boundary, all older than a 30-day retention.
-    let start = (Utc::now().timestamp() - 40 * 86_400) / 3600 * 3600 + 1_800;
+    let start = (clock::now() - 40 * 86_400) / 3600 * 3600 + 1_800;
     let samples = 4 * 144 + 72;
     db.exec(&format!(
         "INSERT INTO metric (node_id, ts, cpu, mem_used, swap_used, disk_used, net_rx, net_tx, tcp, udp, procs)
@@ -1013,7 +1013,7 @@ fn hourly_history_expires_after_a_year_and_unassigned_history_survives_reassignm
     let db = db();
     let id = node(&db, 1);
     let task = probe(&db, vec![id]);
-    let old = (Utc::now().timestamp() - 40 * 86_400) / 3600 * 3600;
+    let old = (clock::now() - 40 * 86_400) / 3600 * 3600;
     db.insert_metric(id, old, &serde_json::json!({"cpu":1.0})).unwrap();
     db.insert_ping(id, task, old, 20).unwrap();
     db.prune(30).unwrap();
@@ -1224,7 +1224,7 @@ fn ping_tasks_round_trip_with_their_node_assignments() {
 #[test]
 fn sessions_expire_and_can_be_revoked() {
     let db = db();
-    let now = Utc::now().timestamp();
+    let now = clock::now();
     db.create_session(&sha256("a"), now + 3_600).unwrap();
     db.create_session(&sha256("b"), now - 1).unwrap();
     assert!(db.session_valid(&sha256("a")));
@@ -1249,7 +1249,7 @@ fn stats_report_the_earliest_history_row_and_the_window_it_is_kept_for() {
     let scratch = Scratch::new();
     let db = Db::open(&scratch.0).unwrap();
     let id = node(&db, 1);
-    let now = Utc::now().timestamp();
+    let now = clock::now();
 
     assert_eq!(db.stats().unwrap()["oldest"], serde_json::Value::Null, "no history, no start");
     assert_eq!(db.stats().unwrap()["retention"], 30, "an unset window is the default");
@@ -1311,7 +1311,7 @@ fn maintenance_reclaims_space_and_reports_only_what_it_measured() {
 
     // The database still works afterwards: this is the file that was reopened.
     let kept = node(&db, 1);
-    db.insert_metric(kept, Utc::now().timestamp(), &serde_json::json!({"cpu": 1.0})).unwrap();
+    db.insert_metric(kept, clock::now(), &serde_json::json!({"cpu": 1.0})).unwrap();
     assert_eq!(db.metrics(kept, 0, 60).unwrap().len(), 1);
 }
 
@@ -1477,7 +1477,7 @@ fn a_backup_restores_the_database_it_was_taken_from() {
     db.accumulate(kept, "boot", Some((10, 10))).unwrap();
     db.accumulate(kept, "boot", Some((1_010, 1_010))).unwrap();
     db.set("site_name", "before").unwrap();
-    db.create_session(&sha256("live-session"), Utc::now().timestamp() + 3_600).unwrap();
+    db.create_session(&sha256("live-session"), clock::now() + 3_600).unwrap();
     let report = db.backup_into(&copy).unwrap();
     assert_eq!(report.schema, schema::SCHEMA_VERSION);
     assert!(report.rows["node"] >= 1 && report.rows["metric"] == 1);
@@ -2183,7 +2183,7 @@ fn v7_metadata_continuity_and_nullable_history_survive_storage() {
     assert_eq!(db.node(id).unwrap().unwrap().online_since, 1601);
     db.touch_seen(id, 1500).unwrap();
     assert_eq!(db.node(id).unwrap().unwrap().last_seen, 1601);
-    let now = Utc::now().timestamp() / 3600 * 3600;
+    let now = clock::now() / 3600 * 3600;
     db.insert_metric(id, now - 7200, &serde_json::json!({"cpu":20,"zram_used":null,"swap_disk_used":null}))
         .unwrap();
     db.insert_metric(id,now-7140,&serde_json::json!({"cpu":40,"zram_used":12,"swap_disk_used":50,"swapfile_used":40,"swap_partition_used":10,"tcp":5,"udp":2,"procs":9})).unwrap();
@@ -2262,7 +2262,7 @@ fn v2_upgrade_preserves_private_nodes_and_old_history() {
 fn a_changed_reset_day_recounts_the_period_from_history() {
     let db = db();
     let id = node(&db, 1);
-    let today = "2026-12-03".parse::<NaiveDate>().unwrap();
+    let today = "2026-12-03".parse::<Date>().unwrap();
     let at = |date: &str, hour: i64| local_midnight(date.parse().unwrap()) + hour * 3600;
     // Bytes per stored minute, at a rate of `n` MiB/s; an hour row is a sum.
     let mib = 1i64 << 20;

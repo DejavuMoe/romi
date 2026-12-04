@@ -4,10 +4,10 @@ use axum::extract::{ConnectInfo, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
-use chrono::Utc;
 use serde_json::json;
 
 use crate::auth::{client_ip, random_token};
+use crate::clock;
 use crate::db::Node;
 use crate::{agent_ws, Shared};
 
@@ -73,7 +73,7 @@ pub async fn agent_register(
         Err(e) => return fail(e),
     };
     let (until, key) = window;
-    let Some(key) = key.filter(|k| !k.is_empty() && Utc::now().timestamp() < until) else {
+    let Some(key) = key.filter(|k| !k.is_empty() && clock::now() < until) else {
         return closed();
     };
     if agent_ws::bearer(&headers) != Some(key.as_str()) {
@@ -147,7 +147,7 @@ pub async fn open_register(_: Admin, State(app): State<Shared>, headers: HeaderM
         return (StatusCode::FORBIDDEN, PROVISIONING_DENIED).into_response();
     }
     let key = random_token();
-    let until = (Utc::now().timestamp() + REGISTER_WINDOW).to_string();
+    let until = (clock::now() + REGISTER_WINDOW).to_string();
     let (written_key, written_until) = (key.clone(), until.clone());
     match storage(&app, move |db| {
         let since = db.nodes()?.iter().map(|node| node.id).max().unwrap_or(0);
@@ -244,7 +244,7 @@ mod tests {
 
         // An hour later the same key is worthless, which is what makes leaving the
         // window open harmless.
-        app.db.set("register_until", &(Utc::now().timestamp() - 1).to_string()).unwrap();
+        app.db.set("register_until", &(clock::now() - 1).to_string()).unwrap();
         assert_eq!(register(Some(&key), "b").await.status(), StatusCode::FORBIDDEN);
 
         // Reopened, then closed manually: the key from the open window stops
@@ -309,7 +309,7 @@ mod tests {
     async fn a_wrong_registration_key_does_not_lock_the_sign_in_page() {
         let app = std::sync::Arc::new(app());
         app.db.set("register_key", "the-key").unwrap();
-        app.db.set("register_until", &(Utc::now().timestamp() + 60).to_string()).unwrap();
+        app.db.set("register_until", &(clock::now() + 60).to_string()).unwrap();
         let mut headers = domain_headers();
         headers.insert("authorization", "Bearer wrong".parse().unwrap());
         let peer: std::net::SocketAddr = "198.51.100.7:9000".parse().unwrap();

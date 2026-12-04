@@ -4,10 +4,10 @@ use axum::extract::{ConnectInfo, Path, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
-use chrono::Utc;
 use serde_json::{json, Value};
 
 use crate::auth::{client_ip, current_session, hash_password, issue_session, issued_at, with_cookies};
+use crate::clock;
 use crate::{App, Shared};
 
 use super::{bad, fail, invalidate_snapshot, storage, Admin};
@@ -189,7 +189,7 @@ pub async fn save_settings(
     let mut reissued = String::new();
     for (key, value) in entries {
         if key == "maintenance_days" {
-            let now = Utc::now().timestamp().to_string();
+            let now = clock::now().to_string();
             if let Err(e) = storage(&app, move |db| db.set("maintenance_last", &now)).await {
                 return fail(e);
             }
@@ -374,7 +374,7 @@ mod tests {
         let app = std::sync::Arc::new(app());
         app.db.set("admin_password_hash", &hash_password("the-current-password").unwrap()).unwrap();
         let stale = random_token();
-        app.db.create_session(&sha256(&stale), Utc::now().timestamp() + 3_600).unwrap();
+        app.db.create_session(&sha256(&stale), clock::now() + 3_600).unwrap();
 
         let body = Json(
             json!({"admin_password": "a-long-enough-password", "current_password": "the-current-password"}),
@@ -402,7 +402,7 @@ mod tests {
     async fn the_session_list_marks_the_caller_and_hides_expired_rows() {
         let app = std::sync::Arc::new(app());
         let (mine, theirs, stale) = (random_token(), random_token(), random_token());
-        let now = Utc::now().timestamp();
+        let now = clock::now();
         app.db.create_session(&sha256(&mine), now + 3_600).unwrap();
         app.db.create_session(&sha256(&theirs), now + 7_200).unwrap();
         app.db.create_session(&sha256(&stale), now - 1).unwrap();
@@ -433,7 +433,7 @@ mod tests {
     async fn a_short_password_is_refused_and_changes_nothing() {
         let app = std::sync::Arc::new(app());
         let live = random_token();
-        app.db.create_session(&sha256(&live), Utc::now().timestamp() + 3_600).unwrap();
+        app.db.create_session(&sha256(&live), clock::now() + 3_600).unwrap();
 
         let body = Json(json!({"admin_password": "short"}));
         let response =

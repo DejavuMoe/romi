@@ -189,9 +189,11 @@ pub async fn nodes(State(app): State<Shared>, headers: HeaderMap) -> Response {
 /// reachable by another route, and an out-of-range reset day remained harmless
 /// only because `period_start` clamps what it reads.
 fn valid_expiry(value: &str) -> bool {
-    chrono::NaiveDate::parse_from_str(value, "%Y-%m-%d").is_ok_and(|date| {
-        value.len() == 10 && !value.starts_with("0000") && date.format("%Y-%m-%d").to_string() == value
-    })
+    // The parser is lenient about padding, signs and white space; only the
+    // canonical spelling of the date it read is accepted.
+    value
+        .parse::<crate::clock::Date>()
+        .is_ok_and(|date| value.len() == 10 && !value.starts_with("0000") && date.to_string() == value)
 }
 
 fn node_limits(reset_day: Option<u32>, price: Option<f64>, limit: Option<i64>) -> Option<&'static str> {
@@ -397,14 +399,44 @@ pub async fn patch_traffic(
 mod tests {
     use super::*;
     use crate::api::tests::{app, domain_headers, node};
+    use crate::clock;
     use axum::http::header;
-    use chrono::Utc;
 
     #[test]
     fn v7_metadata_bounds_reject_invalid_priority_and_bandwidth() {
         assert!(valid_expiry("2024-02-29"));
         for date in ["2023-02-29", "2024-2-01", "0000-01-01", ""] {
             assert!(!valid_expiry(date));
+        }
+        // The rule as it was first written, against chrono: every candidate
+        // must be judged the same way.
+        let reference = |value: &str| {
+            chrono::NaiveDate::parse_from_str(value, "%Y-%m-%d").is_ok_and(|date| {
+                value.len() == 10
+                    && !value.starts_with("0000")
+                    && date.format("%Y-%m-%d").to_string() == value
+            })
+        };
+        let years = ["0000", "0001", "0999", "1900", "2024", "2026", "9999", "+999", "-001", " 999", "20 6"];
+        let parts =
+            ["00", "01", "02", "09", "12", "13", "28", "29", "30", "31", "32", " 1", "1 ", "+1", "-1"];
+        let mut accepted = 0;
+        for year in years {
+            for month in parts {
+                for day in parts {
+                    for separator in ["-", "/", " ", ""] {
+                        let value = format!("{year}{separator}{month}{separator}{day}");
+                        assert_eq!(valid_expiry(&value), reference(&value), "{value:?}");
+                        accepted += usize::from(valid_expiry(&value));
+                    }
+                }
+            }
+        }
+        assert!(accepted > 150, "the candidates include valid dates: {accepted}");
+        for value in ["2026-12-04 ", " 2026-12-04", "2026-12-4", "2026-1-04", "+2026-12-04", "２０２６-12-04"]
+        {
+            assert_eq!(valid_expiry(value), reference(value), "{value:?}");
+            assert!(!valid_expiry(value), "{value:?}");
         }
         assert!(metadata_error(Some(0), Some(0.0), Some(1_000_000.0)).is_none());
         assert!(metadata_error(Some(999999), None, None).is_none());
@@ -426,7 +458,7 @@ mod tests {
         {
             let mut state = agent.lock_state();
             state.metrics = metrics;
-            state.last_seen = Utc::now().timestamp();
+            state.last_seen = clock::now();
             agent.publish(&state);
         }
         app.agents.write().unwrap().insert(id, std::sync::Arc::new(agent));

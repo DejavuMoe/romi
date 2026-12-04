@@ -11,13 +11,13 @@ use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::extract::{ConnectInfo, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
-use chrono::Utc;
 use serde::Deserialize;
 use serde_json::json;
 use tokio::sync::mpsc;
 use tracing::{debug, info, warn};
 
 use crate::auth::client_ip;
+use crate::clock;
 use crate::{App, Shared};
 
 /// How often a quiet agent is probed, and how long the hub waits for any frame
@@ -93,7 +93,7 @@ impl Default for AgentState {
             // disk, written by the session this one replaces from the mean of a
             // whole minute; a reconnect's first report would otherwise overwrite
             // it with the single sample that opened the new session.
-            last_minute: Utc::now().timestamp() / 60,
+            last_minute: clock::now() / 60,
             mark: None,
             minute: Minute::default(),
         }
@@ -479,7 +479,7 @@ fn dispatch(app: &App, node_id: i64, session: u64, ip: &str, text: &str) -> Resu
             // same rule for a counter it cannot read.
             let latency = rpc.params.get("latency_ms").and_then(|v| v.as_i64());
             if let (true, Some(latency)) = (task_id > 0, latency) {
-                app.db.insert_ping(node_id, task_id, Utc::now().timestamp(), latency)?;
+                app.db.insert_ping(node_id, task_id, clock::now(), latency)?;
             }
         }
         other => debug!("node {node_id} sent unknown method {other}"),
@@ -567,7 +567,7 @@ fn report(app: &App, node_id: i64, mut metrics: serde_json::Value, entry: &mut A
             "invalid load"
         );
     }
-    let now = Utc::now().timestamp();
+    let now = clock::now();
     // Read once, alongside the wall clock: the stamp is a point in time taken
     // from `now`, while the rate below is a duration taken from this.
     let tick = Instant::now();
@@ -886,7 +886,7 @@ mod tests {
     fn a_burst_of_reports_moves_the_live_view_but_writes_one_history_row() {
         let app = app();
         let (id, _held) = connect(&app);
-        let minute = Utc::now().timestamp() / 60 * 60;
+        let minute = clock::now() / 60 * 60;
         // A session already running when this minute opened: the first report of
         // a new one lands within a minute already accounted for, which is the
         // reconnect case below.

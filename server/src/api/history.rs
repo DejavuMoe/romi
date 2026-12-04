@@ -4,11 +4,11 @@ use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
-use chrono::Utc;
 use serde::Deserialize;
 use serde_json::json;
 
 use crate::auth::authed;
+use crate::clock;
 use crate::{App, Shared};
 
 use super::fail;
@@ -71,7 +71,7 @@ pub async fn metrics(
             .into_response();
     };
     let hours = w.hours.clamp(1, if full { ADMIN_HOURS } else { PUBLIC_HOURS });
-    let since = Utc::now().timestamp() - hours * 3_600;
+    let since = clock::now() - hours * 3_600;
     let step = sample_step(hours, w.points);
     let wants = |name: &str| w.series.as_deref().is_none_or(|s| s == name);
     let (want_metrics, want_ping) = (wants("metrics"), wants("ping"));
@@ -187,7 +187,7 @@ mod tests {
     fn a_history_window_costs_the_same_however_wide_it_is() {
         let app = app();
         let id = node(&app, "n", true);
-        let now = Utc::now().timestamp();
+        let now = clock::now();
         // Two days of history at the rate the hub writes it. Two probes, because
         // the budget is per series and a single-probe fixture would conceal that.
         //
@@ -263,7 +263,7 @@ mod tests {
         // Anchored on a bucket boundary, one whole bucket in the past. Anchored on
         // `now`, the rows would straddle the boundary depending on the second the
         // suite runs at.
-        let base = Utc::now().timestamp() / 120 * 120 - 120;
+        let base = clock::now() / 120 * 120 - 120;
         // One bucket: a quiet minute and a busy one, then a probe that answered
         // once and timed out three times.
         app.db.insert_metric(id, base + 10, &json!({"cpu": 0.0, "net_rx": 0})).unwrap();
@@ -354,7 +354,7 @@ mod tests {
         let app = app();
         let id = node(&app, "n", true);
         let probe = task(&app, vec![id]);
-        let base = Utc::now().timestamp() / 60 * 60 - 120;
+        let base = clock::now() / 60 * 60 - 120;
         // A full minute at five seconds per round with no loss, then a minute
         // holding one sample, which was lost, before the probe stopped.
         for i in 0..12 {
@@ -415,7 +415,7 @@ mod tests {
         app.db.set("public_page", "on").unwrap();
         let id = node(&app, "n", true);
         let token = random_token();
-        app.db.create_session(&sha256(&token), Utc::now().timestamp() + 3_600).unwrap();
+        app.db.create_session(&sha256(&token), clock::now() + 3_600).unwrap();
         let signed_in =
             HeaderMap::from_iter([(header::COOKIE, format!("monitor_session={token}").parse().unwrap())]);
 
@@ -499,7 +499,7 @@ mod tests {
         let app = std::sync::Arc::new(app());
         app.db.set("public_page", "on").unwrap();
         let id = node(&app, "n", true);
-        let now = Utc::now().timestamp();
+        let now = clock::now();
         // One sample per day for a month, so a row's presence identifies its
         // window. The minute of slack keeps day seven clear of the 168-hour cutoff:
         // exactly on the boundary, a second elapsing between these inserts and the

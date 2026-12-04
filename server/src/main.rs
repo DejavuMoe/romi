@@ -8,6 +8,7 @@
 mod agent_ws;
 mod api;
 mod auth;
+mod clock;
 mod db;
 mod distribution;
 mod frontend;
@@ -27,12 +28,12 @@ use axum::http::{Extensions, HeaderMap, StatusCode, Version};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post, put};
 use axum::Router;
-use chrono::{Datelike, Local, Months, NaiveDate};
 use tokio::signal::unix::{signal, SignalKind};
 use tower_http::compression::Predicate;
 use tracing::{info, warn};
 
 use agent_ws::Agent;
+use clock::Date;
 use db::Db;
 use distribution::Distribution;
 
@@ -655,20 +656,14 @@ fn cycle_months(cycle: &str) -> Option<u32> {
 /// leaves it -- or the anchor is set aside and the date anchors itself.
 ///
 /// Returns the new date and the anchor it was counted from.
-fn renewed(
-    expires: NaiveDate,
-    anchor: Option<NaiveDate>,
-    cycle: &str,
-    today: NaiveDate,
-) -> Option<(NaiveDate, NaiveDate)> {
+fn renewed(expires: Date, anchor: Option<Date>, cycle: &str, today: Date) -> Option<(Date, Date)> {
     let step = cycle_months(cycle)?;
     if expires >= today {
         return None;
     }
-    let months = |from: NaiveDate, to: NaiveDate| {
-        (to.year() - from.year()) * 12 + to.month() as i32 - from.month() as i32
-    };
-    let after = |anchor: NaiveDate, n: i32| anchor.checked_add_months(Months::new(u32::try_from(n).ok()?));
+    let months =
+        |from: Date, to: Date| (to.year() - from.year()) * 12 + to.month() as i32 - from.month() as i32;
+    let after = |anchor: Date, n: i32| anchor.add_months(u32::try_from(n).ok()?);
     let (anchor, offset) = anchor
         .map(|a| (a, months(a, expires)))
         .filter(|&(a, n)| after(a, n) == Some(expires))
@@ -687,9 +682,9 @@ fn renewed(
 
 fn renew_online_nodes(app: &App) -> Result<()> {
     // The hub's local timezone, as with the traffic boundaries: an expiry date
-    // is one a person entered, and on a UTC+8 hub `Utc` reports the previous day
+    // is one a person entered, and on a UTC+8 hub UTC is still on the previous day
     // until 08:00 while the panel already shows it expired.
-    let today = Local::now().date_naive();
+    let today = Date::today();
     let online: Vec<i64> = app.agents.read().unwrap_or_else(|e| e.into_inner()).keys().copied().collect();
     let nodes = app.db.nodes()?;
     let anchors = app.db.expiry_anchors()?;
@@ -699,8 +694,8 @@ fn renew_online_nodes(app: &App) -> Result<()> {
             continue;
         }
         let Some(stored) = node.expires_at.as_deref() else { continue };
-        let Ok(expires) = stored.parse::<NaiveDate>() else { continue };
-        let anchor = anchors.get(&node.id).and_then(|d| d.parse::<NaiveDate>().ok());
+        let Ok(expires) = stored.parse::<Date>() else { continue };
+        let anchor = anchors.get(&node.id).and_then(|d| d.parse::<Date>().ok());
         let Some((next, anchor)) = renewed(expires, anchor, &node.billing_cycle, today) else { continue };
         if !app.db.roll_expiry(node.id, stored, &next.to_string(), &anchor.to_string())? {
             continue;
@@ -757,7 +752,7 @@ async fn housekeeping(app: Shared) {
             if let Err(e) = app.db.prune(keep) {
                 warn!("pruning history failed: {e:#}");
             }
-            if let Err(e) = automatic_maintenance(&app, chrono::Utc::now().timestamp()) {
+            if let Err(e) = automatic_maintenance(&app, clock::now()) {
                 warn!("automatic maintenance failed: {e:#}");
             }
             if let Err(e) = app.db.expire_sessions() {
@@ -767,7 +762,7 @@ async fn housekeeping(app: Shared) {
                 warn!("rolling expiry dates failed: {e:#}");
             }
             // After the roll-over, so the digest lists dates as they now stand.
-            match notify::expiry_digest(&app, Local::now()) {
+            match notify::expiry_digest(&app, clock::local_now()) {
                 Ok(Some(note)) => notify::send(&app, note),
                 Ok(None) => {}
                 Err(e) => warn!("expiry digest failed: {e:#}"),
@@ -859,7 +854,7 @@ mod tests {
 
     #[test]
     fn an_expired_node_that_is_still_up_rolls_forward_whole_cycles() {
-        let d = |s: &str| s.parse::<NaiveDate>().unwrap();
+        let d = |s: &str| s.parse::<Date>().unwrap();
         let next = |expires: &str, cycle: &str, today: &str| renewed(d(expires), None, cycle, d(today));
         // One day past a monthly expiry: the next month, clamped to its end.
         assert_eq!(next("2026-01-31", "monthly", "2026-02-01"), Some((d("2026-02-28"), d("2026-01-31"))));
@@ -876,7 +871,7 @@ mod tests {
     /// sweep does, and must land where counting from the anchor would.
     #[test]
     fn renewal_counts_from_the_anchor_so_a_month_end_stays_at_the_month_end() {
-        let d = |s: &str| s.parse::<NaiveDate>().unwrap();
+        let d = |s: &str| s.parse::<Date>().unwrap();
         let walk = |start: &str, cycle: &str, days: &[&str]| {
             let (mut expires, mut anchor) = (d(start), Some(d(start)));
             days.iter()
@@ -913,7 +908,7 @@ mod tests {
 
     #[test]
     fn an_anchor_the_stored_date_is_not_on_is_set_aside() {
-        let d = |s: &str| s.parse::<NaiveDate>().unwrap();
+        let d = |s: &str| s.parse::<Date>().unwrap();
         // A changed cycle keeps the anchor: the date is still whole months on.
         assert_eq!(
             renewed(d("2026-02-28"), Some(d("2026-01-31")), "quarterly", d("2026-03-01")),
@@ -960,7 +955,7 @@ mod tests {
     /// A session cookie for `app`, as the browser would return it.
     fn signed_in(app: &App) -> String {
         let token = auth::random_token();
-        app.db.create_session(&auth::sha256(&token), chrono::Utc::now().timestamp() + 3600).unwrap();
+        app.db.create_session(&auth::sha256(&token), clock::now() + 3600).unwrap();
         format!("{}={token}", auth::COOKIE)
     }
 

@@ -1,8 +1,9 @@
 //! Login sessions.
 
 use anyhow::Result;
-use chrono::Utc;
 use duckdb::{params, OptionalExt};
+
+use crate::clock;
 
 use super::{Db, Kind};
 
@@ -26,7 +27,7 @@ impl Db {
         self.read_short(move |conn| {
             Ok(conn
                 .prepare("SELECT 1 FROM session WHERE token_hash=?1 AND expires_at > ?2")?
-                .query_row(params![hash, Utc::now().timestamp()], |_| Ok(()))
+                .query_row(params![hash, clock::now()], |_| Ok(()))
                 .optional()?
                 .is_some())
         })
@@ -41,7 +42,7 @@ impl Db {
                 "SELECT token_hash, expires_at FROM session WHERE expires_at > ?1 ORDER BY expires_at DESC",
             )?;
             let rows = stmt
-                .query_map([Utc::now().timestamp()], |r| Ok((r.get(0)?, r.get(1)?)))?
+                .query_map([clock::now()], |r| Ok((r.get(0)?, r.get(1)?)))?
                 .collect::<duckdb::Result<Vec<_>>>()?;
             Ok(rows)
         })
@@ -66,7 +67,7 @@ impl Db {
 
     pub fn expire_sessions(&self) -> Result<()> {
         self.write(Kind::Solo, move |conn| {
-            conn.execute("DELETE FROM session WHERE expires_at <= ?1", [Utc::now().timestamp()])?;
+            conn.execute("DELETE FROM session WHERE expires_at <= ?1", [clock::now()])?;
             Ok(())
         })
     }

@@ -3,9 +3,10 @@
 use std::collections::HashMap;
 
 use anyhow::{anyhow, Result};
-use chrono::{Datelike, Local, NaiveDate};
 use duckdb::{params, Connection, OptionalExt};
 use tracing::{info, warn};
+
+use crate::clock::{self, Date};
 
 use super::{Db, Kind, Traffic, TrafficPatch};
 
@@ -48,7 +49,7 @@ impl Db {
             warn!("reading traffic failed");
             return HashMap::new();
         };
-        let today = Local::now().date_naive();
+        let today = Date::today();
         let day = today.to_string();
         rows.into_iter()
             .map(|(id, total_rx, total_tx, m_rx, m_tx, m_start, d_rx, d_tx, d_start, reset_day)| {
@@ -109,7 +110,7 @@ impl Db {
                 .query_row("SELECT traffic_reset_day FROM node WHERE id=?1", [node_id], |r| r.get(0))
                 .optional()?;
             let Some(reset_day) = reset_day else { return Ok(false) };
-            let period = period_start(Local::now().date_naive(), reset_day.max(1) as u32).to_string();
+            let period = period_start(Date::today(), reset_day.max(1) as u32).to_string();
             conn.execute(
                 "UPDATE traffic SET total_rx=COALESCE(?2,total_rx), total_tx=COALESCE(?3,total_tx),
                      month_rx=COALESCE(?4,CASE WHEN month_start=?6 THEN month_rx ELSE 0 END),
@@ -205,13 +206,13 @@ fn accumulate_on(
     // Both boundaries are calendar dates -- the day a provider resets an
     // allowance, the day a person means by "today" -- so both follow the
     // hub's local timezone rather than UTC.
-    let period = period_start(Local::now().date_naive(), reset_day.max(1) as u32).to_string();
+    let period = period_start(Date::today(), reset_day.max(1) as u32).to_string();
     if month_start != period {
         // A new billing period restarts the month counter but not the total.
         month_rx = d_rx;
         month_tx = d_tx;
     }
-    let today = Local::now().date_naive().to_string();
+    let today = Date::today().to_string();
     if day_start != today {
         day_rx = d_rx;
         day_tx = d_tx;
@@ -249,7 +250,7 @@ pub(super) fn rebase_period(
     node_id: i64,
     before: i64,
     after: i64,
-    today: NaiveDate,
+    today: Date,
 ) -> Result<()> {
     let old = period_start(today, before.max(1) as u32);
     let new = period_start(today, after.max(1) as u32);
@@ -288,7 +289,7 @@ pub(super) fn rebase_period(
 /// minutes it replaced. Both multiply by sixty. An hour is taken whole by its
 /// start, so on a hub whose midnight is not on the hour the boundary hour falls
 /// to one side.
-fn recorded_bytes(conn: &Connection, node_id: i64, from: NaiveDate, to: NaiveDate) -> Result<(i64, i64)> {
+fn recorded_bytes(conn: &Connection, node_id: i64, from: Date, to: Date) -> Result<(i64, i64)> {
     Ok(conn.query_row(
         "SELECT CAST(LEAST(COALESCE(SUM(rx), 0) * 60, 9223372036854775807) AS BIGINT),
                 CAST(LEAST(COALESCE(SUM(tx), 0) * 60, 9223372036854775807) AS BIGINT)
@@ -303,28 +304,17 @@ fn recorded_bytes(conn: &Connection, node_id: i64, from: NaiveDate, to: NaiveDat
 }
 
 /// The first moment of `date` in the hub's timezone, as unix seconds. A
-/// midnight that a daylight-saving change skips becomes the first hour after it.
-pub(super) fn local_midnight(date: NaiveDate) -> i64 {
-    use chrono::TimeZone;
-    (0..24).find_map(|hour| Local.from_local_datetime(&date.and_hms_opt(hour, 0, 0)?).earliest()).map_or_else(
-        || date.and_hms_opt(0, 0, 0).unwrap_or_default().and_utc().timestamp(),
-        |t| t.timestamp(),
-    )
+/// midnight that a daylight-saving change skips becomes the first hour after it,
+/// and one the clock shows twice is the second showing; see [`clock::instant`].
+pub(super) fn local_midnight(date: Date) -> i64 {
+    (0..24).find_map(|hour| clock::instant(date, hour)).unwrap_or_else(|| date.days() * 86_400)
 }
 
 /// Start of the billing period containing `today`, given a reset day of month.
 /// A reset day past the end of a short month lands on that month's last day.
-pub fn period_start(today: NaiveDate, reset_day: u32) -> NaiveDate {
+pub fn period_start(today: Date, reset_day: u32) -> Date {
     let day = reset_day.clamp(1, 31);
-    let clamped = |y: i32, m: u32| {
-        let last =
-            NaiveDate::from_ymd_opt(if m == 12 { y + 1 } else { y }, if m == 12 { 1 } else { m + 1 }, 1)
-                .unwrap()
-                .pred_opt()
-                .unwrap()
-                .day();
-        NaiveDate::from_ymd_opt(y, m, day.min(last)).unwrap()
-    };
+    let clamped = |y: i32, m: u32| Date::new(y, m, day.min(Date::days_in_month(y, m))).unwrap();
     let this = clamped(today.year(), today.month());
     if today >= this {
         this

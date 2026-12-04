@@ -365,7 +365,7 @@ fn stamp(conn: &Connection, written_by: &str) -> Result<()> {
         "INSERT INTO romi_schema (id, version, engine, written_by, updated_at) VALUES (1, ?1, ?2, ?3, ?4)
          ON CONFLICT (id) DO UPDATE SET version=excluded.version, engine=excluded.engine,
              written_by=excluded.written_by, updated_at=excluded.updated_at",
-        duckdb::params![SCHEMA_VERSION, ENGINE_VERSION, written_by, chrono::Utc::now().timestamp()],
+        duckdb::params![SCHEMA_VERSION, ENGINE_VERSION, written_by, crate::clock::now()],
     )?;
     Ok(())
 }
