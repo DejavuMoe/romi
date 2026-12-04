@@ -4,7 +4,7 @@ import assert from "node:assert/strict"
 // requires no runner, framework or dependency.
 //
 // Nothing imports it, so the bundle never includes it.
-import { axisBytes, bandwidth, bucket, bytes, date, dateTime, daysUntil, expiry, expiryLine, MODES, niceMax, nextReset, osName, pair, periodStart, price, projection, quotaPair, timeTicks, uptime } from "./format.ts"
+import { axisBytes, bandwidth, bucket, bytes, date, dateTime, daysUntil, expiry, expiryLine, MODES, niceMax, nextReset, osName, pair, periodStart, price, probeStep, projection, quotaPair, timeTicks, uptime } from "./format.ts"
 
 let failed = 0
 function eq(got: unknown, want: unknown, what: string) {
@@ -161,6 +161,16 @@ eq(expiry({ expires_at: null }).tone, "muted", "无到期日不提醒")
 }
 eq([bandwidth(0), bandwidth(500), bandwidth(2500)], ["未设置", "500 Mbps", "2.5 Gbps"], "带宽按十进制写")
 eq([niceMax(0), niceMax(73), niceMax(3 * 1024 ** 2, "bytes")], [1, 80, 4 * 1024 ** 2], "坐标轴顶取整")
+
+// probeStep: the chart breaks a line where results are further apart than 1.6
+// steps, so each of these is the widest spacing that must not exceed it.
+eq(probeStep(60), 60, "probeStep without an interval is the bucket")
+eq(probeStep(60, 60), 60, "probeStep at the bucket width")
+eq(probeStep(60, 30), 60, "probeStep faster than the bucket")
+eq(probeStep(60, 61), 120, "probeStep just over a bucket skips one now and then")
+eq(probeStep(60, 90), 120, "probeStep at a bucket and a half")
+eq(probeStep(60, 300), 300, "probeStep at a multiple")
+eq(probeStep(900, 60), 900, "probeStep under a coarse bucket")
 
 if (failed) {
   console.error(`\n${failed} 项不通过`)

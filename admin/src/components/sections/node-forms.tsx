@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react"
 import { T } from "../../../../shared/i18n.ts"
 import { numericError } from "../../../../shared/validate.ts"
 import { agentCommand, api, changes, DEFAULT_REPORT_INTERVAL, GIB, pendingEdits, registrationCommand, trafficCorrection, type Node } from "@/lib/api"
@@ -279,7 +279,7 @@ export function CreateNode({ nodes, beat, site, canProvision, distributionAvaila
       {!distributionAvailable && <Notice tone="warn">{T("Hub 尚未配置经过验证的 Agent 本地分发；请先用原生安装器安装当前 romi 发行版，再复制安装命令。")}</Notice>}
       <div className="field"><span className="field-label">{T("安装命令")}</span><CodeBlock code={valid && distributionAvailable ? agentCommand(site, Number(interval)) : ""} disabled={!valid || !distributionAvailable} empty={T("请填写有效的上报间隔。")} label={T("复制命令")} /></div>
       <div className="waiting" role="status"><span className="radar" aria-hidden="true"><i /><i /><i /></span><div><p className="waiting-title">{T("等待 Agent 首次上报")}</p><p className="waiting-detail">{T("在节点上运行命令并输入令牌，上线后这里会自动更新。")}</p></div></div></div>}
-    {step === 2 && live && <div className="joined"><div className="joined-card"><div className="joined-head"><StatusBadge node={live} beat={beat} /><Region code={live.country} full /></div>
+    {step === 2 && live && <div className="joined"><div className="joined-burst" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ "--k": i } as CSSProperties} />)}</div><div className="joined-card"><div className="joined-head"><StatusBadge node={live} beat={beat} /><Region code={live.country} full /></div>
       <p className="joined-meta">{systemLine(live)} · Agent {live.agent_version}</p><MeterRow label="CPU" pct={nodeFacts(live).cpu} detail={live.cpu_name} />
       <MeterRow label={T("内存")} pct={nodeFacts(live).mem} detail={live.metrics ? pair(live.metrics.mem_used, live.metrics.mem_total) : "—"} />
       <dl className="facts facts-2"><Fact label="IPv4"><CopyValue value={live.ipv4} label=" IPv4" /></Fact><Fact label={T("首次上报")}>{live.online_since ? dateTime(live.online_since * 1000) : dateTime(live.last_seen * 1000)}</Fact></dl></div></div>}
@@ -291,20 +291,25 @@ export function useRegisterWindow(enabled = true) {
   const [error, setError] = useState("")
   const [reload, setReload] = useState(0)
   const [busy, setBusy] = useState(false)
-  const [now, setNow] = useState(() => Date.now() / 1000)
+  // The window closes by the hub's clock, so the countdown runs on it: this
+  // browser's clock read as the hub's, from the time each answer carries.
+  const skew = useRef(0)
+  const hubNow = () => Date.now() / 1000 + skew.current
+  const sync = (stamp: unknown) => { if (Number(stamp) > 0) skew.current = Number(stamp) - Date.now() / 1000 }
+  const [now, setNow] = useState(hubNow)
   useEffect(() => {
     if (!enabled) return
     const controller = new AbortController()
-    api<Settings>("/settings", { signal: controller.signal }).then(value => { if (!controller.signal.aborted) { setSettings(value); setNow(Date.now() / 1000); setError("") } })
+    api<Settings>("/settings", { signal: controller.signal }).then(value => { if (!controller.signal.aborted) { sync(value.now); setSettings(value); setNow(hubNow()); setError("") } })
       .catch((e: Error) => { if (!controller.signal.aborted) setError(T(e.message || "网络错误")) })
     return () => controller.abort()
   }, [enabled, reload])
   const key = enabled ? String(settings?.register_key ?? "") : ""
   const until = enabled ? Number(settings?.register_until ?? 0) : 0
   useEffect(() => {
-    if (!enabled || !key || until <= Date.now() / 1000) return
+    if (!enabled || !key || until <= hubNow()) return
     const timer = window.setInterval(() => {
-      const stamp = Date.now() / 1000
+      const stamp = hubNow()
       setNow(stamp)
       if (stamp >= until) window.clearInterval(timer)
     }, 1000)
@@ -315,8 +320,8 @@ export function useRegisterWindow(enabled = true) {
     if (!enabled || busy) return
     setBusy(true); setError("")
     try {
-      const window = await api<{ register_key: string; register_until: string; register_since_id: string }>("/register-window", { method: "POST" })
-      setSettings(old => ({ ...old, ...window })); setNow(Date.now() / 1000); toast(T("注册窗口已开启"))
+      const window = await api<{ register_key: string; register_until: string; register_since_id: string; now?: string }>("/register-window", { method: "POST" })
+      sync(window.now); setSettings(old => ({ ...old, ...window })); setNow(hubNow()); toast(T("注册窗口已开启"))
     } catch (e) { setError(T((e as Error).message)) }
     finally { setBusy(false) }
   }

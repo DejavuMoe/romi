@@ -104,10 +104,10 @@ pub async fn metrics(
         // second request. Names only: targets and assignments remain behind
         // `Admin`. Skipped when probes were not requested, since the resources tab
         // has nothing to label and this still costs a reader-pool query.
-        let probes = if want_ping {
-            query_app.db.ping_task_names(id).unwrap_or_else(|_| json!({}))
+        let (probes, intervals) = if want_ping {
+            query_app.db.ping_task_names(id).unwrap_or_else(|_| (json!({}), json!({})))
         } else {
-            json!({})
+            (json!({}), json!({}))
         };
         let metrics = if want_metrics { query_app.db.metrics(id, since, step)? } else { vec![] };
         // `loss` is per probe across the whole window, alongside the per-bucket
@@ -118,7 +118,9 @@ pub async fn metrics(
         // continues to work.
         let (ping, loss) =
             if want_ping { query_app.db.ping_records(id, since, step)? } else { (vec![], json!({})) };
-        anyhow::Ok(json!({"metrics": metrics, "ping": ping, "probes": probes, "loss": loss}))
+        anyhow::Ok(json!({
+            "metrics": metrics, "ping": ping, "probes": probes, "intervals": intervals, "loss": loss
+        }))
     })
     .await;
     match built.map_err(|e| anyhow::anyhow!(e)).and_then(|r| r) {

@@ -150,7 +150,8 @@ pub async fn open_register(_: Admin, State(app): State<Shared>, headers: HeaderM
         return (StatusCode::FORBIDDEN, PROVISIONING_DENIED).into_response();
     }
     let key = random_token();
-    let until = (clock::now() + REGISTER_WINDOW).to_string();
+    let now = clock::now();
+    let until = (now + REGISTER_WINDOW).to_string();
     let (written_key, written_until) = (key.clone(), until.clone());
     match storage(&app, move |db| {
         let since = db.nodes()?.iter().map(|node| node.id).max().unwrap_or(0);
@@ -165,9 +166,10 @@ pub async fn open_register(_: Admin, State(app): State<Shared>, headers: HeaderM
     })
     .await
     {
-        Ok(since) => Json(
-            json!({"register_key": key, "register_until": until, "register_since_id": since.to_string()}),
-        )
+        Ok(since) => Json(json!({
+            "register_key": key, "register_until": until, "register_since_id": since.to_string(),
+            "now": now.to_string(),
+        }))
         .into_response(),
         Err(e) => fail(e),
     }
@@ -283,6 +285,10 @@ mod tests {
         let window: Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(window["register_since_id"], before.to_string());
         assert_eq!(app.db.get("register_since_id"), Some(before.to_string()));
+        // The end of the window and the clock it is measured against, together:
+        // the panel counts down between the two, not against the browser's clock.
+        let stamp = |key: &str| window[key].as_str().unwrap().parse::<i64>().unwrap();
+        assert_eq!(stamp("register_until") - stamp("now"), REGISTER_WINDOW);
         let after = node(&app, "after", true);
         assert!(after > before);
         assert!(app.db.nodes().unwrap().iter().all(|node| node.created_at > 0));

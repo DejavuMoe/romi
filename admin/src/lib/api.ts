@@ -142,6 +142,13 @@ export async function upload<T>(
 }
 
 /**
+ * Sent on `window` once a settings save has landed. The shell around every
+ * section shows settings too -- the site's name, the account, the traffic alert
+ * line -- and read them before the form that just changed them was opened.
+ */
+export const SETTINGS_SAVED = "romi:settings-saved"
+
+/**
  * Saves a settings patch, then reads the settings back. The two answers are
  * kept apart: a refused save rejects, while a save that landed resolves even
  * when the read after it fails -- `stale` then carries that failure and `fresh`
@@ -153,6 +160,7 @@ export async function saveSettings<S>(
 ): Promise<{ fresh: S; stale: null } | { fresh: null; stale: Error }> {
   await api("/settings", { method: "PUT", body: JSON.stringify(patch) })
   onSaved?.()
+  globalThis.dispatchEvent?.(new Event(SETTINGS_SAVED))
   try {
     return { fresh: await api<S>("/settings"), stale: null }
   } catch (e) {

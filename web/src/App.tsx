@@ -112,7 +112,13 @@ export default function App() {
   let content
   if (open !== null && me) {
     content = !nodes ? (
-      <Skeleton className="hero-skeleton" label={T("正在加载")} />
+      // A link straight to one node has no list behind it to fall back on, so a
+      // list that failed to load is said here, with the way to try again.
+      error ? (
+        <Empty error title={T("暂时无法加载节点")} detail={T(error)} action={T("重试")} onAction={retry} />
+      ) : (
+        <Skeleton className="hero-skeleton" label={T("正在加载")} />
+      )
     ) : selected ? (
       // Signed in, the page shows what the panel's detail shows: the long
       // ranges and the addresses, which the hub sends only to a session.

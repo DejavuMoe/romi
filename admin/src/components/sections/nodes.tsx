@@ -116,7 +116,9 @@ export function Nodes({ nodes, beat, updated, connected, settings, settingsError
   const register = <Button icon="ticket" disabled={!canProvision || !distributionAvailable} onClick={onRegister}>{T("批量注册")}</Button>
   return <div className="stack-page">
     {settingsError && <Notice tone="warn" action={<Button size="sm" onClick={onRetrySettings}>{T("重试")}</Button>}>{T(settingsError)}</Notice>}
-    {!!nodes.length && <AttentionBand items={attention(nodes, settings)} onInspect={onInspect} />}
+    {/* Without the settings the expiry and traffic thresholds are unknown, so
+        what was found is shown but "all normal" is not yet a thing to say. */}
+    {!!nodes.length && (settings || attention(nodes, settings).length > 0) && <AttentionBand items={attention(nodes, settings)} onInspect={onInspect} />}
     {!!nodes.length && <div className="toolbar">
       <SearchField className="search-wide" label={T("搜索节点")} placeholder={T("搜索名称、地区、系统、IP 或接入标识")} value={query} onChange={setQuery} />
       <Segmented className="status-filter" label={T("按状态筛选")} value={filter} onChange={setFilter} options={[
