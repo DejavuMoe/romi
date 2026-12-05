@@ -15,6 +15,18 @@ processes from many hosts, keeps minute and hourly history, runs TCP checks, and
 - **Status page**: off by default; anonymous visitors never see IPs, hostnames, notes or credentials.
 - **Platforms**: Linux x86_64 / ARM64. The Hub needs glibc 2.36+ and systemd behind an HTTPS reverse proxy; Agents run under systemd, OpenRC (Alpine) or Docker.
 
+## Screenshots
+
+![Status page overview](docs/public/screenshots/overview.webp)
+
+| Cards view | List view |
+| --- | --- |
+| ![All nodes in card view](docs/public/screenshots/nodes-cards.webp) | ![All nodes in list view](docs/public/screenshots/nodes-list.webp) |
+
+| Node detail | World map |
+| --- | --- |
+| ![Node detail and history charts](docs/public/screenshots/node-detail.webp) | ![World map with node locations](docs/public/screenshots/world-map.webp) |
+
 ## Install
 
 Download the Hub archive for your CPU from [Releases](https://github.com/DejavuMoe/romi/releases), verify it, and run the bundled installer:

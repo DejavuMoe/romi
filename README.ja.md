@@ -15,6 +15,18 @@
 - **ステータスページ**：既定では非公開です。匿名の訪問者には IP、ホスト名、メモ、認証情報は表示されません。
 - **プラットフォーム**：Linux x86_64 / ARM64。Hub には glibc 2.36 以上と systemd、前段の HTTPS リバースプロキシが必要です。Agent は systemd、OpenRC（Alpine）、Docker で動作します。
 
+## スクリーンショット
+
+![ステータスページ概要](docs/public/screenshots/overview.webp)
+
+| カード表示 | リスト表示 |
+| --- | --- |
+| ![ノードのカード表示](docs/public/screenshots/nodes-cards.webp) | ![ノードのリスト表示](docs/public/screenshots/nodes-list.webp) |
+
+| ノード詳細 | 世界地図 |
+| --- | --- |
+| ![ノード詳細と履歴グラフ](docs/public/screenshots/node-detail.webp) | ![フッターの世界地図とノード分布](docs/public/screenshots/world-map.webp) |
+
 ## インストール
 
 [Releases](https://github.com/DejavuMoe/romi/releases) から CPU に合った Hub のアーカイブをダウンロードして検証し、同梱のインストーラーを実行します。

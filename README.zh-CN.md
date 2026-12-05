@@ -15,6 +15,18 @@
 - **状态页**：默认关闭；匿名访客看不到 IP、主机名、备注和凭据。
 - **平台**：Linux x86_64 / ARM64。Hub 需要 glibc 2.36+ 与 systemd，并由 HTTPS 反向代理接入；Agent 支持 systemd、OpenRC（Alpine）或 Docker。
 
+## 界面预览
+
+![状态页总览](docs/public/screenshots/overview.webp)
+
+| 卡片视图 | 列表视图 |
+| --- | --- |
+| ![节点卡片视图](docs/public/screenshots/nodes-cards.webp) | ![节点列表视图](docs/public/screenshots/nodes-list.webp) |
+
+| 节点详情 | 世界地图 |
+| --- | --- |
+| ![节点详情与历史图表](docs/public/screenshots/node-detail.webp) | ![底部世界地图与节点分布](docs/public/screenshots/world-map.webp) |
+
 ## 安装
 
 在 [Releases](https://github.com/DejavuMoe/romi/releases) 下载对应 CPU 的 Hub 归档并校验，然后运行随包的安装器：
