@@ -975,10 +975,10 @@ export function createGlobe(canvas: HTMLCanvasElement, host: HTMLElement, opts: 
     // crowded rows at the rim do not beat against each other.
     for (let b = 0; b < LIMB.length; b++) {
       g.globalAlpha = LIMB[b][2]
-      for (const run of light.runs) {
+      for (const run of light.runs as Light["runs"]) {
         const style = S.styles[run.key]
         let open = false
-        for (let k = run.start; k < run.end; k++) {
+        for (let k: number = run.start; k < run.end; k++) {
           const i = light.order[k]
           if (band[i] !== b) continue
           if (!open) { g.fillStyle = style.fill; g.beginPath(); open = true }
