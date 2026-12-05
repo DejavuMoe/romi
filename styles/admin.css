@@ -382,8 +382,11 @@ label:has(> input[type="checkbox"]) {
   gap: 4px;
 }
 /* The field gives way before the filter leaves its row. */
+/* The count a filter adds takes free room, so the filter stays where it was;
+   the field gives way only when the row runs out. */
 .search-wide {
-  flex: 1 1 240px;
+  flex: 0 1 360px;
+  min-width: 240px;
   max-width: 360px;
 }
 /* Five choices stay on one row at any width: where the words would not fit,

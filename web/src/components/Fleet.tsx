@@ -356,6 +356,7 @@ export function FleetView({ nodes, beat, theme, onOpen, view, setView, state, on
         </div>
         {!connected && updated > 0 && (polling ? <Notice tone="info" icon="refresh-cw">{T("实时连接不可用，页面改为每 5 秒刷新一次，并继续尝试恢复实时连接。")}</Notice> :
           <Notice tone="warn" icon="wifi-off">{T("实时连接已断开，数据停在 {time}，正在重连。", { time: clock(updated) })}</Notice>)}
+        <div className="hold-view">
         {state === "loading" ? (
           <CardSkeleton />
         ) : !nodes.length ? (
@@ -369,6 +370,7 @@ export function FleetView({ nodes, beat, theme, onOpen, view, setView, state, on
             {shown.map((n, i) => <NodeCard key={n.id} node={n} beat={beat} onOpen={onOpen} index={i} />)}
           </div>
         )}
+        </div>
       </section>
     </>
   )

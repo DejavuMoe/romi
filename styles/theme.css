@@ -54,6 +54,8 @@
   --control: 36px;
   --control-sm: 30px;
   --gutter: 24px;
+  /* The sticky bar over every page, its rule included. */
+  --bar-h: 61px;
   --page-max: 1440px;
 }
 
@@ -352,6 +354,14 @@ textarea::-webkit-resizer {
 }
 .ink-warning { color: var(--warn-ink); }
 .ink-critical { color: var(--bad-ink); }
+/* A switch decides what follows it. What it switches keeps at least a screen
+   of height, so content that grows shorter never pulls the page back and
+   moves the switch from under the pointer. */
+.hold-view {
+  min-width: 0;
+  min-height: calc(100lvh - var(--bar-h));
+  align-content: start;
+}
 .sr-only {
   position: absolute;
   width: 1px;

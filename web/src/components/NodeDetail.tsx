@@ -460,10 +460,10 @@ function HistorySection({ node, admin }: { node: Node; admin: boolean }) {
           {T("历史刷新失败：{error}。当前显示上次成功读取的数据。", { error })}
         </Notice>
       )}
-      <div id={`history-panel-${tab}`} role="tabpanel" aria-labelledby={`history-${tab}`} className={cx("history-body", data && busy && "is-loading")}>
+      <div id={`history-panel-${tab}`} role="tabpanel" aria-labelledby={`history-${tab}`} className={cx("history-body hold-view", data && busy && "is-loading")}>
         {body}
+        {!asTable && (data ? !nothing : !error) && <p className="history-hint">{coarse ? T("按住滑动读数 · 用上方范围切换时段") : T("拖动放大 · 双击恢复")}</p>}
       </div>
-      {!asTable && (data ? !nothing : !error) && <p className="history-hint">{coarse ? T("按住滑动读数 · 用上方范围切换时段") : T("拖动放大 · 双击恢复")}</p>}
     </section>
   )
 }

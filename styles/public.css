@@ -1196,6 +1196,8 @@
   font-size: var(--fs-md);
 }
 .history-body {
+  display: grid;
+  gap: 12px;
   transition: opacity var(--t) var(--ease);
 }
 .history-body.is-loading {

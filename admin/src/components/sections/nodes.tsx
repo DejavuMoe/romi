@@ -138,7 +138,9 @@ export function Nodes({ nodes, beat, updated, connected, settings, settingsError
     {!connected && (polling ? <Notice tone="info" icon="refresh-cw">{T("实时连接不可用，页面改为每 5 秒刷新一次，并继续尝试恢复实时连接。")}</Notice> :
       <Notice tone="warn" icon="wifi-off">{T("实时连接已断开，数据停在 {time}，正在重连。", { time: clock(updated) })}</Notice>)}
     {!nodes.length ? <><Empty icon="server" title={T("还没有节点")} detail={T("添加一个节点并在主机上安装 Agent，或开启注册窗口批量接入。")} /><div className="quick-actions">{add}{register}</div></> :
-      !visible.length ? <Empty icon="search" compact title={T("没有匹配的节点")} action={T("清除筛选")} onAction={clear} /> :
-      <NodesTable nodes={visible} beat={beat} onInspect={onInspect} onOpen={onOpen} stale={!connected} />}
+      <div className="hold-view">
+        {!visible.length ? <Empty icon="search" compact title={T("没有匹配的节点")} action={T("清除筛选")} onAction={clear} /> :
+          <NodesTable nodes={visible} beat={beat} onInspect={onInspect} onOpen={onOpen} stale={!connected} />}
+      </div>}
   </div>
 }
