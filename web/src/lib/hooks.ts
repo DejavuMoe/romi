@@ -42,14 +42,24 @@ export function useTheme() {
   const toggle = (event?: { currentTarget: EventTarget | null }) => {
     const next: Theme = theme === "dark" ? "light" : "dark"
     writeTheme(() => localStorage, next)
-    if (!document.startViewTransition || reduceMotion()) return setTheme(next)
+    const root = document.documentElement
+    // Flip `.dark` before React commits child layout effects (such as DayMap
+    // reading computed CSS tokens on redraw), while still inside the view
+    // transition callback so the browser captures the old theme first.
+    const commit = () => {
+      root.classList.toggle("dark", next === "dark")
+      setTheme(next)
+    }
+    if (!document.startViewTransition || reduceMotion()) return commit()
     const r = event?.currentTarget instanceof Element ? event.currentTarget.getBoundingClientRect() : null
     const x = r ? r.left + r.width / 2 : innerWidth - 40
     const y = r ? r.top + r.height / 2 : 28
     const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))
-    const root = document.documentElement
     root.classList.add("theme-transition")
-    const vt = document.startViewTransition(() => flushSync(() => setTheme(next)))
+    const vt = document.startViewTransition(() => {
+      root.classList.toggle("dark", next === "dark")
+      flushSync(() => setTheme(next))
+    })
     vt.ready.then(() => {
       root.animate(
         { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
