@@ -1,6 +1,6 @@
 # Configuration reference
 
-This page lists every configurable item: installer options, startup arguments, environment variables, admin settings and fixed limits. For the steps, see [Deployment and upgrade](deployment.md) and [Advanced configuration](advanced.md).
+This page lists every configurable item: installer options, startup arguments, environment variables, admin settings and fixed limits. For the steps, see [Deployment and upgrade](deployment.md) and [Common adjustments](deployment.md#common-adjustments).
 
 ## Where configuration lives
 
@@ -82,6 +82,25 @@ A native install reads them from `/etc/romi/agent.env`, and Docker reads them fr
 | | `ROMI_HOST_ROOT` | None | Mount point of the host root directory, must be an absolute path; set to `/host` in Docker's `compose.yml` |
 | `--version` | | | Prints the version and exits |
 
+### Choose the traffic interfaces
+
+By default the Agent selects interfaces automatically and avoids double-counting virtual interfaces such as bridges, bonds and tunnels. If the result is not what you expect, append `--iface` to the install command:
+
+| Form | Effect |
+| --- | --- |
+| `--iface 'eth1'` | Count `eth1` only |
+| `--iface 'eth0,eth1'` | Count only these two interfaces |
+| `--iface '-eth1'` | Exclude `eth1` from the default set |
+| `--iface ''` | Return to automatic detection |
+
+The setting is stored as `ROMI_IFACE` in `agent.env` and is kept automatically on later upgrades that omit `--iface`. For Docker deployments, add the line `ROMI_IFACE=eth1` to `agent.env`.
+
+### Adjust the report interval
+
+The report interval is an integer from 3 to 60 seconds, 5 by default. Set it with `--interval` at install time; for Docker deployments, change `ROMI_INTERVAL` in `agent.env` and recreate the container.
+
+Running the installer again without `--interval` resets the interval to 5 seconds. The page refreshes every 2 seconds; the longer the interval, the slower the live values update, while the history charts are unaffected.
+
 ## Admin settings
 
 ### Site and data
@@ -104,7 +123,7 @@ A native install reads them from `/etc/romi/agent.env`, and Docker reads them fr
 | Expiry advance days | 7 days | 0–365, 0 turns it off |
 | Admin sign-in alert | On | On / off |
 
-For the trigger conditions, see [Alert rules](domain.md#alerts).
+For the trigger conditions, see [Alert rules](../domain.md#告警).
 
 ### Notification channels and templates {#notification-channels-and-templates}
 
@@ -146,9 +165,13 @@ Saved tokens and URLs are not echoed back; leaving them empty keeps them, and sa
 | Billing cycle | | Monthly, quarterly, semiannual, yearly, biennial, triennial, once |
 | TCP probe interval | | 5–3600 seconds |
 
+### Country/region database {#country-region-database}
+
+The settings page of the admin panel can save an HTTPS direct link to a Country MMDB and update, cancel or retry it; only the Country type is accepted, with a 32 MiB download limit and a 120-second total timeout; the file is fully validated and replaced atomically, and the old database is kept on failure. Lookups are entirely local.
+
 ## Fixed limits
 
-These values are compiled into the program and cannot be configured. For the complete list see [Runtime architecture](architecture.md).
+These values are compiled into the program and cannot be configured. For the complete list see [Runtime architecture](../architecture.md).
 
 | Item | Limit |
 | --- | --- |

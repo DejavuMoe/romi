@@ -17,14 +17,12 @@ Hub 归档包含受控分发所需的全部四个目标的 Agent；Agent 归档�
 
 ## 版本准备
 
-一次发布对应一个候选提交，候选提交必须同时包含：
+一次发布对应一个候选提交，候选提交包含：
 
-1. `VERSION` 与各处同步的版本（`scripts/version.py check` 核对 Cargo 包名与版本、锁文件、`admin`/`web` 包清单，以及 `deploy/agent/compose.yml` 的镜像标签）；
-2. [验收状态](readiness.md)中该版本的 `## vX.Y.Z` 小节，记录本地执行的检查、结果与未覆盖的范围。
-   `scripts/version.py check` 在 CI 和打标签时都要求该小节存在且非空，漏写会让门禁失败；
-3. 可选的发布说明 `docs/release-vX.Y.Z.md`，发布工作流从标签的检出读取。缺失时发布说明只包含版本、源提交和本页的指引。
+1. `VERSION` 与各处同步的版本（`scripts/version.py check` 核对 Cargo 包名与版本、锁文件、`admin`/`web`/`docs` 包清单，以及 `deploy/agent/compose.yml` 的镜像标签）；
+2. 可选的发布说明 `docs/release-vX.Y.Z.md`，发布工作流从标签的检出读取。缺失时发布说明只包含版本、源提交和本页的指引。
 
-这些文件必须在打标签之前提交。标签之后再修改会改变提交，使既有验收记录失效。
+这些文件必须在打标签之前提交。标签之后再修改会改变提交，使既有验收失效。候选是否可发布只由下文 `release_gate.py` 对精确提交的检查决定；[验证记录](readiness.md)保存以往版本的本地检查，是可选的历史记录，不是门禁。
 
 ## 一份工件贯穿验收与发布
 
@@ -72,10 +70,8 @@ SHA-256 证明完整性；GitHub attestation 绑定仓库和工作流身份，�
 
 | 命令 | 用途 |
 | --- | --- |
-| `make package` | 开发快照，见[本地开发快照](local-release.md) |
+| `make release` | 构建本地 release 二进制，不需要 Git 元数据 |
 | `make release-candidate` | 本地公开形状候选：精确 `VERSION`、HEAD 与干净工作区，不创建标签 |
-| `make release-package TAG=vX.Y.Z` | 为指向 HEAD 的既有标签打包，不推送 |
-| `make release-rehearsal` | 远端不存在该标签时，在本检出临时打标签并打包，完成后删除 |
 | `make systemd-rehearsal` | 真实 systemd 演练；只在没有 `/opt/romi`、`/var/lib/romi`、`/etc/romi` 的一次性主机上以 root 运行 |
 
 这些入口都不等于正式发布。第三方许可清单须与锁定依赖一致（`make check-licenses`）。详细安装见[部署](deployment.md)。

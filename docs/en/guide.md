@@ -11,7 +11,7 @@ The **Nodes** page of the admin panel lists the nodes you have created. You can 
 - **Install**: get the install command for the node. The permanent token is shown only when the node is created or reissued; if it is lost, reissue it and reinstall the Agent.
 - **Bulk registration**: generate one temporary install command for several hosts. Registered nodes are public by default and get a random name (such as `node-k3x9qa`) rather than the hostname; you can rename them later in **Edit**. After the window closes, registered nodes keep using their own permanent tokens.
 
-Cumulative traffic, traffic in the current period and the instantaneous rate mean different things. Usage in the current period is calculated from upload, download, the sum of both, or the larger of the two, as set on the node; the reset day and the expiry date are also independent of each other. For the calculation, see [Nodes, traffic and alerts](domain.md).
+Cumulative traffic, traffic in the current period and the instantaneous rate mean different things. Usage in the current period is calculated from upload, download, the sum of both, or the larger of the two, as set on the node; the reset day and the expiry date are also independent of each other. For the calculation, see [Nodes, traffic and alerts](../domain.md).
 
 ### Online status
 
@@ -39,7 +39,7 @@ Click a node name to open its details, switch to the resources, monitors or traf
 
 TCP probes do not check HTTP status codes or page content. The current alerts cover node offline and recovery, traffic, expiry and admin sign-in; there is no TCP latency threshold alert.
 
-Saved channel credentials are not echoed back; leaving the field empty keeps them, and the clear action removes them. Saving an empty template restores the default template. For when each kind of alert fires, see [Alert rules](domain.md#alerts).
+Saved channel credentials are not echoed back; leaving the field empty keeps them, and the clear action removes them. Saving an empty template restores the default template. For when each kind of alert fires, see [Alert rules](../domain.md#告警).
 
 ## Open the status page {#status-page}
 

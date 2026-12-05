@@ -29,7 +29,7 @@ romi 由一个 Hub 和多个 Linux Agent 组成。Hub 内嵌管理后台、公�
 
 | ID | 检查范围 | 实现参考 |
 | --- | --- | --- |
-| R-01 | Linux 指标；上报间隔为 3–60 秒整数，默认 5 秒 | `agent/src/collect.rs`、`agent/src/main.rs` |
+| R-01 | Linux 指标与[上报间隔](configuration.md#上报间隔) | `agent/src/collect.rs`、`agent/src/main.rs` |
 | R-02 | 分钟/小时历史、缺样、累计量 | [存储](storage.md) |
 | R-03 | TCP host:port、节点指派、5–3600 秒探测间隔、延迟与丢包 | `server/src/api/probes.rs`、Agent 测试 |
 | R-04 | 总流量与本期流量、四种用量模式、重启后的累计 | [领域规则](domain.md)、`shared/format.ts` |

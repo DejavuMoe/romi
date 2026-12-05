@@ -1,7 +1,7 @@
 # 部署与升级
 
 本页说明 Hub 与 Agent 的安装方式、文件位置、反向代理、升级、卸载和故障排查。第一次安装先看[快速开始](quick-start.md)；
-选项的完整列表见[配置参考](configuration.md)，默认安装之外的调整见[进阶配置](advanced.md)。
+选项的完整列表见[配置参考](configuration.md)，默认安装之外的调整见[常见调整](#常见调整)。
 
 ## 支持的环境
 
@@ -242,8 +242,7 @@ tmp=$(mktemp) && trap 'rm -f "$tmp"' EXIT \
 key 在本机的安装步骤全部成功之后才交换，中途失败不会在 Hub 留下没有令牌的节点。`agent.env` 已有同一 Hub 的令牌时，再次用 `--register-key` 运行会保留现有节点：不消耗 key，也不新增节点；要把这台主机注册为新节点，先删除 `/etc/romi/agent.env`。
 
 更新是显式的运维操作：重新运行安装器，并再次提供该节点的永久令牌（交互输入或 `--token-stdin`）；安装器不复用
-`agent.env` 中的旧令牌。令牌遗失时在面板轮换令牌，旧连接随之断开。未传 `--interval` 时上报间隔恢复为默认的 5 秒，`--iface` 则会保留。
-已安装节点 `agent.env` 中写明的 `ROMI_INTERVAL`（包括以前的默认值 3）在重新运行安装器之前一直生效，Docker 的 `agent.env` 同样如此。
+`agent.env` 中的旧令牌。令牌遗失时在面板轮换令牌，旧连接随之断开。未传 `--interval` 时上报间隔恢复为默认的 5 秒（范围见[配置参考 · 上报间隔](configuration.md#上报间隔)），`--iface` 则会保留。
 romi 不实现自更新、Hub 触发的远程更新或远程命令执行。
 
 ## 升级与备份
@@ -391,15 +390,69 @@ rm -rf /etc/romi
 只卸载 Hub 而保留 Agent 时，`/etc/romi` 仍是 Hub 安装器设置的 `root:romi`、0750，可执行 `chown root:root /etc/romi`；
 Agent 由 root 读取 `agent.env`，不依赖该组。
 
-## 资源
+## 常见调整
 
-建议 Hub 从 1 GiB RAM 起配置，并随历史规模、并发查询与备份/恢复实测调整；DuckDB 参数与默认值见[存储](storage.md)。
-原生安装器不提供 `--db-memory`、`--db-threads`，手工修改的服务文件与 `hub.env` 会在下次安装时被覆盖；日志级别由环境变量 `ROMI_LOG` 控制。
+### 修改 Hub 端口
+
+Hub 默认监听 `127.0.0.1:28080`。换端口时重新运行安装器，并把反向代理的上游改成同一个端口：
+
+```sh
+sudo sh romi-hub/deploy/hub/install.sh --site https://hub.example.com --port 28090
+```
+
+以后每次升级都要带上同一个 `--port`，否则恢复为 28080。
+
+### 调整日志级别
+
+日志由环境变量 `ROMI_LOG` 控制，默认 `romi_hub=info,tower_http=warn`。`hub.env` 和服务文件会被安装器重写，用 systemd 的 drop-in 保存这项设置：
+
+```sh
+sudo systemctl edit romi-hub
+```
+
+写入以下内容后保存，再执行 `sudo systemctl restart romi-hub`：
+
+```ini
+[Service]
+Environment=ROMI_LOG=romi_hub=debug,tower_http=info
+```
+
+排查结束后删除这段配置并重启，恢复默认级别。
+
+### 无人值守安装 Agent
+
+面板给出的命令会在终端询问令牌。脚本化部署有两种做法：
+
+- **批量注册**：在「节点」页开启一小时的注册窗口，所有主机运行同一条带 `--register-key` 的命令，各自换取令牌。
+- **从标准输入传令牌**：令牌不进入命令行和 shell 历史。
+
+  ```sh
+  printf '%s\n' "$ROMI_TOKEN" | sudo sh "$tmp" --server 'https://hub.example.com' --token-stdin
+  ```
+
+### 在同一台主机上安装 Hub 和 Agent
+
+Hub 与 Agent 各有独立的版本目录和服务，可以装在同一台主机上，各自升级互不影响。Hub 安装完成后，按普通节点的方式在面板添加节点并运行安装命令即可。
+
+### 无法访问 GHCR 时使用 Docker
+
+从发布资产下载 `romi-agent-vX.Y.Z-docker-<arch>.tar.gz` 并校验，然后导入镜像：
+
+```sh
+docker load --input romi-agent-vX.Y.Z-docker-x86_64.tar.gz
+docker tag romi-agent:X.Y.Z ghcr.io/dejavumoe/romi-agent:X.Y.Z
+```
+
+之后照常使用 `compose.yml`，见 [Agent Docker](#agent-docker-linux-宿主机)。
+
+### 接入很多节点
+
+- **反向代理连接数**：每个在线 Agent 占用两个 Nginx 连接，调整方法见[反向代理](#反向代理-nginx)。
+- **Hub 文件描述符**：服务文件已设置 `LimitNOFILE=65536`，无需调整。
+- **内存**：建议从 1 GiB 起步，按历史规模和实测调整。数据库维护与删除节点时内存会临时升高，见[存储 · 维护](storage.md#维护)。
+
+原生安装器不提供 `--db-memory`、`--db-threads`，手工修改的服务文件与 `hub.env` 会在下次安装时被覆盖，引擎默认值见[存储 · 文件与启动](storage.md#文件与启动)。
 连接与并发上限见[架构](architecture.md)，容量测量方法见[容量基准](bench.md)。
-
-### 国家/地区数据库
-
-后台设置页可保存 HTTPS Country MMDB 直链并更新、取消或重试；仅接受 Country 类型，下载上限 32 MiB、总超时 120 秒，格式完整验证后原子替换，失败保留旧库。查询完全本地进行。
 
 ## 故障排查
 

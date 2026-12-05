@@ -1,7 +1,7 @@
 # Deployment and upgrade
 
 This page describes how to install the Hub and the Agent, where files live, the reverse proxy, upgrades, uninstallation and troubleshooting. For a first installation, start with the [Quick start](quick-start.md);
-the full list of options is in the [Configuration reference](configuration.md), and adjustments beyond the default installation are in [Advanced configuration](advanced.md).
+the full list of options is in the [Configuration reference](configuration.md), and adjustments beyond the default installation are in [Common adjustments](#common-adjustments).
 
 ## Supported environments
 
@@ -13,7 +13,7 @@ the full list of options is in the [Configuration reference](configuration.md), 
 - Systems such as Alpine (musl or OpenRC) cannot run the Hub; the installer exits with an error on hosts without systemd.
 - The Hub and the Agent each run under their own non-root account. The Hub listens on loopback only, and external HTTPS is terminated by the reverse proxy.
 - A native installation needs a shell, curl, sha256sum and the system account management tools.
-- The Agent installer supports `--init auto|systemd|openrc`; for the platform matrix and artifacts, see [Release](release.md).
+- The Agent installer supports `--init auto|systemd|openrc`; for the platform matrix and artifacts, see [Release](../release.md).
 - There is no installation path that runs `curl | sh` from the mutable master source.
 
 ## Install sources and verification
@@ -23,7 +23,7 @@ The Hub is installed from a release package, and the Agent is installed from you
 ### Install the Hub
 
 1. Download the immutable release assets from the GitHub Release;
-2. Verify the attestation and `SHA256SUMS` as described in [Release](release.md);
+2. Verify the attestation and `SHA256SUMS` as described in [Release](../release.md);
 3. Extract `romi-hub-vX.Y.Z-<target>.tar.gz` into an empty directory;
 4. In the extracted directory, run the Hub installer shipped with romi, `deploy/hub/install.sh --site https://hub.example.com`; see the [Quick start](quick-start.md) for the command.
 
@@ -212,7 +212,7 @@ The installer reads the token interactively and does not put it on the command l
 `--iface 'eth1'` (count only the given interface) or `--iface '-eth0'` (exclude an interface from the default set). The policy is saved as
 `ROMI_IFACE`; a later ordinary upgrade that omits `--iface` keeps it automatically, and only an explicit `--iface ''` restores the default detection.
 
-The installer picks the Agent build by the host libc: with glibc 2.36 or later (the baseline of the GNU build, see [Release](release.md)) it installs the GNU build;
+The installer picks the Agent build by the host libc: with glibc 2.36 or later (the baseline of the GNU build, see [Release](../release.md)) it installs the GNU build;
 with an older glibc, no detectable glibc, or an Alpine host, it installs the statically linked musl build and prints one line of explanation. The version is taken from `getconf GNU_LIBC_VERSION`,
 or from `ldd --version` when that is unavailable. When `--libc gnu` or `--libc musl` is given explicitly, no detection is done.
 
@@ -391,15 +391,68 @@ rm -rf /etc/romi
 If you uninstall only the Hub and keep the Agent, `/etc/romi` is still `root:romi`, 0750 as set by the Hub installer, and you can run `chown root:root /etc/romi`;
 the Agent reads `agent.env` as root and does not depend on that group.
 
-## Resources
+## Common adjustments {#common-adjustments}
 
-Provision the Hub with at least 1 GiB of RAM to start, and adjust it by measuring history size, concurrent queries and backup/restore; for the DuckDB parameters and defaults, see [Storage](storage.md).
+### Change the Hub port
+
+The Hub listens on `127.0.0.1:28080` by default. To use another port, run the installer again and point the reverse proxy upstream at the same port:
+
+```sh
+sudo sh romi-hub/deploy/hub/install.sh --site https://hub.example.com --port 28090
+```
+
+Pass the same `--port` on every later upgrade; otherwise it reverts to 28080.
+
+### Adjust the log level
+
+Logging is controlled by the environment variable `ROMI_LOG`, which defaults to `romi_hub=info,tower_http=warn`. The installer rewrites `hub.env` and the service file, so keep this setting in a systemd drop-in:
+
+```sh
+sudo systemctl edit romi-hub
+```
+
+Save the following content, then run `sudo systemctl restart romi-hub`:
+
+```ini
+[Service]
+Environment=ROMI_LOG=romi_hub=debug,tower_http=info
+```
+
+When you are done troubleshooting, remove this block and restart to return to the default level.
+
+### Install the Agent unattended
+
+The command shown in the panel asks for the token in the terminal. For scripted deployments there are two approaches:
+
+- **Bulk registration**: open the one-hour registration window on the **Nodes** page; every host runs the same command with `--register-key` and gets its own token.
+- **Token from standard input**: the token stays out of the command line and the shell history.
+
+  ```sh
+  printf '%s\n' "$ROMI_TOKEN" | sudo sh "$tmp" --server 'https://hub.example.com' --token-stdin
+  ```
+
+### Install the Hub and an Agent on the same host
+
+The Hub and the Agent have separate version directories and services, so they can be installed on the same host and upgraded independently. After the Hub is installed, add a node in the panel and run the install command as for any ordinary node.
+
+### Use Docker when GHCR is unreachable
+
+Download `romi-agent-vX.Y.Z-docker-<arch>.tar.gz` from the release assets, verify it, and import the image:
+
+```sh
+docker load --input romi-agent-vX.Y.Z-docker-x86_64.tar.gz
+docker tag romi-agent:X.Y.Z ghcr.io/dejavumoe/romi-agent:X.Y.Z
+```
+
+Then use `compose.yml` as usual, see [Deployment · Agent Docker](deployment.md#agent-docker).
+
+### Connect many nodes
+
+- **Hub file descriptors**: the service file already sets `LimitNOFILE=65536`; no adjustment is needed.
+- **Memory**: start with 1 GiB and adjust to the history size and measurements. Memory use rises temporarily during database maintenance and when deleting nodes, see [Storage · Maintenance](storage.md#maintenance).
+
 The native installer has no `--db-memory` or `--db-threads`, and a hand-edited service file or `hub.env` is overwritten on the next install; the log level is controlled by the environment variable `ROMI_LOG`.
-For connection and concurrency limits, see [Architecture](architecture.md); for how capacity is measured, see [Capacity benchmarks](bench.md).
-
-### Country/region database {#country-region-database}
-
-The settings page of the admin panel can save an HTTPS direct link to a Country MMDB and update, cancel or retry it; only the Country type is accepted, with a 32 MiB download limit and a 120-second total timeout; the file is fully validated and replaced atomically, and the old database is kept on failure. Lookups are entirely local.
+For connection and concurrency limits, see [Architecture](../architecture.md); for how capacity is measured, see [Capacity benchmarks](../bench.md).
 
 ## Troubleshooting {#troubleshooting}
 

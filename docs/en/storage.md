@@ -215,12 +215,22 @@ and every step that can fail is completed before `COMMIT`.
    When the estimate exceeds 3/4 of usable memory (measured as for the restore budget, and exceeds `--db-memory`) no copy is made and an error is returned stating the required and available memory; the cleanup and CHECKPOINT already done are kept and the database stays in use as usual.
 5. Report the number of rows cleaned `pruned`, the measured `freed` (disk byte difference), `reusable`, `compacted` and the file size.
 
+### History retention and database maintenance
+
+| Goal | How |
+| --- | --- |
+| Keep detail longer or shorter | Change the minute-history retention days on the **Settings** page (1–3650, default 30) |
+| Reclaim disk space | Run maintenance once on the **Data** page |
+| Automatic periodic maintenance | On the **Data** page, set periodic maintenance to 7, 30, 90 or 180 days; it is off by default |
+
+Hourly history is always kept for 365 days. Neither cleanup nor maintenance resets cumulative traffic. A backup that is larger than 256 MiB after compression cannot be restored on the same version; shorten the retention or run maintenance first, see [Storage · Backup format and limits](storage.md#backup-format-and-limits).
+
 ## History queries
 
 History queries (`Db::metrics` / `Db::ping_records`) filter on a single node id and then bucket by time.
 With DuckDB's default parameters (`index_scan_percentage = 0.001`, `index_scan_max_count = 2048`), when the number of matching rows exceeds
 the larger of 2048 and 0.1% of the table's rows, the ART index is not used; instead a sequential scan runs and the time range is pruned by the ts zone map.
-For the measurement method see [Capacity benchmark](bench.md).
+For the measurement method see [Capacity benchmark](../bench.md).
 
 ## Monitoring and shutdown
 

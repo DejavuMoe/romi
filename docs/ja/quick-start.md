@@ -63,5 +63,5 @@ sudo cat /var/lib/romi/bootstrap-password
 - 公開ステータスページは既定で無効です。**Settings** で公開し、既定のカードビューまたはリストビューを選びます。
 - **Alerts** で Telegram または Webhook を設定し、ノードごとにオフライン通知を有効にします。
 - **Data** でバックアップを 1 回ダウンロードします。アップグレード前にも先にバックアップを取ってください。[デプロイ · アップグレードとバックアップ](deployment.md#upgrade-and-backup)を参照してください。
-- ポートの変更、トラフィックインターフェースの選択、レポート間隔の調整、CDN の利用が必要な場合は[高度な設定](advanced.md)を、全オプションは[設定リファレンス](configuration.md)を参照してください。
+- ポートの変更、トラフィックインターフェースの選択、レポート間隔の調整、CDN の利用が必要な場合は[よくある調整](deployment.md#common-adjustments)を、全オプションは[設定リファレンス](configuration.md)を参照してください。
 - 問題が起きたら、まず[デプロイ](deployment.md)を確認し、そのうえで [Issues](https://github.com/DejavuMoe/romi/issues) に報告してください。セキュリティ上の問題は[セキュリティポリシー](https://github.com/DejavuMoe/romi/blob/master/SECURITY.md)を参照してください。

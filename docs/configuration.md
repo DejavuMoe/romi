@@ -1,6 +1,6 @@
 # 配置参考
 
-本页列出全部可配置项：安装器选项、启动参数、环境变量、后台设置与固定上限。操作步骤见[部署与升级](deployment.md)和[进阶配置](advanced.md)。
+本页列出全部可配置项：安装器选项、启动参数、环境变量、后台设置与固定上限，是各项默认值与范围的唯一出处。操作步骤见[部署与升级](deployment.md)，端口、日志等常见调整见[部署 · 常见调整](deployment.md#常见调整)。
 
 ## 配置放在哪里
 
@@ -60,7 +60,7 @@
 | `--server URL` | 必填 | Hub 的 HTTPS 地址；`http://` 只接受回环地址 |
 | `--token-stdin` | 关 | 从标准输入读取节点令牌；不加时在终端交互输入 |
 | `--register-key KEY` | 无 | 用批量注册窗口的短期 key 换取令牌 |
-| `--interval SECONDS` | `5` | 上报间隔，3–60 的整数 |
+| `--interval SECONDS` | `5` | 上报间隔，见[上报间隔](#上报间隔) |
 | `--iface LIST` | 自动识别 | 统计流量的接口，逗号分隔；`-名称` 表示从默认集合排除 |
 | `--init SYSTEM` | `auto` | `auto`、`systemd` 或 `openrc` |
 | `--libc LIBC` | `auto` | `auto`、`gnu` 或 `musl`；自动模式只在 glibc 2.36+ 上选 GNU 构建 |
@@ -76,11 +76,30 @@
 | --- | --- | --- | --- |
 | `--server URL` | `ROMI_SERVER` | 必填 | Hub 地址 |
 | `--token TOKEN` | `ROMI_TOKEN` | 必填 | 节点令牌 |
-| `--interval SECS` | `ROMI_INTERVAL` | `5` | 上报间隔，3–60 |
+| `--interval SECS` | `ROMI_INTERVAL` | `5` | 上报间隔，见[上报间隔](#上报间隔) |
 | `--iface LIST` | `ROMI_IFACE` | 自动识别 | 流量接口，写法同安装器 |
 | `--insecure` | | 关 | 允许到远程 Hub 的明文 `ws://`，令牌明文传输；没有关闭证书校验的选项 |
 | | `ROMI_HOST_ROOT` | 无 | 宿主根目录的挂载点，必须是绝对路径；Docker 的 `compose.yml` 设为 `/host` |
 | `--version` | | | 打印版本后退出 |
+
+### 流量接口
+
+Agent 默认自动选择接口，并避免重复统计网桥、bond、隧道等虚拟接口。结果不符合预期时，在安装命令后追加 `--iface`：
+
+| 写法 | 效果 |
+| --- | --- |
+| `--iface 'eth1'` | 只统计 `eth1` |
+| `--iface 'eth0,eth1'` | 只统计这两个接口 |
+| `--iface '-eth1'` | 在默认集合中排除 `eth1` |
+| `--iface ''` | 恢复自动识别 |
+
+设置保存在 `agent.env` 的 `ROMI_IFACE`，以后升级不带 `--iface` 时自动保留。Docker 部署在 `agent.env` 中加一行 `ROMI_IFACE=eth1`。
+
+### 上报间隔
+
+上报间隔为 3–60 秒整数，默认 5 秒。安装时用 `--interval` 指定，Docker 部署修改 `agent.env` 的 `ROMI_INTERVAL` 后重建容器。
+
+重新运行安装器而不带 `--interval` 时，间隔恢复为默认值；已安装节点 `agent.env` 中写明的 `ROMI_INTERVAL`（包括以前的默认值 3）在重新运行安装器之前一直生效。页面每 2 秒刷新一次，间隔越长，实时数值更新越慢，历史曲线不受影响。
 
 ## 后台设置
 
@@ -145,6 +164,10 @@ Webhook 以 `POST` 发送，`Content-Type` 为 `application/json`。请求头每
 | 用量模式 | 双向合计 | 双向合计 / 上传 / 下载 / 较大值 |
 | 付款周期 | | 月、季、半年、一年、两年、三年、一次性 |
 | TCP 探测间隔 | | 5–3600 秒 |
+
+### 国家/地区数据库
+
+在「设置」页保存 Country 类型 MMDB 文件的 HTTPS 直链并更新，可取消或重试；下载上限 32 MiB、总超时 120 秒，格式完整验证后原子替换，失败保留旧库。查询完全本地进行。这个文件不在备份中，恢复后重新下载即可。
 
 ## 固定上限
 

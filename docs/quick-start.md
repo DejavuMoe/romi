@@ -63,5 +63,5 @@ sudo cat /var/lib/romi/bootstrap-password
 - 公开状态页默认关闭，在「设置」中开放，并选择默认的卡片或列表视图。
 - 在「通知」中配置 Telegram 或 Webhook，按节点打开离线提醒。
 - 在「数据」中下载一次备份；升级前同样先备份，见[部署 · 升级与备份](deployment.md#升级与备份)。
-- 需要改端口、选择流量接口、调整上报间隔或接入 CDN 时，见[进阶配置](advanced.md)；全部选项见[配置参考](configuration.md)。
+- 需要改端口、选择流量接口、调整上报间隔或接入 CDN 时，见[部署 · 常见调整](deployment.md#常见调整)与[配置参考](configuration.md)。
 - 遇到问题请先看[部署](deployment.md)，再到 [Issues](https://github.com/DejavuMoe/romi/issues) 反馈；安全问题见[安全策略](https://github.com/DejavuMoe/romi/blob/master/SECURITY.md)。

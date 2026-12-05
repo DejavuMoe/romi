@@ -63,5 +63,5 @@ Set up monitoring, alerts and visibility as described in the [Guide](guide.md):
 - The public status page is off by default. Turn it on in **Settings** and choose the default card or list view.
 - In **Alerts**, configure Telegram or a Webhook and turn on offline alerts per node.
 - Download a backup in **Data**; take one before every upgrade as well, see [Deployment · Upgrade and backup](deployment.md#upgrade-and-backup).
-- To change the port, select the traffic interfaces, adjust the report interval or add a CDN, see [Advanced configuration](advanced.md); all options are in the [Configuration reference](configuration.md).
+- To change the port, select the traffic interfaces, adjust the report interval or add a CDN, see [Common adjustments](deployment.md#common-adjustments); all options are in the [Configuration reference](configuration.md).
 - If something goes wrong, start with [Deployment](deployment.md), then report it in [Issues](https://github.com/DejavuMoe/romi/issues); for security problems see the [security policy](https://github.com/DejavuMoe/romi/blob/master/SECURITY.md).

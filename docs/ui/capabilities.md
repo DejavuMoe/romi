@@ -1,6 +1,6 @@
 # 当前 UI 能力与状态
 
-本文只记录现有源码的能力。界面规格和生产映射见[界面实现](implementation.md)，检查范围见 [验收状态](../readiness.md)。
+本文只记录现有源码的能力与交互保证；界面不变量见[界面约束](../product/constraints.md)，检查命令见[测试](../testing.md)。
 
 ## 用户与页面
 
@@ -53,6 +53,10 @@
 - 离线提醒开关按下即显示所选状态，Hub 拒绝时退回；各节点的开关互不阻塞。
 - 后台的检查器与节点详情把流量提醒线画在通知设置的流量阈值处；公开页固定画在 80%。
 - 注册窗口的倒计时按 Hub 的时钟计算，不受浏览器时钟偏差影响。
+- 会报错的字段预留错误行，出错时不推动下方控件；断线或离线只淡化图形，文字保持原色。
+- 弹窗打开时滚动条槽位换成等宽的右内边距（`shared/gutter.ts` 测量），页面不移动。
+- 减少动画时停止呼吸点与环境动画，地球静止但照常绘制。
+- 状态只有在线、重连中、离线、未连接四种叫法；日期统一为 `YYYY-MM-DD` 与 `YYYY-MM-DD HH:mm`。
 
 ## 接口映射
 
@@ -77,6 +81,21 @@
 公开卡片的链接只含节点名，点击卡片任意处都进入详情；状态、资源与账单数字作为卡片自身文字朗读，不被 `aria-label` 覆盖。
 状态块是可按下的按钮，卡片/列表是单选组；搜索面板用方向键选择、Enter 打开、Esc 关闭。
 公开页的列表/卡片选择在详情往返时保留；节点顺序规则见[领域规则](../domain.md)。
-浏览器回归的范围与未覆盖项见[验收状态](../readiness.md)。
 
-文案依据现有中文领域术语与实际接口；英文文本见 `shared/locale-en.ts`。状态页、节点详情和整个管理后台（登录、导航、节点管理，以及监测、通知、数据、安全和站点设置）的界面文字都经 `T()` 取词条，随所选语言显示中文或英文。
+文案依据现有中文领域术语与实际接口；英文文本见 `shared/locale-en.ts`。状态页、节点详情和整个管理后台（登录、导航、节点管理，以及监测、通知、数据、安全和站点设置）的界面文字都经 `T()` 取词条，随所选语言显示中文或英文。语言跟随浏览器，可在顶栏切换并保存在本机，`<html lang>` 随之更新。
+
+## 源码与验证
+
+字号、间距、圆角、动效时长与颜色令牌只在 `styles/theme.css` 定义，刻度由 `scripts/check_css_scale.mjs`（`make check-css-scale`）检查；`styles/reset.css` 是级联层里的元素重置，其余样式表不分层，总是覆盖它。
+
+| 界面 | 源码 | 验证 |
+| --- | --- | --- |
+| 状态页 | `web/src/App.tsx`、`web/src/components/`（`Fleet.tsx`、`Globe.tsx`、`DayMap.tsx`、`Palette.tsx`、`Shell.tsx`）、`shared/geo.ts` | `e2e/approved-v15.spec.mjs`、`public.spec.mjs`、`steady.spec.mjs` |
+| 节点详情 | `web/src/components/NodeDetail.tsx`、`charts.tsx` | `e2e/approved-v14.spec.mjs`、`navigation.spec.mjs` |
+| 登录与导航 | `admin/src/components/Login.tsx`、`Navigation.tsx`、`Admin.tsx` | `e2e/navigation.spec.mjs`、`admin.spec.mjs` |
+| 节点管理与检查器 | `admin/src/components/sections/nodes.tsx`、`node-forms.tsx` | `e2e/v15-admin.spec.mjs`、`approved-v14.spec.mjs` |
+| 监测、通知、数据、安全、设置 | `admin/src/components/sections/` | `e2e/v15-sections.spec.mjs`、`v16-restore.spec.mjs` |
+| 响应头、匿名隔离与连接上限 | `server/src/frontend.rs`、`server/src/api/` | `e2e/hardening.spec.mjs`、`public.spec.mjs`、`visual-contract.spec.mjs` |
+| 界面文案 | `shared/i18n.ts`、`shared/locale-en.ts` | `shared/i18n.test.ts` |
+
+权限和分发前置条件以 Hub 为准，隐藏按钮不能代替服务端检查。

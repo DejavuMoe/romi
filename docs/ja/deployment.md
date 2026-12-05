@@ -1,7 +1,7 @@
 # デプロイとアップグレード
 
 このページでは、Hub と Agent のインストール方法、ファイルの配置、リバースプロキシ、アップグレード、アンインストール、トラブルシューティングを説明します。初めてのインストールは[クイックスタート](quick-start.md)から始めてください。
-オプションの全一覧は[設定リファレンス](configuration.md)、既定のインストール以外の調整は[高度な設定](advanced.md)を参照してください。
+オプションの全一覧は[設定リファレンス](configuration.md)、既定のインストール以外の調整は[よくある調整](#common-adjustments)を参照してください。
 
 ## 対応環境
 
@@ -13,7 +13,7 @@
 - Alpine などの musl 系や OpenRC 系のシステムでは Hub を実行できません。インストーラは systemd のないホストではエラーで終了します。
 - Hub と Agent はそれぞれ独立した非 root アカウントで実行します。Hub はループバックでのみ待ち受け、外部向けの HTTPS はリバースプロキシで終端します。
 - ネイティブインストールには shell、curl、sha256sum、システムアカウント管理ツールが必要です。
-- Agent インストーラは `--init auto|systemd|openrc` に対応しています。プラットフォームマトリクスと成果物は[リリース](release.md)を参照してください。
+- Agent インストーラは `--init auto|systemd|openrc` に対応しています。プラットフォームマトリクスと成果物は[リリース](../release.md)を参照してください。
 - 可変の master ソースから `curl | sh` を実行するインストール手順は提供していません。
 
 ## インストール元と検証
@@ -23,7 +23,7 @@ Hub はリリースパッケージからインストールし、Agent は自分�
 ### Hub のインストール
 
 1. GitHub Release から不変の release アセットをダウンロードします。
-2. [リリース](release.md)に従って attestation と `SHA256SUMS` を検証します。
+2. [リリース](../release.md)に従って attestation と `SHA256SUMS` を検証します。
 3. 空のディレクトリで `romi-hub-vX.Y.Z-<target>.tar.gz` を展開します。
 4. 展開したディレクトリで、romi 付属の Hub インストーラ `deploy/hub/install.sh --site https://hub.example.com` を実行します。コマンド例は[クイックスタート](quick-start.md)を参照してください。
 
@@ -212,7 +212,7 @@ tmp=$(mktemp) && trap 'rm -f "$tmp"' EXIT \
 `--iface 'eth1'`（指定したインターフェースのみ集計）または `--iface '-eth0'`（既定の集合からインターフェースを除外）を追加できます。このポリシーは
 `ROMI_IFACE` として保存されます。以後の通常のアップグレードで `--iface` を指定しなかった場合は自動的に保持され、明示的に `--iface ''` を指定したときだけ既定の判定に戻ります。
 
-インストーラはホストの libc に応じて Agent のビルドを選びます。glibc が 2.36 以上（GNU ビルドのリリース基準。[リリース](release.md)を参照）なら GNU ビルドを、
+インストーラはホストの libc に応じて Agent のビルドを選びます。glibc が 2.36 以上（GNU ビルドのリリース基準。[リリース](../release.md)を参照）なら GNU ビルドを、
 glibc がそれより古い、glibc が検出できない、またはホストが Alpine の場合は静的リンクの musl ビルドをインストールし、その旨を 1 行表示します。バージョンは `getconf GNU_LIBC_VERSION` から取得し、
 使えない場合は `ldd --version` から取得します。`--libc gnu` または `--libc musl` を明示した場合は検出を行いません。
 
@@ -391,15 +391,68 @@ rm -rf /etc/romi
 Hub だけをアンインストールして Agent を残す場合、`/etc/romi` は Hub インストーラが設定した `root:romi`、0750 のままなので、`chown root:root /etc/romi` を実行できます。
 Agent は root として `agent.env` を読むため、このグループには依存しません。
 
-## リソース
+## よくある調整 {#common-adjustments}
 
-Hub は 1 GiB の RAM から構成することをお勧めします。履歴の規模、同時クエリ、バックアップ／復元の実測に応じて調整してください。DuckDB のパラメータと既定値は[ストレージ](storage.md)を参照してください。
+### Hub のポートを変更する
+
+Hub は既定で `127.0.0.1:28080` で待ち受けます。ポートを変えるときはインストーラを再実行し、リバースプロキシのアップストリームも同じポートに変更します。
+
+```sh
+sudo sh romi-hub/deploy/hub/install.sh --site https://hub.example.com --port 28090
+```
+
+以後のアップグレードでは毎回同じ `--port` を指定してください。指定しないと 28080 に戻ります。
+
+### ログレベルを調整する
+
+ログは環境変数 `ROMI_LOG` で制御します。既定値は `romi_hub=info,tower_http=warn` です。`hub.env` とサービスファイルはインストーラに書き直されるため、この設定は systemd の drop-in に保存します。
+
+```sh
+sudo systemctl edit romi-hub
+```
+
+次の内容を書き込んで保存し、`sudo systemctl restart romi-hub` を実行します。
+
+```ini
+[Service]
+Environment=ROMI_LOG=romi_hub=debug,tower_http=info
+```
+
+調査が終わったらこの設定を削除して再起動し、既定のレベルに戻します。
+
+### Agent を無人でインストールする
+
+管理画面が表示するコマンドは、端末でトークンを尋ねます。スクリプト化したデプロイには 2 つの方法があります。
+
+- **一括登録**：**Nodes** ページで 1 時間の登録受付期間を開き、すべてのホストが `--register-key` 付きの同じコマンドを実行して、それぞれトークンを取得します。
+- **標準入力からトークンを渡す**：トークンはコマンドラインにも shell 履歴にも残りません。
+
+  ```sh
+  printf '%s\n' "$ROMI_TOKEN" | sudo sh "$tmp" --server 'https://hub.example.com' --token-stdin
+  ```
+
+### 同じホストに Hub と Agent をインストールする
+
+Hub と Agent はそれぞれ独立したバージョンディレクトリとサービスを持つため、同じホストにインストールでき、互いに影響せずにアップグレードできます。Hub のインストール後は、通常のノードと同じように管理画面でノードを追加し、インストールコマンドを実行してください。
+
+### GHCR にアクセスできない場合の Docker
+
+リリースアセットから `romi-agent-vX.Y.Z-docker-<arch>.tar.gz` をダウンロードして検証し、イメージをインポートします。
+
+```sh
+docker load --input romi-agent-vX.Y.Z-docker-x86_64.tar.gz
+docker tag romi-agent:X.Y.Z ghcr.io/dejavumoe/romi-agent:X.Y.Z
+```
+
+その後は通常どおり `compose.yml` を使います。[デプロイ · Agent Docker](deployment.md#agent-docker)を参照してください。
+
+### 多数のノードを接続する
+
+- **Hub のファイルディスクリプタ**：サービスファイルですでに `LimitNOFILE=65536` が設定されているため、調整は不要です。
+- **メモリ**：1 GiB から始め、履歴の規模と実測に応じて調整することをお勧めします。データベースのメンテナンスやノードの削除ではメモリが一時的に増えます。[ストレージ · メンテナンス](storage.md#maintenance)を参照してください。
+
 ネイティブインストーラは `--db-memory` と `--db-threads` を提供していません。手動で編集したサービスファイルと `hub.env` は、次回のインストール時に上書きされます。ログレベルは環境変数 `ROMI_LOG` で制御します。
-接続数と同時実行数の上限は[アーキテクチャ](architecture.md)、容量の測定方法は[キャパシティベンチマーク](bench.md)を参照してください。
-
-### 国家/地域データベース {#country-region-database}
-
-管理画面の設定ページでは、HTTPS の Country MMDB 直リンクを保存し、更新、キャンセル、再試行ができます。受け付けるのは Country タイプのみで、ダウンロード上限は 32 MiB、全体のタイムアウトは 120 秒です。形式を完全に検証した後でアトミックに置き換え、失敗した場合は古いデータベースを残します。検索は完全にローカルで行われます。
+接続数と同時実行数の上限は[アーキテクチャ](../architecture.md)、容量の測定方法は[キャパシティベンチマーク](../bench.md)を参照してください。
 
 ## トラブルシューティング {#troubleshooting}
 

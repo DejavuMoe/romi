@@ -12,7 +12,7 @@ export type HomeMessages = {
   usage: { eyebrow: string, title: string }
   features: { title: string, text: string, link: string, anchor: string }[]
   docs: { eyebrow: string, title: string[], text: string }
-  links: { title: string, text: string, href: string }[]
+  links: { title: string, text: string, href: string, root?: boolean }[]
   scope: { text: string, link: string }
 }
 
@@ -40,7 +40,7 @@ export const homeMessages: Record<string, HomeMessages> = {
     links: [
       { title: '部署与升级', text: 'HTTPS、系统服务、Agent Docker 与升级步骤', href: '/deployment.html' },
       { title: '存储与备份', text: '历史保留、备份格式、恢复与数据库维护', href: '/storage.html' },
-      { title: '参与开发', text: '搭建环境、运行检查、提交改动', href: '/engineering.html' }
+      { title: '参与开发', text: '搭建环境、运行检查、提交改动', href: '/engineering.html', root: true }
     ],
     scope: { text: 'romi 专注 Linux 主机监测。Agent 只采集指标和执行 TCP 探测，不提供远程终端或命令执行。', link: '了解功能范围 →' }
   },
@@ -65,9 +65,9 @@ export const homeMessages: Record<string, HomeMessages> = {
     links: [
       { title: 'Deployment and upgrades', text: 'HTTPS, system services, Agent Docker and upgrade steps', href: '/deployment.html' },
       { title: 'Storage and backup', text: 'History retention, backup format, restore and database maintenance', href: '/storage.html' },
-      { title: 'Contributing', text: 'Set up the environment, run checks, submit changes', href: '/engineering.html' }
+      { title: 'Contributing', text: 'Set up the environment, run checks, submit changes (Simplified Chinese)', href: '/engineering.html', root: true }
     ],
-    scope: { text: 'romi focuses on Linux host monitoring. The Agent only collects metrics and runs TCP probes; it offers no remote terminal or command execution.', link: 'Read the scope →' }
+    scope: { text: 'romi focuses on Linux host monitoring. The Agent only collects metrics and runs TCP probes; it offers no remote terminal or command execution.', link: 'Read the scope (Simplified Chinese) →' }
   },
   'zh-TW': {
     eyebrow: '自架的 Linux 主機監控',
@@ -90,7 +90,7 @@ export const homeMessages: Record<string, HomeMessages> = {
     links: [
       { title: '部署與升級', text: 'HTTPS、系統服務、Agent Docker 與升級步驟', href: '/deployment.html' },
       { title: '儲存與備份', text: '歷史保留、備份格式、還原與資料庫維護', href: '/storage.html' },
-      { title: '參與開發', text: '建置環境、執行檢查、提交變更', href: '/engineering.html' }
+      { title: '參與開發', text: '建置環境、執行檢查、提交變更（簡體中文）', href: '/engineering.html', root: true }
     ],
     scope: { text: 'romi 專注於 Linux 主機監控。Agent 只採集指標並執行 TCP 探測，不提供遠端終端機或指令執行。', link: '了解功能範圍 →' }
   },
@@ -115,7 +115,7 @@ export const homeMessages: Record<string, HomeMessages> = {
     links: [
       { title: 'デプロイとアップグレード', text: 'HTTPS、システムサービス、Agent Docker、アップグレード手順', href: '/deployment.html' },
       { title: 'ストレージとバックアップ', text: '履歴の保持、バックアップ形式、復元、データベースのメンテナンス', href: '/storage.html' },
-      { title: '開発に参加する', text: '環境構築、チェックの実行、変更の提出', href: '/engineering.html' }
+      { title: '開発に参加する', text: '環境構築、チェックの実行、変更の提出（簡体字中国語）', href: '/engineering.html', root: true }
     ],
     scope: { text: 'romi は Linux ホスト監視に特化しています。Agent はメトリクスの収集と TCP プローブだけを行い、リモートターミナルやコマンド実行は提供しません。', link: '機能の範囲を見る →' }
   }

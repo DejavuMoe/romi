@@ -1,6 +1,34 @@
-# 运行架构与并发边界
+# 运行架构
 
-Hub 是一个 Rust 进程，内嵌管理后台、公开页和 DuckDB；每台 Linux 主机运行一个 Agent。模块责任与端到端数据流见[代码导览](codebase-guide.md)。
+Hub 是一个 Rust 进程，内嵌管理后台、公开状态页和 DuckDB，默认监听 `127.0.0.1:28080`，对外由 HTTPS 反向代理接入；每台 Linux 主机运行一个 Agent，读取本机指标并执行 Hub 指派的 TCP 探测。范围与非目标见[功能范围](requirements.md)，字段含义见[节点、流量与告警](domain.md)，持久化见[存储](storage.md)。
+
+## 模块
+
+| 代码位置 | 责任 |
+| --- | --- |
+| `agent/src/collect.rs`、`agent/src/main.rs` | Linux 采集、WebSocket 上报、重连与 TCP 探测 |
+| `server/src/main.rs`、`agent_ws.rs` | 启动与路由、Agent 身份、报告顺序与实时状态 |
+| `server/src/api/`、`auth.rs` | HTTP 权限（`mod.rs` 管理员提取器，`origin.rs` 来源与 HTTPS 域名入口检查）、节点、设置、历史、登录与会话 |
+| `server/src/frontend.rs` | 内嵌页面、静态资源缓存与安全响应头 |
+| `server/src/db/` | DuckDB schema、单 writer、历史查询、备份恢复与维护 |
+| `server/src/notify.rs`、`geo.rs`、`distribution.rs` | 通知、本地国家库、已验证的 Agent 分发 |
+| `server/src/clock.rs` | 公历日期运算与 Hub 本地时区（经 libc 读取 `TZ` 与 `/etc/localtime`） |
+| `web/`、`admin/`、`shared/`、`styles/` | 公开页、管理后台、共享客户端契约与文案、样式 |
+
+路由与失败状态以 `server/src/main.rs` 的 `router()` 和 `server/src/api/` 为准，表结构以 `server/src/db/schema.rs` 的 DDL 为准；本文不复制接口和字段清单。界面行为见[界面能力](ui/capabilities.md)。
+
+## 数据流
+
+1. **接入**：添加节点时 Hub 在一个事务内创建 `node` 与 `traffic` 行，返回只显示一次的长期令牌，安装器在节点本机读取它；注册窗口用短期 key 换取各自的令牌。Hub 只在启动时载入通过版本、大小、SHA-256 与 ELF 架构检查的本地 Agent 分发。
+2. **上报**：Agent 以 `Authorization: Bearer` 连接 `/api/agent/ws`，Hub 核对令牌摘要并激活唯一节点会话。轮换令牌、删除节点或恢复数据库会退休旧会话，并等待在途报告完成。
+3. **累计**：单节点会话锁串行处理报告，在同一计数 epoch 内把绝对计数的非负增量计入终身、本期和当天流量；首次上报、重启、接口集合变化或计数回退只重建基线，不写伪零。
+4. **历史**：跨过分钟边界时从该会话的报告生成一行分钟数据，每节点每分钟最多一行；查询合并分钟与小时表，按返回的桶宽加权平均，缺样区间留空。
+5. **实时**：浏览器并行请求 `/api/me`、`/api/nodes` 并连接 `/api/ws`。以 `?delta=1` 连接时首帧是完整列表，之后只发送变化的字段；WebSocket 失败时页面每 5 秒轮询并重连。会话撤销或公开页关闭时服务端停止原连接。
+6. **探测与通知**：保存探测任务后 Hub 立即向在线 Agent 推送；连接失败记为 `-1`，DNS 超时不产生样本。通知扫描连接状态与本期流量，事件进入进程内队列后逐渠道发送，“已排队”不等于外部送达。
+
+`agents` 与浏览器快照是进程内状态；节点配置、历史、累计流量与设置在 DuckDB。Hub 重启后 Agent 重连并重新提供实时数据，已提交的累计量不依赖内存。审查时区分三组边界：在线连接与告警离线判定使用不同宽限；实时速率与账期累计来自不同计算；API 支持的字段不一定有后台入口。
+
+## 并发与上限
 
 | 路径 | 处理方式 | 上限 |
 | --- | --- | --- |
@@ -12,4 +40,4 @@ Hub 是一个 Rust 进程，内嵌管理后台、公开页和 DuckDB；每台 Li
 | TCP 探测 | Hub 向在线 Agent 推送任务，Agent 保留未变化任务的计时器 | 每节点最多 64 个任务，DNS 阻塞线程最多 4 个 |
 | 通知 | 扫描连接和数据库状态，事件进入进程内队列后逐渠道发送 | 队列 64，状态扫描每 30 秒 |
 
-恢复或压缩数据库文件时的替换栅栏、写入排队与 generation 规则见[存储](storage.md)；身份与公开数据边界见[安全边界](security-baseline.md)。
+实时连接中单个来源超限返回 429，匿名或管理总席位用尽返回 503，浏览器关闭时立即归还席位。恢复或压缩数据库文件时的替换栅栏、写入排队与 generation 规则见[存储](storage.md)；身份与公开数据边界见[安全边界](security-baseline.md)。

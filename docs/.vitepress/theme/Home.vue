@@ -6,7 +6,8 @@ import { homeMessages } from './home-messages'
 const { localeIndex } = useData()
 const m = computed(() => homeMessages[localeIndex.value] ?? homeMessages.root)
 const prefix = computed(() => (localeIndex.value === 'root' ? '' : `/${localeIndex.value}`))
-const link = (path: string) => withBase(prefix.value + path)
+// Pages without a translation are linked at the root, in Simplified Chinese.
+const link = (path: string, root = false) => withBase((root ? '' : prefix.value) + path)
 </script>
 
 <template>
@@ -47,9 +48,9 @@ const link = (path: string) => withBase(prefix.value + path)
     <section class="home-reading home-section" aria-labelledby="reading-title">
       <div><p class="eyebrow">{{ m.docs.eyebrow }}</p><h2 id="reading-title"><template v-for="(line, i) in m.docs.title" :key="i"><br v-if="i">{{ line }}</template></h2><p>{{ m.docs.text }}</p></div>
       <div class="reading-links">
-        <a v-for="item in m.links" :key="item.href" :href="link(item.href)"><span><strong>{{ item.title }}</strong><small>{{ item.text }}</small></span><span aria-hidden="true">→</span></a>
+        <a v-for="item in m.links" :key="item.href" :href="link(item.href, item.root)"><span><strong>{{ item.title }}</strong><small>{{ item.text }}</small></span><span aria-hidden="true">→</span></a>
       </div>
     </section>
-    <aside class="home-scope">{{ m.scope.text }}<a :href="link('/requirements.html')">{{ m.scope.link }}</a></aside>
+    <aside class="home-scope">{{ m.scope.text }}<a :href="link('/requirements.html', true)">{{ m.scope.link }}</a></aside>
   </div>
 </template>

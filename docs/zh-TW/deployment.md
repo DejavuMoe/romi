@@ -1,7 +1,7 @@
 # 部署與升級
 
 本頁說明 Hub 與 Agent 的安裝方式、檔案位置、反向代理、升級、解除安裝和疑難排解。第一次安裝請先看[快速開始](quick-start.md)；
-選項的完整清單見[配置參考](configuration.md)，預設安裝之外的調整見[進階配置](advanced.md)。
+選項的完整清單見[配置參考](configuration.md)，預設安裝之外的調整見[常見調整](#common-adjustments)。
 
 ## 支援的環境
 
@@ -13,7 +13,7 @@
 - Alpine 等 musl 或 OpenRC 系統不能執行 Hub；安裝程式在沒有 systemd 的主機上會報錯並結束。
 - Hub 和 Agent 都以獨立的非 root 帳號執行。Hub 僅監聽迴環位址，對外 HTTPS 由反向代理終止。
 - 原生安裝需要 shell、curl、sha256sum 和系統帳號管理工具。
-- Agent 安裝程式支援 `--init auto|systemd|openrc`；平台矩陣與構件見[發行](release.md)。
+- Agent 安裝程式支援 `--init auto|systemd|openrc`；平台矩陣與構件見[發行](../release.md)。
 - 不提供從可變 master 原始碼執行 `curl | sh` 的安裝路徑。
 
 ## 安裝來源與驗證
@@ -23,7 +23,7 @@ Hub 從發行包安裝，Agent 從你的 Hub 安裝。兩者使用不同的來�
 ### 安裝 Hub
 
 1. 從 GitHub Release 下載不可變的 release 資產；
-2. 依[發行](release.md)驗證 attestation 與 `SHA256SUMS`；
+2. 依[發行](../release.md)驗證 attestation 與 `SHA256SUMS`；
 3. 在一個空目錄中解壓縮 `romi-hub-vX.Y.Z-<target>.tar.gz`；
 4. 在解壓縮目錄執行 romi 自帶的 Hub 安裝程式 `deploy/hub/install.sh --site https://hub.example.com`，指令範例見[快速開始](quick-start.md)。
 
@@ -212,7 +212,7 @@ tmp=$(mktemp) && trap 'rm -f "$tmp"' EXIT \
 `--iface 'eth1'`（只統計指定介面）或 `--iface '-eth0'`（從預設集合排除介面）。該策略保存為
 `ROMI_IFACE`；以後一般升級未提供 `--iface` 時自動保留，明確指定 `--iface ''` 才恢復預設辨識。
 
-安裝程式依主機 libc 選擇 Agent 建置：glibc 不低於 2.36（GNU 建置的發行基線，見[發行](release.md)）時安裝 GNU 建置；
+安裝程式依主機 libc 選擇 Agent 建置：glibc 不低於 2.36（GNU 建置的發行基線，見[發行](../release.md)）時安裝 GNU 建置；
 glibc 更舊、偵測不到 glibc 或主機是 Alpine 時安裝靜態連結的 musl 建置，並列印一行說明。版本取自 `getconf GNU_LIBC_VERSION`，
 不可用時取 `ldd --version`。以 `--libc gnu` 或 `--libc musl` 明確指定時不做偵測。
 
@@ -391,15 +391,68 @@ rm -rf /etc/romi
 只解除安裝 Hub 而保留 Agent 時，`/etc/romi` 仍是 Hub 安裝程式設定的 `root:romi`、0750，可執行 `chown root:root /etc/romi`；
 Agent 由 root 讀取 `agent.env`，不依賴該群組。
 
-## 資源
+## 常見調整 {#common-adjustments}
 
-建議 Hub 從 1 GiB RAM 起配置，並隨歷史規模、並行查詢與備份/還原實測調整；DuckDB 參數與預設值見[儲存](storage.md)。
+### 修改 Hub 連接埠
+
+Hub 預設監聽 `127.0.0.1:28080`。換連接埠時重新執行安裝程式，並把反向代理的上游改成同一個連接埠：
+
+```sh
+sudo sh romi-hub/deploy/hub/install.sh --site https://hub.example.com --port 28090
+```
+
+以後每次升級都要帶上同一個 `--port`，否則會恢復為 28080。
+
+### 調整日誌級別
+
+日誌由環境變數 `ROMI_LOG` 控制，預設 `romi_hub=info,tower_http=warn`。`hub.env` 和服務檔案會被安裝程式重寫，請用 systemd 的 drop-in 保存這項設定：
+
+```sh
+sudo systemctl edit romi-hub
+```
+
+寫入以下內容後儲存，再執行 `sudo systemctl restart romi-hub`：
+
+```ini
+[Service]
+Environment=ROMI_LOG=romi_hub=debug,tower_http=info
+```
+
+排查結束後刪除這段設定並重新啟動，恢復預設級別。
+
+### 無人值守安裝 Agent
+
+面板給出的指令會在終端機詢問權杖。腳本化部署有兩種做法：
+
+- **批量註冊**：在「节点」頁開啟一小時的註冊視窗，所有主機執行同一條帶 `--register-key` 的指令，各自換取權杖。
+- **從標準輸入傳入權杖**：權杖不進入命令列和 shell 歷史。
+
+  ```sh
+  printf '%s\n' "$ROMI_TOKEN" | sudo sh "$tmp" --server 'https://hub.example.com' --token-stdin
+  ```
+
+### 在同一台主機上安裝 Hub 和 Agent
+
+Hub 與 Agent 各有獨立的版本目錄和服務，可以安裝在同一台主機上，各自升級互不影響。Hub 安裝完成後，按一般節點的方式在面板新增節點並執行安裝指令即可。
+
+### 無法存取 GHCR 時使用 Docker
+
+從發行資產下載 `romi-agent-vX.Y.Z-docker-<arch>.tar.gz` 並驗證，然後匯入映像：
+
+```sh
+docker load --input romi-agent-vX.Y.Z-docker-x86_64.tar.gz
+docker tag romi-agent:X.Y.Z ghcr.io/dejavumoe/romi-agent:X.Y.Z
+```
+
+之後照常使用 `compose.yml`，見[部署 · Agent Docker](deployment.md#agent-docker)。
+
+### 接入很多節點
+
+- **Hub 檔案描述元**：服務檔案已設定 `LimitNOFILE=65536`，無需調整。
+- **記憶體**：建議從 1 GiB 起步，依歷史規模和實測調整。資料庫維護與刪除節點時記憶體會暫時升高，見[儲存 · 維護](storage.md#maintenance)。
+
 原生安裝程式不提供 `--db-memory`、`--db-threads`，手工修改的服務檔案與 `hub.env` 會在下次安裝時被覆蓋；日誌級別由環境變數 `ROMI_LOG` 控制。
-連線與並行上限見[架構](architecture.md)，容量測量方法見[容量基準](bench.md)。
-
-### 國家/地區資料庫 {#country-region-database}
-
-後台設定頁可儲存 HTTPS Country MMDB 直連連結並更新、取消或重試；僅接受 Country 類型，下載上限 32 MiB、總逾時 120 秒，格式完整驗證後以原子方式替換，失敗保留舊庫。查詢完全在本機進行。
+連線與並行上限見[架構](../architecture.md)，容量測量方法見[容量基準](../bench.md)。
 
 ## 疑難排解 {#troubleshooting}
 

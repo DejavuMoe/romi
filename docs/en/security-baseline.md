@@ -15,7 +15,7 @@ To report a vulnerability, follow the [security policy](https://github.com/Dejav
 - The registration window uses a short-lived key to exchange for an independent node token, and a wrong key is throttled separately by the same source unit.
 - The public page is off by default, and the permission is decided on the Hub rather than relying on hidden buttons. The anonymous view contains no hostname, IP, notes or notification settings; live metrics are filtered by an allowlist and do not expose `boot_id` or the kernel's network cumulative counters;
   single-node history requires the public page to be on and that node to be public; probes return only the name, not the target. The numeric id is public and is used in `/node/{id}`, and like `node-{id}` it cannot authenticate.
-- Password checks, connections, history queries and reports all have admission and size limits, and anonymous and admin each have independent quotas; for the values see [Architecture](architecture.md).
+- Password checks, connections, history queries and reports all have admission and size limits, and anonymous and admin each have independent quotas; for the values see [Architecture](../architecture.md).
 - Both front-end pages return `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options` and `Referrer-Policy`. The policy computes inline script hashes from the HTML actually returned and does not use `script-src 'unsafe-inline'`; `frame-ancestors 'none'` prevents the admin interface from being embedded.
 
 ## Transport and distribution
@@ -36,6 +36,6 @@ The country database is downloaded from the HTTPS URL configured by the administ
 The DuckDB file, WAL, spill, lock and bootstrap credential are restricted to be readable and writable by the service account. The database and backups still contain sensitive admin configuration.
 A restore first validates the archive, schema, relationships and digests and switches inside the file replace fence; on failure the old database is kept or restored, and old sign-in sessions are not restored.
 Logs, screenshots and CI reports must not carry permanent credentials or a production database. Tests use separate loopback instances and synthetic data.
-A release reuses only bytes that have been accepted, and provenance and integrity are checked according to the [Release process](release.md).
+A release reuses only bytes that have been accepted, and provenance and integrity are checked according to the [Release process](../release.md).
 
 This document describes implementation boundaries; it does not represent a full security audit, a complete SBOM, cryptographic erasure, or a guarantee for every deployment environment.
