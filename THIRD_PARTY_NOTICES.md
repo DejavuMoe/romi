@@ -16,6 +16,9 @@ License texts that the published packages do not carry themselves are kept in [l
 The status page draws its globe and day map from land cells in `shared/land.ts`, rasterised from world-atlas 2.0.2
 `land-110m.json` (ISC, Michael Bostock), which packages Natural Earth 1:110m land data (public domain).
 
+The status page and admin panel render node country flags from `web/public/assets/flags/*.svg`, copied from
+flag-icons 7.6.0 `flags/4x3/` (MIT, Panayiotis Lipiridis).
+
 The interface uses system fonts only; no font files are distributed.
 
 ## In the repository only

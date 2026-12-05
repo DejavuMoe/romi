@@ -90,6 +90,12 @@ export function countryName(code?: string | null): string {
   }
 }
 
+/** Path to the bundled 4:3 country flag SVG, or null when `code` is not ISO 3166-1 alpha-2. */
+export function flagPath(code?: string | null): string | null {
+  const cc = String(code || "").trim().toUpperCase()
+  return /^[A-Z]{2}$/.test(cc) ? `/assets/flags/${cc}.svg` : null
+}
+
 export type Sky = "day" | "night" | "dawn" | "dusk"
 
 /** Daylight where a country's marker sits: day, night, or which twilight. */

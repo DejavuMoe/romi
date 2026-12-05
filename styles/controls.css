@@ -1157,6 +1157,15 @@ tr:hover .copy-button {
   gap: 6px;
   flex: none;
 }
+.region-flag {
+  display: block;
+  width: 20px;
+  height: 15px;
+  border-radius: var(--r-xs);
+  object-fit: cover;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 12%, transparent);
+  flex: none;
+}
 .region-code {
   display: inline-grid;
   place-items: center;

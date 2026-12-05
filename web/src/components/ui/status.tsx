@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 
-import { countryName, sky as skyAt, type Sky } from "../../../../shared/geo.ts"
+import { countryName, flagPath, sky as skyAt, type Sky } from "../../../../shared/geo.ts"
 import { T } from "../../../../shared/i18n.ts"
 import { CONNECTION, connection, type Connection } from "../../../../shared/nodes.ts"
 import { usePolling, type Node, type Spark } from "../../lib/api"
@@ -80,11 +80,28 @@ export function FlowValue({ dir, value }: { dir: "down" | "up"; value: number | 
 }
 
 export function Region({ code, full }: { code?: string | null; full?: boolean }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
   if (!code) return null
-  const name = countryName(code)
+  const cc = code.trim().toUpperCase()
+  const name = countryName(cc)
+  const src = flagPath(cc)
+  const showFlag = !!src && failedSrc !== src
   return (
     <span className="region" data-tip-text={name}>
-      <span className="region-code">{code}</span>
+      {showFlag ? (
+        <img
+          className="region-flag"
+          src={src}
+          alt={full ? "" : name}
+          width={20}
+          height={15}
+          loading="lazy"
+          decoding="async"
+          onError={() => setFailedSrc(src)}
+        />
+      ) : (
+        <span className="region-code">{cc}</span>
+      )}
       {full && <span className="region-name">{name}</span>}
     </span>
   )

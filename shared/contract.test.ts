@@ -146,3 +146,18 @@ assert.equal(continuousUptime({online:true,last_seen:1000,online_since:940},1000
     [true, true, true, false, false],
   )
 }
+
+// Country flag paths: only two-letter ISO codes resolve, and every bundled
+// representative country ships an SVG under web/public/assets/flags/.
+{
+  const { existsSync } = await import("node:fs")
+  const { join } = await import("node:path")
+  const { flagPath } = await import("./geo.ts")
+  assert.equal(flagPath("us"), "/assets/flags/US.svg")
+  assert.equal(flagPath(" JP "), "/assets/flags/JP.svg")
+  assert.deepEqual(["", null, undefined, "USA", "1A", "../US"].map(flagPath), [null, null, null, null, null, null])
+  for (const cc of ["US", "JP", "CN", "GB", "DE", "SG", "HK", "TW", "KR", "FR", "NL", "AU"]) {
+    const file = join(import.meta.dirname, "../web/public", flagPath(cc)!)
+    assert.ok(existsSync(file), `missing flag SVG: ${file}`)
+  }
+}
