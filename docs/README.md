@@ -10,7 +10,7 @@
 | [配置参考](configuration.md)：选项、默认值、范围与固定上限 | [界面能力](ui/capabilities.md) · [界面约束](product/constraints.md)：交互、不变量与对应测试 |
 | [存储、备份与恢复](storage.md)：保留、引擎参数、备份、恢复与维护 | [性能测试](bench.md)：负载与容量测量 |
 | [安全](security-baseline.md)：认证、匿名访问、凭据与传输 | [发布流程](release.md)：工件、门禁与验证 |
-| [功能范围](requirements.md) · [节点、流量与告警](domain.md) | [验证记录](readiness.md)：以往版本的本地检查（历史） |
+| [功能范围](requirements.md) · [节点、流量与告警](domain.md) | |
 | [许可与标志](legal.md) | |
 
 ## 事实归属

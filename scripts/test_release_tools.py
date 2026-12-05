@@ -58,8 +58,7 @@ class VersionSyncTests(unittest.TestCase):
     def data(self, relative):
         return self.root / relative
 
-    def test_a_fully_synchronized_tree_passes_without_any_readiness_record(self):
-        self.assertFalse((self.root / "docs" / "readiness.md").exists())
+    def test_a_fully_synchronized_tree_passes(self):
         self.assertEqual(version.check(self.root), "1.2.3")
         self.assertEqual(version.check(self.root, tag="v1.2.3"), "1.2.3")
 

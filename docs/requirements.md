@@ -25,19 +25,19 @@ romi 由一个 Hub 和多个 Linux Agent 组成。Hub 内嵌管理后台、公�
 
 ## 开发验收索引
 
-以下编号用于关联实现与测试，不代表当前分支已经通过验收。历史检查记录见[验证记录](readiness.md)。
+以下编号用于关联实现与测试，不代表当前分支已经通过验收。
 
-| ID | 检查范围 | 实现参考 |
-| --- | --- | --- |
-| R-01 | Linux 指标与[上报间隔](configuration.md#上报间隔) | `agent/src/collect.rs`、`agent/src/main.rs` |
-| R-02 | 分钟/小时历史、缺样、累计量 | [存储](storage.md) |
-| R-03 | TCP host:port、节点指派、5–3600 秒探测间隔、延迟与丢包 | `server/src/api/probes.rs`、Agent 测试 |
-| R-04 | 总流量与本期流量、四种用量模式、重启后的累计 | [领域规则](domain.md)、`shared/format.ts` |
-| R-05 | 通知渠道、离线/恢复、流量、到期与续期、后台登录 | `server/src/notify.rs` |
-| R-06 | 节点管理、账单、带宽、协议、安装、注册窗口与令牌 | `admin/src/components/sections/` |
-| R-07 | 公开页与节点默认值、匿名字段过滤 | API 认证测试、公开页 E2E |
-| R-08 | HTTPS Hub 分发精确版本 Agent | `server/src/distribution.rs`、`deploy/` |
-| R-09 | CPU/ABI、初始化系统、Docker 宿主指标 | 平台矩阵与安装演练 |
-| R-10 | 有界备份/恢复、失败保留原库、不恢复旧会话 | `server/src/db/backup.rs` |
-| R-11 | 请求、连接、任务、队列与归档上限 | [架构](architecture.md)、[性能测试](bench.md) |
-| R-12 | 明暗主题、320px 起适配、键盘与触摸操作 | [界面能力](ui/capabilities.md)、浏览器检查 |
+| ID | 检查范围 |
+| --- | --- |
+| R-01 | Linux 指标与[上报间隔](configuration.md#上报间隔) |
+| R-02 | 分钟/小时历史、缺样、累计量 |
+| R-03 | TCP host:port、节点指派、5–3600 秒探测间隔、延迟与丢包 |
+| R-04 | 总流量与本期流量、四种用量模式、重启后的累计 |
+| R-05 | 通知渠道、离线/恢复、流量、到期与续期、后台登录 |
+| R-06 | 节点管理、账单、带宽、协议、安装、注册窗口与令牌 |
+| R-07 | 公开页与节点默认值、匿名字段过滤 |
+| R-08 | HTTPS Hub 分发精确版本 Agent |
+| R-09 | CPU/ABI、初始化系统、Docker 宿主指标 |
+| R-10 | 有界备份/恢复、失败保留原库、不恢复旧会话 |
+| R-11 | 请求、连接、任务、队列与归档上限 |
+| R-12 | 明暗主题、320px 起适配、键盘与触摸操作 |

@@ -29,7 +29,7 @@ const locales: Record<string, Messages> = {
       configuration: '配置参考', requirements: '功能范围', domain: '节点、流量与告警', storage: '存储、备份与恢复', security: '安全',
       engineering: '开发指南', testing: '测试', architecture: '运行架构', bench: '性能测试',
       uiCapabilities: '界面能力', constraints: '界面约束',
-      release: '发布流程', readiness: '验证记录', legal: '许可与标志'
+      release: '发布流程', legal: '许可与标志'
     },
     zhOnly: '',
     footer: 'romi · Linux 主机监测 · MIT License',
@@ -62,7 +62,7 @@ const locales: Record<string, Messages> = {
       configuration: 'Configuration reference', requirements: 'Scope', domain: 'Nodes, traffic and alerts', storage: 'Storage, backup and restore', security: 'Security',
       engineering: 'Engineering guide', testing: 'Testing', architecture: 'Runtime architecture', bench: 'Benchmarks',
       uiCapabilities: 'UI capabilities', constraints: 'UI constraints',
-      release: 'Release process', readiness: 'Verification record', legal: 'License and logo'
+      release: 'Release process', legal: 'License and logo'
     },
     zhOnly: ' (zh-CN)',
     footer: 'romi · Linux host monitoring · MIT License',
@@ -93,7 +93,7 @@ const locales: Record<string, Messages> = {
       configuration: '配置參考', requirements: '功能範圍', domain: '節點、流量與警示', storage: '儲存、備份與還原', security: '安全',
       engineering: '開發指南', testing: '測試', architecture: '執行架構', bench: '效能測試',
       uiCapabilities: '介面功能', constraints: '介面限制',
-      release: '發布流程', readiness: '驗證紀錄', legal: '授權與標誌'
+      release: '發布流程', legal: '授權與標誌'
     },
     zhOnly: '（簡體中文）',
     footer: 'romi · Linux 主機監控 · MIT License',
@@ -126,7 +126,7 @@ const locales: Record<string, Messages> = {
       configuration: '設定リファレンス', requirements: '機能範囲', domain: 'ノード、トラフィック、アラート', storage: 'ストレージ、バックアップ、復元', security: 'セキュリティ',
       engineering: '開発ガイド', testing: 'テスト', architecture: '実行アーキテクチャ', bench: 'ベンチマーク',
       uiCapabilities: 'UI の機能', constraints: 'UI の制約',
-      release: 'リリース手順', readiness: '検証記録', legal: 'ライセンスとロゴ'
+      release: 'リリース手順', legal: 'ライセンスとロゴ'
     },
     zhOnly: '（簡体字中国語）',
     footer: 'romi · Linux ホスト監視 · MIT License',
@@ -165,7 +165,6 @@ function themeFor(key: string, m: Messages): DefaultTheme.Config {
       { text: m.nav.development, link: '/engineering', activeMatch: '^/(engineering|testing|architecture|ui/|product/|bench)' },
       { text: m.nav.project, items: [
         zh('release', '/release'),
-        zh('readiness', '/readiness'),
         { text: m.pages.legal, link: to('/legal') }
       ] }
     ],
@@ -193,7 +192,6 @@ function themeFor(key: string, m: Messages): DefaultTheme.Config {
       ] },
       { text: m.groups.project, items: [
         zh('release', '/release'),
-        zh('readiness', '/readiness'),
         { text: m.pages.legal, link: to('/legal') }
       ] }
     ],
