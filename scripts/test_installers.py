@@ -260,7 +260,7 @@ class InstallerTests(unittest.TestCase):
             'installer': one(r'^INTERVAL=(\d+)$', 'deploy/agent/install.sh'),
             'installer usage': one(r'report interval, 3-60 \(default (\d+)\)', 'deploy/agent/install.sh'),
             'admin': one(r'^export const DEFAULT_REPORT_INTERVAL = (\d+)$', 'admin/src/lib/api.ts'),
-            'requirements': one(r'上报间隔为 3–60 秒整数，默认 (\d+) 秒', 'docs/requirements.md'),
+            'configuration': one(r'上报间隔[^\n]{0,10}3\s*[–-]\s*60[^\n]{0,12}默认[^0-9\n]{0,6}(\d+)\s*秒', 'docs/configuration.md'),
             'deployment': one(r'上报间隔恢复为默认的 (\d+) 秒', 'docs/deployment.md'),
         }
         self.assertEqual(set(values.values()), {'5'}, values)

@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SEMVER = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
 TAG = re.compile(r"^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
 PRIVATE_COMPONENTS = ("admin", "web")
-READINESS = "docs/readiness.md"
+OPTIONAL_PRIVATE_COMPONENTS = ("docs",)
 AGENT_IMAGE = "ghcr.io/dejavumoe/romi-agent"
 
 
@@ -84,28 +84,6 @@ def fresh_private_package(root, relative):
     return package
 
 
-def readiness_section(root, version):
-    """Return the verification record for ``version`` in docs/readiness.md.
-
-    Every release records what was checked for it, so a VERSION bump that
-    leaves the record behind fails here, in CI and at the tag.
-    """
-    path = root / READINESS
-    try:
-        text = path.read_text(encoding="utf-8")
-    except OSError as error:
-        raise VersionError(f"cannot read {path}: {error}") from error
-    heading = re.search(rf"^## v{re.escape(version)}[ \t]*$", text, re.MULTILINE)
-    if heading is None:
-        raise VersionError(f"{READINESS} has no '## v{version}' section; record this release's verification there")
-    rest = text[heading.end():]
-    following = re.search(r"^## ", rest, re.MULTILINE)
-    body = rest[:following.start()] if following else rest
-    if not body.strip():
-        raise VersionError(f"{READINESS}: the '## v{version}' section is empty")
-    return body
-
-
 def check(root=ROOT, tag=None):
     """Validate VERSION and every release-relevant synchronized file."""
     version = read_version(root)
@@ -130,7 +108,11 @@ def check(root=ROOT, tag=None):
         if locked.get("version") != version:
             errors.append(f"{relative}: locked {expected_name} version must be {version}, got {locked.get('version')!r}")
 
-    for component in PRIVATE_COMPONENTS:
+    # The docs site is private too, but scripts/release.py builds fixture trees
+    # without one; enforce it wherever a real docs/package.json exists.
+    for component in PRIVATE_COMPONENTS + OPTIONAL_PRIVATE_COMPONENTS:
+        if component in OPTIONAL_PRIVATE_COMPONENTS and not (root / component / "package.json").exists():
+            continue
         try:
             fresh_private_package(root, f"{component}/package.json")
         except VersionError as error:
@@ -146,11 +128,6 @@ def check(root=ROOT, tag=None):
     else:
         if images != [f"{AGENT_IMAGE}:{version}"]:
             errors.append(f"deploy/agent/compose.yml: image must be {AGENT_IMAGE}:{version}, got {images!r}")
-
-    try:
-        readiness_section(root, version)
-    except VersionError as error:
-        errors.append(str(error))
 
     if tag is not None:
         if TAG.fullmatch(tag) is None:

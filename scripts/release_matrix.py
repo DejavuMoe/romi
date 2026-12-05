@@ -11,7 +11,6 @@ import tempfile
 
 import release
 import release_gate
-import rehearse_release
 
 ROOT = Path(__file__).resolve().parents[1]
 ARCHES = ('x86_64', 'aarch64')
@@ -20,6 +19,52 @@ ARCHES = ('x86_64', 'aarch64')
 def sha(path):
     with Path(path).open('rb') as file:
         return hashlib.file_digest(file, 'sha256').hexdigest()
+
+
+def git(root, *arguments):
+    try:
+        return subprocess.run(['git', '-C', str(root), *arguments], text=True, capture_output=True, check=False)
+    except OSError as error:
+        raise release.ReleaseError(f'cannot run git: {error}') from error
+
+
+def remote_tag_exists(remote, tag, root):
+    """Return whether ``remote`` really has ``refs/tags/<tag>``.
+
+    ``git ls-remote --exit-code`` returns 0 on a match and 2 when there is
+    none; any other status is a transport failure and must not read as absent.
+    """
+    result = git(root, 'ls-remote', '--exit-code', '--tags', remote, f'refs/tags/{tag}')
+    if result.returncode == 0:
+        if not result.stdout.strip():
+            raise release.ReleaseError(f'git ls-remote reported success for {tag} without returning a ref')
+        return True
+    if result.returncode == 2:
+        return False
+    raise release.ReleaseError(
+        f'cannot prove remote tag {tag} is absent from {remote}: '
+        f'{(result.stderr or result.stdout).strip() or "git ls-remote failed"}')
+
+
+def create_local_tag(tag, commit, root):
+    existing = git(root, 'rev-parse', '--verify', '--quiet', f'refs/tags/{tag}')
+    if existing.returncode == 0:
+        raise release.ReleaseError(
+            f'local tag {tag} already exists at {existing.stdout.strip()}; refusing to move or recreate it')
+    result = git(root, 'tag', '--no-sign', tag, commit)
+    if result.returncode != 0:
+        raise release.ReleaseError(f'cannot create local tag {tag}: {(result.stderr or result.stdout).strip()}')
+
+
+def delete_local_tag(tag, root):
+    result = git(root, 'tag', '--delete', tag)
+    if result.returncode != 0:
+        raise release.ReleaseError(
+            f'could not delete local tag {tag}: {result.stderr.strip() or result.stdout.strip()}; '
+            'remove it manually and do not push it')
+    still_there = git(root, 'rev-parse', '--verify', '--quiet', f'refs/tags/{tag}')
+    if still_there.returncode == 0:
+        raise release.ReleaseError(f'local tag {tag} is still present after deletion; do not push it')
 
 
 def workflow_run(repo, commit, workflow, event, job):
@@ -191,14 +236,14 @@ def main():
         # A public-shaped, non-publishing candidate. Only this temporary local
         # tag exists; formal publication later reuses these exact archives.
         release.ensure_clean(ROOT)
-        if rehearse_release.remote_tag_exists('origin', tag, ROOT):
+        if remote_tag_exists('origin', tag, ROOT):
             raise release.ReleaseError('refusing to rebuild an already tagged release')
-        rehearse_release.create_local_tag(tag, args.commit, ROOT)
+        create_local_tag(tag, args.commit, ROOT)
         try:
             identity = release.resolve_identity(ROOT, tag, args.commit, False)
             package(args.inputs, args.directory, identity)
         finally:
-            rehearse_release.delete_local_tag(tag, ROOT)
+            delete_local_tag(tag, ROOT)
     elif args.action == 'fetch-release':
         selected = workflow_run(args.repo, args.commit, 'release.yml', 'workflow_dispatch', 'Build and verify artifacts')
         download(args.repo, selected['id'], ['romi-release-' + args.commit], args.directory)

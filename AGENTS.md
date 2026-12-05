@@ -1,29 +1,38 @@
 # romi contributor contract
 
-Read `docs/README.md`, then the relevant requirement, module and test. Read only the documents needed for the change.
+Read `docs/README.md`, then the requirement, module and test the change touches. Read only what it needs.
 
 ## Authority and boundaries
 
-- Production code and tests define current behavior. The approved interface in `designs/romi-next/` defines UI intent.
-- romi has its own requirements and release process. External projects are references, not development baselines or release gates.
-- Keep the Linux probe boundary and DuckDB. Preserve authentication, privacy, input limits, data integrity and required third-party notices.
-- Keep prompts, task transcripts, temporary plans and invented verification results out of product code and project documentation.
+- Production code and tests define behavior. UI tokens and contracts live in `styles/theme.css`, `scripts/check_css_scale.mjs` and the E2E suite.
+- romi owns its requirements and release process; other projects are references, never baselines or gates.
+- Keep the Linux probe boundary, DuckDB, rustls with no OpenSSL (`deny.toml`), authentication, the anonymous projection, input limits, data integrity and required third-party notices.
+- Never put prompts, task transcripts, temporary plans or invented verification results into product code or project documentation.
 
 ## Work
 
-- Edit source and perform Git operations in the Windows checkout. Use `linux-task.ps1 -Mode build -Project <repo> -Command '<command>'` for Linux builds/tests.
-- Never copy `.git` into WSL, edit only a build mirror, or synchronize two build jobs for this project concurrently.
-- Start with an acceptance check. Reuse existing code and dependencies; prefer a small complete change over new layers.
-- Product UI changes use the project-local `prototype-first-ui` skill. Separate prototype, approval and implementation commits. VitePress documentation pages are exempt; maintain them directly from the repository's factual docs. Do not import prototype runtimes or fixtures into production.
-- Update the document that owns a changed fact; use `docs/README.md` to find it. Remove stale statements instead of appending another status narrative.
+- Edit and run Git in the Windows checkout. `origin` (`ssh://git@ssh.via.moe/dejavu/romi.git`) is the only remote; Forgejo mirrors to GitHub, so never add or manage a GitHub remote.
+- Linux work: `linux-task.ps1 -Mode build -Project <repo> -Command '<command>'`. Never copy `.git` into WSL, never edit only the build mirror, never run two build jobs for this project at once.
+- Start from an acceptance check; reuse existing code and dependencies and prefer one small complete change over new layers.
+- Product UI: edit production code directly with Vite HMR, verify with `make frontend check-frontends check-css-scale` and the affected `make e2e-fast E2E='<spec>'`, and attach before/after screenshots to the PR.
+- Docs: one fact, one owning document, found through `docs/README.md`; delete stale text instead of adding another status narrative. zh-CN is authoritative; `en`, `zh-TW` and `ja` are operator translations synced in batch at release, except install, security and data-loss fixes, which update immediately.
 
-## Verify and deliver
+## Verify
 
-- Frontend/shared: `make frontend check-frontends`, then affected E2E against a freshly built Hub.
-- Rust/storage: relevant Cargo tests and integration checks. `make check-linux` is the broad Linux gate.
-- Packaging: run changed script checks. Git-mutating fixtures run on Windows or disposable CI, never in the WSL build mirror.
-- Commit focused changes with Conventional Commits. Report executed checks, remaining limitations and exact branch/commit.
-- Use `origin` (`ssh://git@ssh.via.moe/dejavu/romi.git`) as the sole Git remote. That Forgejo instance mirrors to GitHub automatically; do not add, push to, or manage a separate GitHub remote.
-- History replacement, remote mutation and publishing require explicit authorization and the applicable recovery/release procedure.
+| Surface | Check |
+| --- | --- |
+| Frontend and shared | `make frontend check-frontends check-css-scale` |
+| Hub server | `make check-server` |
+| Agent | `make check-agent` |
+| Broad Linux gate | `make check-linux` |
+| Release scripts | `make check-release-scripts` |
+| Dependencies and licenses | `cargo deny --manifest-path server/Cargo.toml check` (and `agent/`), `make check-licenses` |
+| Browser | `make e2e-fast E2E='<spec>'` against a fresh Hub |
 
-See `docs/engineering.md` for contribution guidelines and `docs/testing.md` for commands.
+## Deliver
+
+- Conventional Commits; report the checks you ran, the limits that remain and the exact branch and commit.
+- Git-mutating release fixtures run on Windows or disposable CI, never in the WSL build mirror.
+- History replacement, remote mutation and publishing require explicit authorization and `docs/release.md`.
+
+See `docs/engineering.md` for guidelines and `docs/testing.md` for commands.
