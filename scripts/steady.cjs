@@ -1,7 +1,6 @@
-// Layout steadiness, measured in the page. Shared by the production E2E suite
-// (e2e/steady.spec.mjs) and the prototype checks
-// (designs/romi-next/tools/exercise.cjs); each passes these functions to
-// page.evaluate, so they use nothing from outside their own body.
+// Layout steadiness, measured in the page. Used by the production E2E suite
+// (e2e/steady.spec.mjs), which passes these functions to page.evaluate, so they
+// use nothing from outside their own body.
 
 // Presses every option of every switch on the page (radio groups and tab
 // lists), each in turn and then the one that was selected, and reports each

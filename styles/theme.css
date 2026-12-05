@@ -1,6 +1,23 @@
 /* Design tokens and the document base for both applications. Both themes are
    chosen values, not an automatic inversion; `.dark` on the root selects the
-   dark one. Controls follow in controls.css, page layouts in public.css. */
+   dark one. Controls follow in controls.css, page layouts in public.css.
+
+   This file is the one source of truth for the scale; `node scripts/check_css_scale.mjs`
+   holds styles/*.css to it. Outside the token blocks below:
+   - Type: sizes, line heights and radii are --fs-*, --lh-* and --r-* tokens;
+     weights are 400, 500, 600 or 700.
+   - Spacing (margin, padding, gap, inset): multiples of 2 px below 16 px and of
+     4 px from 16 px up; 1 px hairlines are exempt.
+   - Radii by level: overlays --r-xl, page cards --r-lg, panels and controls
+     inside a card --r-md, small buttons, tabs and hints --r-sm, tags and
+     meters --r-full. A radius inside another is the outer one less the inset.
+   - Motion: durations are --t-* tokens (120 ms to 2400 ms) and easings are
+     --ease, --ease-out or --spring; no literal times or cubic-bezier values.
+   - Colour: tokens only; hex and rgb() values live in the theme blocks.
+   - Traffic: download is --flow-down (blue) and upload is --flow-up (orange)
+     in every chart, globe, card and list; direction is shown by the arrow only.
+   - Icons are 12, 14, 16, 20 or 24 px.
+   A deliberate exception is listed in scripts/check_css_scale.mjs. */
 
 :root {
   --font-sans: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue",

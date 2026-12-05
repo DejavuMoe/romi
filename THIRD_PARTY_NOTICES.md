@@ -20,9 +20,7 @@ The interface uses system fonts only; no font files are distributed.
 
 ## In the repository only
 
-- Prototype vendor provenance and notices: `designs/romi-next/vendor/`.
 - The MaxMind GeoIP2 Country test database (`GeoIP2-Country-Test.mmdb`, MIT) and its notice: `server/testdata/maxmind/`.
   It is used by tests and not shipped.
-- The local development skill `prototype-first-ui` under `.agents/skills/` keeps its own license (MIT).
 
 Exact dependency versions are in `server/Cargo.lock`, `agent/Cargo.lock` and `pnpm-lock.yaml`.

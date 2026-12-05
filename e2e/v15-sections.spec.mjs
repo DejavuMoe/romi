@@ -155,9 +155,7 @@ test('the v15 security section requires the current password and confirms sessio
   // both desktop and mobile shells.
   await expectFullContentWidth(page, '.security-layout')
 
-  // The prototype footer only sets its display, alignment, height and bottom
-  // edge. Compare the rest with `.muted.small` so the old public-card footer
-  // rules cannot leak into the section card.
+  // Compare the section footer's typography with `.muted.small`.
   const footer = await page.locator('.security-layout .card-foot').evaluate(foot => {
     const reference = document.createElement('span')
     reference.className = 'muted small'
@@ -187,8 +185,7 @@ test('the v15 security section requires the current password and confirms sessio
   expect(footer.actual.paddingTop).toBe('0px')
   expect(footer.actual.paddingBottom).toBe('0px')
   expect(footer.actual.borderTopWidth).toBe('0px')
-  // `margin-top: auto` computes to its used length in Chromium. Its effect is
-  // what the prototype specifies: the footer sits on the card's inner bottom.
+  // Measure bottom alignment because Chromium resolves `margin-top: auto` to a length.
   const footerBottomGap = await page.locator('.security-layout .card-foot').evaluate(foot => {
     const card = foot.closest('.card')
     const padding = parseFloat(getComputedStyle(card).paddingBottom)

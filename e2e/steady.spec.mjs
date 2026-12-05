@@ -2,8 +2,7 @@ import steady from '../scripts/steady.cjs'
 import { test, expect, signIn } from './fixtures.mjs'
 
 // A pressed switch stays under the pointer, and a page that loads does not move
-// what is already on screen. The same probes measure the prototype
-// (designs/romi-next/tools/exercise.cjs, check 9).
+// what is already on screen.
 
 const NAMES = ['Tokyo', 'Singapore', 'Frankfurt', 'Los Angeles', 'Amsterdam', 'Seoul', 'San Jose', 'Sydney', 'Standby']
 
