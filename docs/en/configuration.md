@@ -1,6 +1,6 @@
 # Configuration reference
 
-This page lists every configurable item: installer options, startup arguments, environment variables, admin settings and fixed limits. For the steps, see [Deployment and upgrade](deployment.md) and [Common adjustments](deployment.md#common-adjustments).
+This page lists every configurable item: installer options, startup arguments, environment variables, admin settings and fixed limits, and is the only place that gives their defaults and ranges. For the steps, see [Deployment and upgrade](deployment.md); for common adjustments such as the port and logging, see [Deployment · Common adjustments](deployment.md#common-adjustments).
 
 ## Where configuration lives
 
@@ -60,7 +60,7 @@ Downloaded from your Hub; the panel gives the complete command.
 | `--server URL` | Required | The Hub's HTTPS address; `http://` is accepted only for loopback addresses |
 | `--token-stdin` | Off | Read the node token from standard input; without it the token is entered interactively at the terminal |
 | `--register-key KEY` | None | Exchange the short-lived key of the bulk registration window for a token |
-| `--interval SECONDS` | `5` | Report interval, an integer from 3 to 60 |
+| `--interval SECONDS` | `5` | Report interval, see [Report interval](#report-interval) |
 | `--iface LIST` | Auto-detected | Interfaces counted for traffic, comma-separated; `-name` excludes an interface from the default set |
 | `--init SYSTEM` | `auto` | `auto`, `systemd` or `openrc` |
 | `--libc LIBC` | `auto` | `auto`, `gnu` or `musl`; automatic mode picks the GNU build only on glibc 2.36+ |
@@ -76,13 +76,13 @@ A native install reads them from `/etc/romi/agent.env`, and Docker reads them fr
 | --- | --- | --- | --- |
 | `--server URL` | `ROMI_SERVER` | Required | Hub address |
 | `--token TOKEN` | `ROMI_TOKEN` | Required | Node token |
-| `--interval SECS` | `ROMI_INTERVAL` | `5` | Report interval, 3–60 |
+| `--interval SECS` | `ROMI_INTERVAL` | `5` | Report interval, see [Report interval](#report-interval) |
 | `--iface LIST` | `ROMI_IFACE` | Auto-detected | Traffic interfaces, written the same way as for the installer |
 | `--insecure` | | Off | Allows plaintext `ws://` to a remote Hub, and the token is sent in plaintext; there is no option to turn off certificate verification |
 | | `ROMI_HOST_ROOT` | None | Mount point of the host root directory, must be an absolute path; set to `/host` in Docker's `compose.yml` |
 | `--version` | | | Prints the version and exits |
 
-### Choose the traffic interfaces
+### Traffic interfaces {#traffic-interfaces}
 
 By default the Agent selects interfaces automatically and avoids double-counting virtual interfaces such as bridges, bonds and tunnels. If the result is not what you expect, append `--iface` to the install command:
 
@@ -95,11 +95,11 @@ By default the Agent selects interfaces automatically and avoids double-counting
 
 The setting is stored as `ROMI_IFACE` in `agent.env` and is kept automatically on later upgrades that omit `--iface`. For Docker deployments, add the line `ROMI_IFACE=eth1` to `agent.env`.
 
-### Adjust the report interval
+### Report interval {#report-interval}
 
 The report interval is an integer from 3 to 60 seconds, 5 by default. Set it with `--interval` at install time; for Docker deployments, change `ROMI_INTERVAL` in `agent.env` and recreate the container.
 
-Running the installer again without `--interval` resets the interval to 5 seconds. The page refreshes every 2 seconds; the longer the interval, the slower the live values update, while the history charts are unaffected.
+Running the installer again without `--interval` resets the interval to the default; a `ROMI_INTERVAL` written in the `agent.env` of an installed node (including the previous default of 3) stays in effect until the installer is run again. The page refreshes every 2 seconds; the longer the interval, the slower the live values update, while the history charts are unaffected.
 
 ## Admin settings
 
@@ -167,7 +167,7 @@ Saved tokens and URLs are not echoed back; leaving them empty keeps them, and sa
 
 ### Country/region database {#country-region-database}
 
-The settings page of the admin panel can save an HTTPS direct link to a Country MMDB and update, cancel or retry it; only the Country type is accepted, with a 32 MiB download limit and a 120-second total timeout; the file is fully validated and replaced atomically, and the old database is kept on failure. Lookups are entirely local.
+On the **Settings** page, save an HTTPS direct link to a Country-type MMDB file and update it; the download can be cancelled or retried. The download limit is 32 MiB with a 120-second total timeout; the file is fully validated and replaced atomically, and the old database is kept on failure. Lookups are entirely local. The file is not part of a backup; download it again after a restore.
 
 ## Fixed limits
 

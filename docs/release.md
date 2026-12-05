@@ -26,8 +26,8 @@ Hub 归档包含受控分发所需的全部四个目标的 Agent；Agent 归档�
 
 ## 一份工件贯穿验收与发布
 
-1. CI 完成前端/Rust/脚本检查，并在四个平台原生构建：GNU 运行 Hub/Agent smoke，musl 只构建 Agent 并核对静态链接与版本。
-   只改 `docs/`、`.agents/` 与根目录 Markdown 的提交只运行检查与文档构建，不能作为发布候选。
+1. CI 完成前端/Rust/脚本检查与 Hub、Agent 两份锁文件的 cargo-deny 检查（按 `deny.toml`），并在四个平台原生构建：GNU 运行 Hub/Agent smoke，musl 只构建 Agent 并核对静态链接与版本。
+   只改 `docs/` 下 Markdown 与静态资源、根目录 `README*.md` 与 `AGENTS.md` 的提交只构建并检查文档站，不能作为发布候选。
 2. 同一次 CI 运行在 runner 上对 x86_64 GNU 二进制运行 smoke、live-capacity 与分三片并行的 E2E；
    再用 GNU Hub 验证 musl Agent 的原生与 Docker 宿主指标，以及从 Hub 分发安装到 Alpine 的真实 OpenRC 演练，上传已验证工件。
 3. 在最终 master SHA 手动运行 Release：用只存在于 runner 的临时标签组合同一次 CI 运行的平台工件，验证发行形状，

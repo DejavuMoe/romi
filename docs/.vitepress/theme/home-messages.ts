@@ -63,7 +63,7 @@ export const homeMessages: Record<string, HomeMessages> = {
     ],
     docs: { eyebrow: 'Documentation', title: ['Find the next step', 'for what you are doing.'], text: 'Start with the quick start for a first install. If you already run an instance, go straight to the operations and development references.' },
     links: [
-      { title: 'Deployment and upgrades', text: 'HTTPS, system services, Agent Docker and upgrade steps', href: '/deployment.html' },
+      { title: 'Deployment and upgrade', text: 'HTTPS, system services, Agent Docker and upgrade steps', href: '/deployment.html' },
       { title: 'Storage and backup', text: 'History retention, backup format, restore and database maintenance', href: '/storage.html' },
       { title: 'Contributing', text: 'Set up the environment, run checks, submit changes (Simplified Chinese)', href: '/engineering.html', root: true }
     ],
@@ -92,7 +92,7 @@ export const homeMessages: Record<string, HomeMessages> = {
       { title: '儲存與備份', text: '歷史保留、備份格式、還原與資料庫維護', href: '/storage.html' },
       { title: '參與開發', text: '建置環境、執行檢查、提交變更（簡體中文）', href: '/engineering.html', root: true }
     ],
-    scope: { text: 'romi 專注於 Linux 主機監控。Agent 只採集指標並執行 TCP 探測，不提供遠端終端機或指令執行。', link: '了解功能範圍 →' }
+    scope: { text: 'romi 專注於 Linux 主機監控。Agent 只採集指標並執行 TCP 探測，不提供遠端終端機或指令執行。', link: '了解功能範圍（簡體中文）→' }
   },
   ja: {
     eyebrow: 'セルフホストの Linux ホスト監視',
@@ -117,6 +117,6 @@ export const homeMessages: Record<string, HomeMessages> = {
       { title: 'ストレージとバックアップ', text: '履歴の保持、バックアップ形式、復元、データベースのメンテナンス', href: '/storage.html' },
       { title: '開発に参加する', text: '環境構築、チェックの実行、変更の提出（簡体字中国語）', href: '/engineering.html', root: true }
     ],
-    scope: { text: 'romi は Linux ホスト監視に特化しています。Agent はメトリクスの収集と TCP プローブだけを行い、リモートターミナルやコマンド実行は提供しません。', link: '機能の範囲を見る →' }
+    scope: { text: 'romi は Linux ホスト監視に特化しています。Agent はメトリクスの収集と TCP プローブだけを行い、リモートターミナルやコマンド実行は提供しません。', link: '機能の範囲を見る（簡体字中国語）→' }
   }
 }

@@ -36,6 +36,7 @@ DuckDB's memory parameters limit only the engine budget; they are not an RSS lim
 
 ## Schema {#schema}
 
+Table definitions follow the DDL in `server/src/db/schema.rs`: ten application tables, plus two metadata tables, `romi_schema` (the schema version and the engine that wrote it) and `romi_id` (ID allocation); the composite primary keys of history tables such as `metric` and `ping_record` remove duplicates.
 The current schema is 4. A node stores its priority, bidirectional available bandwidth, IP protocol availability, the input unit of its quota, the start of its continuous online period, and the renewal anchor of its expiry date.
 Schema 4 adds the renewal anchor: a schema 3 database (including one written by v0.2.0) is migrated when opened, and a backup of schema 3 or earlier is filled in when restored; both set the anchor to the expiry date at that time. Dates already truncated by earlier versions through successive renewals (for example 01-31 becoming 02-28 and then 03-28) cannot be recovered from the data and still renew on the truncated day of the month; the administrator can restore the intended day by entering the expiry date once more. The new column does not change the backup members or the manifest structure, so the backup format is still 3; a schema 4 backup cannot be restored on a schema 3 Hub.
 In minute history only four fields can be null: ZRAM, regular Swap, Swapfile and swap partition. They stay null when they cannot be read; other minute metrics that are missing are stored as 0.
@@ -215,7 +216,7 @@ and every step that can fail is completed before `COMMIT`.
    When the estimate exceeds 3/4 of usable memory (measured as for the restore budget, and exceeds `--db-memory`) no copy is made and an error is returned stating the required and available memory; the cleanup and CHECKPOINT already done are kept and the database stays in use as usual.
 5. Report the number of rows cleaned `pruned`, the measured `freed` (disk byte difference), `reusable`, `compacted` and the file size.
 
-### History retention and database maintenance
+### Retention and periodic maintenance
 
 | Goal | How |
 | --- | --- |
@@ -223,7 +224,7 @@ and every step that can fail is completed before `COMMIT`.
 | Reclaim disk space | Run maintenance once on the **Data** page |
 | Automatic periodic maintenance | On the **Data** page, set periodic maintenance to 7, 30, 90 or 180 days; it is off by default |
 
-Hourly history is always kept for 365 days. Neither cleanup nor maintenance resets cumulative traffic. A backup that is larger than 256 MiB after compression cannot be restored on the same version; shorten the retention or run maintenance first, see [Storage · Backup format and limits](storage.md#backup-format-and-limits).
+Hourly history is always kept for 365 days. Neither cleanup nor maintenance resets cumulative traffic. A backup that is larger than 256 MiB after compression cannot be restored on the same version; shorten the retention or run maintenance first, see [Backup format and limits](#backup-format-and-limits).
 
 ## History queries
 

@@ -58,11 +58,11 @@ const locales: Record<string, Messages> = {
     nav: { guide: 'Guide', reference: 'Reference', development: 'Development', project: 'Project' },
     groups: { guide: 'Guide', reference: 'Reference', development: 'Development', project: 'Project' },
     pages: {
-      intro: 'Introduction', quickStart: 'Quick start', guide: 'Daily use', deployment: 'Deployment and upgrades',
+      intro: 'Introduction', quickStart: 'Quick start', guide: 'Daily use', deployment: 'Deployment and upgrade',
       configuration: 'Configuration reference', requirements: 'Scope', domain: 'Nodes, traffic and alerts', storage: 'Storage, backup and restore', security: 'Security',
       engineering: 'Engineering guide', testing: 'Testing', architecture: 'Runtime architecture', bench: 'Benchmarks',
       uiCapabilities: 'UI capabilities', constraints: 'UI constraints',
-      release: 'Release process', readiness: 'Verification record', legal: 'License and marks'
+      release: 'Release process', readiness: 'Verification record', legal: 'License and logo'
     },
     zhOnly: ' (zh-CN)',
     footer: 'romi · Linux host monitoring · MIT License',

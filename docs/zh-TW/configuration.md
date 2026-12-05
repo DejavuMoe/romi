@@ -1,6 +1,6 @@
 # 配置參考
 
-本頁列出全部可設定項目：安裝程式選項、啟動參數、環境變數、後台設定與固定上限。操作步驟見[部署與升級](deployment.md)和[常見調整](deployment.md#common-adjustments)。
+本頁列出全部可設定項目：安裝程式選項、啟動參數、環境變數、後台設定與固定上限，是各項預設值與範圍的唯一出處。操作步驟見[部署與升級](deployment.md)，連接埠、日誌等常見調整見[部署 · 常見調整](deployment.md#common-adjustments)。
 
 ## 設定放在哪裡
 
@@ -60,7 +60,7 @@
 | `--server URL` | 必填 | Hub 的 HTTPS 位址；`http://` 只接受迴環位址 |
 | `--token-stdin` | 關 | 從標準輸入讀取節點權杖；不加時在終端機互動輸入 |
 | `--register-key KEY` | 無 | 用批次註冊視窗的短期 key 換取權杖 |
-| `--interval SECONDS` | `5` | 上報間隔，3–60 的整數 |
+| `--interval SECONDS` | `5` | 回報間隔，見[回報間隔](#report-interval) |
 | `--iface LIST` | 自動識別 | 統計流量的介面，以逗號分隔；`-名稱` 表示從預設集合排除 |
 | `--init SYSTEM` | `auto` | `auto`、`systemd` 或 `openrc` |
 | `--libc LIBC` | `auto` | `auto`、`gnu` 或 `musl`；自動模式只在 glibc 2.36+ 上選 GNU 建置 |
@@ -76,13 +76,13 @@
 | --- | --- | --- | --- |
 | `--server URL` | `ROMI_SERVER` | 必填 | Hub 位址 |
 | `--token TOKEN` | `ROMI_TOKEN` | 必填 | 節點權杖 |
-| `--interval SECS` | `ROMI_INTERVAL` | `5` | 上報間隔，3–60 |
+| `--interval SECS` | `ROMI_INTERVAL` | `5` | 回報間隔，見[回報間隔](#report-interval) |
 | `--iface LIST` | `ROMI_IFACE` | 自動識別 | 流量介面，寫法同安裝程式 |
 | `--insecure` | | 關 | 允許到遠端 Hub 的明文 `ws://`，權杖明文傳輸；沒有關閉憑證驗證的選項 |
 | | `ROMI_HOST_ROOT` | 無 | 主機根目錄的掛載點，必須是絕對路徑；Docker 的 `compose.yml` 設為 `/host` |
 | `--version` | | | 列印版本後結束 |
 
-### 選擇統計流量的介面
+### 流量介面 {#traffic-interfaces}
 
 Agent 預設自動選擇介面，並避免重複統計橋接、bond、隧道等虛擬介面。結果不符合預期時，在安裝指令後附加 `--iface`：
 
@@ -95,11 +95,11 @@ Agent 預設自動選擇介面，並避免重複統計橋接、bond、隧道等�
 
 設定保存在 `agent.env` 的 `ROMI_IFACE`，以後升級不帶 `--iface` 時自動保留。Docker 部署在 `agent.env` 中加一行 `ROMI_IFACE=eth1`。
 
-### 調整回報間隔
+### 回報間隔 {#report-interval}
 
 回報間隔是 3–60 秒的整數，預設 5 秒。安裝時用 `--interval` 指定，Docker 部署修改 `agent.env` 的 `ROMI_INTERVAL` 後重建容器。
 
-重新執行安裝程式而不帶 `--interval` 時，間隔會恢復為 5 秒。頁面每 2 秒重新整理一次，間隔越長，即時數值更新越慢，歷史曲線不受影響。
+重新執行安裝程式而不帶 `--interval` 時，間隔恢復為預設值；已安裝節點 `agent.env` 中寫明的 `ROMI_INTERVAL`（包括以前的預設值 3）在重新執行安裝程式之前一直生效。頁面每 2 秒重新整理一次，間隔越長，即時數值更新越慢，歷史曲線不受影響。
 
 ## 後台設定
 
@@ -167,7 +167,7 @@ Webhook 以 `POST` 傳送，`Content-Type` 為 `application/json`。請求標頭
 
 ### 國家/地區資料庫 {#country-region-database}
 
-後台設定頁可儲存 HTTPS Country MMDB 直連連結並更新、取消或重試；僅接受 Country 類型，下載上限 32 MiB、總逾時 120 秒，格式完整驗證後以原子方式替換，失敗保留舊庫。查詢完全在本機進行。
+在「设置」頁儲存 Country 類型 MMDB 檔案的 HTTPS 直連連結並更新，可取消或重試；下載上限 32 MiB、總逾時 120 秒，格式完整驗證後以原子方式替換，失敗保留舊庫。查詢完全在本機進行。這個檔案不在備份中，還原後重新下載即可。
 
 ## 固定上限
 

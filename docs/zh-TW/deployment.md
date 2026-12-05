@@ -242,8 +242,7 @@ tmp=$(mktemp) && trap 'rm -f "$tmp"' EXIT \
 key 在本機的安裝步驟全部成功之後才交換，中途失敗不會在 Hub 留下沒有權杖的節點。`agent.env` 已有同一 Hub 的權杖時，再次以 `--register-key` 執行會保留現有節點：不消耗 key，也不新增節點；要把這台主機註冊為新節點，先刪除 `/etc/romi/agent.env`。
 
 更新是明確的維運操作：重新執行安裝程式，並再次提供該節點的永久權杖（互動輸入或 `--token-stdin`）；安裝程式不重用
-`agent.env` 中的舊權杖。權杖遺失時在面板輪換權杖，舊連線隨之中斷。未傳 `--interval` 時回報間隔恢復為預設的 5 秒，`--iface` 則會保留。
-已安裝節點 `agent.env` 中寫明的 `ROMI_INTERVAL`（包括以前的預設值 3）在重新執行安裝程式之前一直生效，Docker 的 `agent.env` 同樣如此。
+`agent.env` 中的舊權杖。權杖遺失時在面板輪換權杖，舊連線隨之中斷。未傳 `--interval` 時回報間隔恢復為預設的 5 秒（範圍見[配置參考 · 回報間隔](configuration.md#report-interval)），`--iface` 則會保留。
 romi 不實作自我更新、由 Hub 觸發的遠端更新或遠端指令執行。
 
 ## 升級與備份 {#upgrade-and-backup}
@@ -444,14 +443,15 @@ docker load --input romi-agent-vX.Y.Z-docker-x86_64.tar.gz
 docker tag romi-agent:X.Y.Z ghcr.io/dejavumoe/romi-agent:X.Y.Z
 ```
 
-之後照常使用 `compose.yml`，見[部署 · Agent Docker](deployment.md#agent-docker)。
+之後照常使用 `compose.yml`，見 [Agent Docker](#agent-docker)。
 
 ### 接入很多節點
 
+- **反向代理連線數**：每個線上 Agent 佔用兩個 Nginx 連線，調整方法見[反向代理](#reverse-proxy)。
 - **Hub 檔案描述元**：服務檔案已設定 `LimitNOFILE=65536`，無需調整。
 - **記憶體**：建議從 1 GiB 起步，依歷史規模和實測調整。資料庫維護與刪除節點時記憶體會暫時升高，見[儲存 · 維護](storage.md#maintenance)。
 
-原生安裝程式不提供 `--db-memory`、`--db-threads`，手工修改的服務檔案與 `hub.env` 會在下次安裝時被覆蓋；日誌級別由環境變數 `ROMI_LOG` 控制。
+原生安裝程式不提供 `--db-memory`、`--db-threads`，手工修改的服務檔案與 `hub.env` 會在下次安裝時被覆蓋，引擎預設值見[儲存 · 檔案與啟動](storage.md#files-and-startup)。
 連線與並行上限見[架構](../architecture.md)，容量測量方法見[容量基準](../bench.md)。
 
 ## 疑難排解 {#troubleshooting}

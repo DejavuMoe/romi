@@ -242,8 +242,7 @@ and their name is a random `node-` followed by 6 lowercase letters or digits; th
 The key is exchanged only after every installation step on the host has succeeded, so a failure on the way leaves no node without a token on the Hub. When `agent.env` already holds a token for the same Hub, running with `--register-key` again keeps the existing node: the key is not used and no node is added. To register the host as a new node, delete `/etc/romi/agent.env` first.
 
 Updating is an explicit operational action: run the installer again and provide the node's permanent token again (interactively or with `--token-stdin`); the installer does not reuse the old token
-in `agent.env`. If the token is lost, rotate it in the panel; the old connection is dropped. Without `--interval`, the report interval returns to the default of 5 seconds, while `--iface` is kept.
-The `ROMI_INTERVAL` written in the `agent.env` of an installed node (including the previous default of 3) stays in effect until the installer is run again, and the same holds for the Docker `agent.env`.
+in `agent.env`. If the token is lost, rotate it in the panel; the old connection is dropped. Without `--interval`, the report interval returns to the default of 5 seconds (for the range, see [Configuration reference · Report interval](configuration.md#report-interval)), while `--iface` is kept.
 romi does not implement self-update, Hub-triggered remote update or remote command execution.
 
 ## Upgrade and backup {#upgrade-and-backup}
@@ -444,14 +443,15 @@ docker load --input romi-agent-vX.Y.Z-docker-x86_64.tar.gz
 docker tag romi-agent:X.Y.Z ghcr.io/dejavumoe/romi-agent:X.Y.Z
 ```
 
-Then use `compose.yml` as usual, see [Deployment · Agent Docker](deployment.md#agent-docker).
+Then use `compose.yml` as usual, see [Agent Docker](#agent-docker).
 
 ### Connect many nodes
 
+- **Reverse proxy connections**: each online Agent uses two Nginx connections; for how to adjust this, see [Reverse proxy](#reverse-proxy).
 - **Hub file descriptors**: the service file already sets `LimitNOFILE=65536`; no adjustment is needed.
 - **Memory**: start with 1 GiB and adjust to the history size and measurements. Memory use rises temporarily during database maintenance and when deleting nodes, see [Storage · Maintenance](storage.md#maintenance).
 
-The native installer has no `--db-memory` or `--db-threads`, and a hand-edited service file or `hub.env` is overwritten on the next install; the log level is controlled by the environment variable `ROMI_LOG`.
+The native installer has no `--db-memory` or `--db-threads`, and a hand-edited service file or `hub.env` is overwritten on the next install; for the engine defaults, see [Storage · Files and startup](storage.md#files-and-startup).
 For connection and concurrency limits, see [Architecture](../architecture.md); for how capacity is measured, see [Capacity benchmarks](../bench.md).
 
 ## Troubleshooting {#troubleshooting}

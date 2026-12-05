@@ -31,7 +31,7 @@ sudo sh romi-hub/deploy/hub/install.sh --site https://hub.example.com
 | --- | --- |
 | 節點、監測、通知與狀態頁 | [日常使用](docs/zh-TW/guide.md) |
 | 代理、服務、Docker、常見調整、升級與解除安裝 | [部署與升級](docs/zh-TW/deployment.md) |
-| 全部選項、預設值與上限 | [設定參考](docs/zh-TW/configuration.md) |
+| 全部選項、預設值與上限 | [配置參考](docs/zh-TW/configuration.md) |
 | 歷史保留、備份、還原與維護 | [儲存](docs/zh-TW/storage.md) |
 | 認證、匿名存取與憑據 | [安全](docs/zh-TW/security-baseline.md) |
 | 其他 | [文件索引](docs/zh-TW/README.md) |

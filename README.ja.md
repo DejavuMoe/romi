@@ -29,7 +29,7 @@ sudo sh romi-hub/deploy/hub/install.sh --site https://hub.example.com
 
 | トピック | ドキュメント |
 | --- | --- |
-| ノード、監視、通知、ステータスページ | [利用ガイド](docs/ja/guide.md) |
+| ノード、監視、通知、ステータスページ | [日常の使い方](docs/ja/guide.md) |
 | プロキシ、サービス、Docker、よくある調整、アップグレード、アンインストール | [デプロイとアップグレード](docs/ja/deployment.md) |
 | すべてのオプション、既定値、上限 | [設定リファレンス](docs/ja/configuration.md) |
 | 履歴の保持、バックアップ、復元、メンテナンス | [ストレージ](docs/ja/storage.md) |
