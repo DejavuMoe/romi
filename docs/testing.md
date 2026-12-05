@@ -50,6 +50,7 @@ Hub 构建要求已生成的前端页面，直接调用 Cargo 前先运行 `make
 `make live-capacity` 用真实套接字检查实时连接的各类席位（数值见[架构](architecture.md)）以及关闭后席位回收；CI 对发布构建的 x86_64 GNU 二进制运行同一脚本，改动这些上限时本地先跑它。
 
 重点包括会话、匿名隔离、保存/刷新、错误恢复、详情导航、资源缺样、复制、默认视图和移动导航。
+`e2e/steady.spec.mjs` 检查页面稳定：逐个按下单选组和页签，被按下的控件在之后每一帧都留在原位；页面加载期间不发生非输入引起的布局偏移（累计小于 0.01）。测量函数在 `scripts/steady.cjs`，原型检查用同一组函数。
 桌面/移动 Chromium 模拟不等于真实 iOS/Safari、触摸硬件或读屏器验收。
 真实 HTTPS 反向代理与 systemd 由 Release Rehearsal 验证，Agent 的 OpenRC 安装由 CI 的 OpenRC 任务对 GNU Hub 验证，见[发布](release.md)；
 备份与恢复由 Rust 存储测试和 E2E 覆盖；跨版本升级没有自动演练。
@@ -74,4 +75,4 @@ make e2e E2E='--last-failed'         # 上一轮失败的测试
 `test-results/` 下每条失败的测试有一个目录，包含页面快照 `error-context.md` 和失败时的截图（显示令牌的流程不截图）；`test-results/.last-run.json` 列出失败的测试，`--last-failed` 据此重跑。
 `playwright-report/` 是同一结果的 HTML 报告。两个目录均不提交，截图和日志不得包含凭据、数据库或浏览器认证状态。
 
-原型的浏览器检查同样并行、可按状态选择并一次列出所有失败，命令见 `designs/romi-next/README.md`。
+原型与生产分开检查：`make check-prototype` 在浏览器中检查 `designs/romi-next` 的原型，不需要 Hub；`ONLY=<检查编号>`、`MATCH=<状态>` 只跑一部分。它同样并行并一次列出所有失败，各项检查见 `designs/romi-next/README.md`。

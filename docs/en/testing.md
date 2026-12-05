@@ -50,6 +50,7 @@ Chart failure tests intercept only the specified requests, and all other request
 `make live-capacity` uses real sockets to check each kind of live-connection seat (values are in [Architecture](architecture.md)) and the reclaiming of seats after closing; CI runs the same script against the x86_64 GNU release binaries, so run it locally first when you change these limits.
 
 The focus areas include sessions, anonymous isolation, save/refresh, error recovery, detail navigation, missing resource samples, copy, the default view and mobile navigation.
+`e2e/steady.spec.mjs` checks that pages hold still: it presses every option of every radio group and tab list, and the pressed control must stay where it was on every frame that follows; a page that loads must not shift without input (cumulative layout shift below 0.01). The measurements live in `scripts/steady.cjs`, which the prototype checks share.
 Desktop/mobile Chromium emulation is not the same as acceptance on real iOS/Safari, touch hardware or screen readers.
 A real HTTPS reverse proxy and systemd are verified by Release Rehearsal, and the Agent's OpenRC installation is verified against the GNU Hub by the OpenRC job of CI, see [Release](release.md);
 backup and restore are covered by Rust storage tests and E2E; there is no automated rehearsal of upgrades across versions.
@@ -74,4 +75,4 @@ Output to a terminal has one line per test; output that is redirected or read th
 Under `test-results/` every failed test has a directory with the page snapshot `error-context.md` and the screenshot at the failure (flows that show a token take none); `test-results/.last-run.json` lists the failed tests, and `--last-failed` reruns from it.
 `playwright-report/` is the HTML report of the same result. Neither directory is committed, and screenshots and logs must not contain credentials, databases or browser authentication state.
 
-The prototype's browser checks likewise run in parallel, can be limited to chosen states and list every failure at once; the commands are in `designs/romi-next/README.md`.
+The prototype is checked apart from the product: `make check-prototype` checks the prototype in `designs/romi-next` in a browser, without a Hub; `ONLY=<check numbers>` and `MATCH=<states>` run a part of it. It likewise runs in parallel and lists every failure at once; the checks are described in `designs/romi-next/README.md`.

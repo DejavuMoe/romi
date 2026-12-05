@@ -5,7 +5,7 @@
 # checkout built last: run the browser tests with ROMI_E2E_BIN_DIR or build first.
 export CARGO_TARGET_DIR ?= $(CURDIR)/target
 .PHONY: help setup frontend build release-binaries release release-candidate release-package release-rehearsal systemd-rehearsal package check check-linux smoke e2e live-capacity bench bench-fixture dev-server dev-admin dev-web
-.PHONY: check-scripts check-licenses check-frontends check-docs check-format check-clippy check-rust-tests check-release-scripts
+.PHONY: check-scripts check-licenses check-frontends check-docs check-format check-clippy check-rust-tests check-release-scripts check-prototype
 
 help:
 	@echo 'make setup       Install locked frontend dependencies and fetch Rust dependencies'
@@ -16,6 +16,8 @@ help:
 	@echo 'make smoke       Build release binaries and verify server + agent over loopback'
 	@echo 'make e2e         Build and run desktop/mobile browser tests against a temporary Hub'
 	@echo "                 E2E='<Playwright arguments>' runs a part of them"
+	@echo 'make check-prototype  Check the interface prototype in designs/romi-next in a browser'
+	@echo '                 ONLY=<checks> and MATCH=<states> run a part of it'
 	@echo 'make live-capacity  Build and check the live viewer limits over real sockets'
 	@echo 'make bench       Run the storage benchmark against target/release (see scripts/bench.py)'
 	@echo 'make bench-fixture  Build the benchmark-only large-history fixture/profiler'
@@ -157,6 +159,13 @@ smoke: release-binaries
 # the suite: make e2e E2E='e2e/admin.spec.mjs --project desktop -g backup'
 e2e: build
 	pnpm test:e2e $(E2E)
+
+# The prototype is checked apart from the product: the same kinds of
+# measurement, taken on designs/romi-next instead of a running Hub.
+check-prototype:
+	node designs/romi-next/tools/verify.cjs
+	node designs/romi-next/tools/css-scale.cjs
+	node designs/romi-next/tools/exercise.cjs
 
 # The viewer limits CI checks against its packaged binaries; run here against
 # the debug build so a change to them is caught before a push.
