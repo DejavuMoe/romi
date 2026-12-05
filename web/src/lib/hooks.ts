@@ -50,13 +50,14 @@ export function useTheme() {
     const root = document.documentElement
     root.classList.add("theme-transition")
     const vt = document.startViewTransition(() => flushSync(() => setTheme(next)))
+    vt.updateCallbackDone.catch(() => {})
     vt.ready.then(() => {
       root.animate(
         { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
         { duration: 620, easing: "cubic-bezier(.2,.7,.2,1)", pseudoElement: "::view-transition-new(root)" },
       )
     }, () => {})
-    vt.finished.finally(() => root.classList.remove("theme-transition"))
+    vt.finished.catch(() => {}).finally(() => root.classList.remove("theme-transition"))
   }
   return [theme, toggle] as const
 }
@@ -154,5 +155,8 @@ export function useHotkey(match: (e: KeyboardEvent, typing: boolean) => boolean,
 /** Page transitions share elements by name where the browser can. */
 export function transition(update: () => void) {
   if (!document.startViewTransition || reduceMotion()) return update()
-  document.startViewTransition(() => flushSync(update))
+  const vt = document.startViewTransition(() => flushSync(update))
+  vt.updateCallbackDone.catch(() => {})
+  vt.ready.catch(() => {})
+  vt.finished.catch(() => {})
 }

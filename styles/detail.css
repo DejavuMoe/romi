@@ -539,6 +539,11 @@
     margin-left: 0;
     gap: 8px;
   }
+  .history-tools > .segmented:not(.history-view) {
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+  }
   .history-range-select {
     flex: 1;
     min-width: 0;
