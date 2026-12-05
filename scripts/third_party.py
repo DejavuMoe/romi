@@ -154,7 +154,11 @@ def static_components():
         entry.append((path.name, normalized(path.read_text(encoding="utf-8"))))
     copied = {
         name: [(file, normalized((LICENSES / file).read_text(encoding="utf-8")))]
-        for name, file in (("tailwindcss", "tailwindcss.txt"), ("world-atlas", "world-atlas.txt"))
+        for name, file in (
+            ("tailwindcss", "tailwindcss.txt"),
+            ("world-atlas", "world-atlas.txt"),
+            ("flag-icons", "flag-icons.txt"),
+        )
     }
     return duckdb, copied
 
@@ -209,6 +213,11 @@ def render():
     rows.append(("world-atlas 2.0.2 land-110m", "ISC", "status page",
                  "https://github.com/topojson/world-atlas", copied["world-atlas"]))
     collect("world-atlas 2.0.2 land-110m", copied["world-atlas"])
+    # web/public/assets/flags/*.svg are 4:3 ISO 3166-1 alpha-2 country flags
+    # from flag-icons; the package itself is not a dependency.
+    rows.append(("flag-icons 7.6.0", "MIT", "admin panel, status page",
+                 "https://github.com/lipis/flag-icons", copied["flag-icons"]))
+    collect("flag-icons 7.6.0", copied["flag-icons"])
     section("JavaScript embedded in the Hub's admin panel and status page", rows)
 
     rows = []
