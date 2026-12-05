@@ -4,9 +4,10 @@
 // outbound, livelier the more it moves. The far ends are stand-ins spread over
 // the land around the node, not real peers; only the node's own rates drive it.
 import { isLand, place, RAD, subsolar, countryName, type Point } from "../../../shared/geo.ts"
+import { intl } from "../../../shared/i18n.ts"
 import { connection, type Connection } from "../../../shared/nodes.ts"
 import type { Node } from "./api"
-import { percent } from "./format"
+import { percent } from "./format.ts"
 
 const TAU = Math.PI * 2
 type Vec = [number, number, number]
@@ -84,10 +85,10 @@ export function bucketStyle(key: number, c: Colors) {
   const mix = (a: number, b: number, t: number) => a + (b - a) * t
   let r = mix(c.night[0], c.day[0], day), g = mix(c.night[1], c.day[1], day), b = mix(c.night[2], c.day[2], day)
   r = mix(r, c.dusk[0], dusk * 0.72); g = mix(g, c.dusk[1], dusk * 0.72); b = mix(b, c.dusk[2], dusk * 0.72)
-  const a = mix(c.nightA, c.dayA, day) + dusk * 0.25
-  return { fill: `rgba(${r | 0},${g | 0},${b | 0},${Math.min(1, a).toFixed(3)})`, scale: 0.82 + 0.3 * day + 0.25 * dusk }
+  const a = Math.min(1, mix(c.nightA, c.dayA, day) + dusk * 0.25).toFixed(3)
+  return { fill: `rgba(${r | 0},${g | 0},${b | 0},${a})`, rgba: [r | 0, g | 0, b | 0, Number(a)], scale: 0.82 + 0.3 * day + 0.25 * dusk }
 }
-type Light = { order: Uint32Array; runs: { key: number; start: number; end: number }[]; sun: Vec }
+type Light = { keys: Uint8Array; order: Uint32Array; runs: { key: number; start: number; end: number }[]; sun: Vec }
 // Dots ordered by bucket, so each bucket is one contiguous run.
 function lightDots(dots: Dots, sun: Point): Light {
   const s = vec(sun.lon, sun.lat)
@@ -103,7 +104,7 @@ function lightDots(dots: Dots, sun: Point): Light {
     if (!runs.length || runs[runs.length - 1].key !== k) runs.push({ key: k, start: i, end: i + 1 })
     else runs[runs.length - 1].end = i + 1
   }
-  return { order, runs, sun: s }
+  return { keys, order, runs, sun: s }
 }
 
 const GRATICULE = (() => {
@@ -122,6 +123,15 @@ const GRATICULE = (() => {
 })()
 // Depth bands of the near side, [from, to, opacity]: the rim fades out.
 const LIMB: [number, number, number][] = [[0.3, 1.01, 1], [0.14, 0.3, 0.62], [0.01, 0.14, 0.3]]
+// How far the sun's side of the ball may drift, in CSS pixels and in its
+// facing, before the kept picture of the ball is redrawn: well under one step
+// of an 8-bit shade across these gradients.
+const BODY_DRIFT = 1
+const BODY_FADE = 0.004
+// A turn smaller than this, in degrees, moves no dot by a hundredth of a pixel.
+const STILL = 0.002
+const DIRS = ["rx", "tx"] as const
+const WHITE = [255, 255, 255, 1]
 
 // ---- flows ------------------------------------------------------------------
 function destination(lon: number, lat: number, bearing: number, dist: number): [number, number] {
@@ -232,11 +242,460 @@ export function placeGroups(nodes: Node[]): Group[] {
   })
 }
 
+const places = new Map<string, Vec>()
+const placeOf = (g: Group) => {
+  let v = places.get(g.code)
+  if (!v) places.set(g.code, (v = vec(g.lon, g.lat)))
+  return v
+}
+
 /** Where to face first: the middle of the fleet, tilted a little north. */
 export function fleetCentre(groups: Group[]) {
   if (!groups.length) return { lon: 100, lat: 18 }
   const s = groups.reduce<Vec>((a, g) => { const v = vec(g.lon, g.lat); return [a[0] + v[0], a[1] + v[1], a[2] + v[2]] }, [0, 0, 0])
   return { lon: Math.atan2(s[0], s[2]) / RAD, lat: Math.max(8, Math.min(30, Math.asin(s[1] / (Math.hypot(...s) || 1)) / RAD)) }
+}
+
+// ---- drawing on the GPU -----------------------------------------------------
+// Each frame moves thousands of land dots and a few thousand short strokes of
+// traffic, and Canvas 2D turns every one into path work on both the page's
+// thread and the GPU process. Where WebGL is at hand (and not a software
+// stand-in) they are drawn by it instead, onto a canvas of their own that the
+// frame copies in, with the shapes, colours, depth bands and order the 2D
+// drawing has. No 3D library: two small programs, a buffer of unit vectors,
+// the turn as four numbers and a list of strokes. Without WebGL, or when its
+// context is lost, the 2D drawing stands.
+const DOT_VS = `
+attribute vec3 a_pos;
+attribute vec4 a_style;
+attribute float a_scale;
+uniform vec4 u_turn;
+uniform vec4 u_view;
+uniform vec4 u_frame;
+uniform vec3 u_dot;
+uniform vec4 u_back;
+varying vec4 v_color;
+varying vec3 v_shape;
+void main() {
+  float x1 = a_pos.x * u_turn.x - a_pos.z * u_turn.y;
+  float z1 = a_pos.x * u_turn.y + a_pos.z * u_turn.x;
+  float y = a_pos.y * u_turn.z - z1 * u_turn.w;
+  float z = a_pos.y * u_turn.w + z1 * u_turn.z;
+  float px = u_view.x + u_view.z * x1;
+  float py = u_view.y - u_view.z * y;
+  float r = 0.0;
+  v_color = vec4(0.0);
+  if (u_dot.z > 0.5) {
+    if (z < -0.05) { r = u_dot.x * 0.4; v_color = u_back; }
+  } else if (py >= -4.0 && py <= u_dot.y + 4.0 && z > 0.01) {
+    r = u_dot.x * a_scale * (0.35 + 0.65 * z);
+    v_color = vec4(a_style.rgb, a_style.a * (z > 0.3 ? 1.0 : z > 0.14 ? 0.62 : 0.3));
+  }
+  vec2 c = vec2(px, py) * u_view.w - u_frame.xy;
+  float rd = r * u_view.w;
+  v_shape = vec3(c, rd);
+  gl_Position = r > 0.0 ? vec4(c.x / u_frame.z * 2.0 - 1.0, 1.0 - c.y / u_frame.w * 2.0, 0.0, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
+  gl_PointSize = r > 0.0 ? ceil(2.0 * rd) + 2.0 : 0.0;
+}`
+// Coverage as the 2D canvas works it out: the share of the pixel inside the
+// square, or inside the disc on an 8×8 grid of samples where the edge crosses.
+const DOT_FS = `
+precision highp float;
+uniform vec4 u_frame;
+uniform vec3 u_dot;
+varying vec4 v_color;
+varying vec3 v_shape;
+void main() {
+  vec2 p = vec2(gl_FragCoord.x - 0.5, u_frame.w - gl_FragCoord.y - 0.5);
+  float cover = 0.0;
+  if (u_dot.z > 0.5) {
+    vec2 d = max(min(p + 1.0, v_shape.xy + v_shape.z) - max(p, v_shape.xy - v_shape.z), 0.0);
+    cover = d.x * d.y;
+  } else {
+    float rr = v_shape.z * v_shape.z, d = length(p + 0.5 - v_shape.xy);
+    if (d <= v_shape.z - 0.71) cover = 1.0;
+    else if (d < v_shape.z + 0.71) {
+      for (int i = 0; i < 8; i++) {
+        for (int j = 0; j < 8; j++) {
+          vec2 s = p + (vec2(float(i), float(j)) + 0.5) * 0.125 - v_shape.xy;
+          cover += step(dot(s, s), rr);
+        }
+      }
+      cover *= 0.015625;
+    }
+  }
+  if (cover <= 0.0) discard;
+  float a = v_color.a * cover;
+  gl_FragColor = vec4(v_color.rgb * a, a);
+}`
+// A stroke is a round-capped line from p0 to p1 (a disc when they meet), drawn
+// over what is there. A piece of a longer line also knows its neighbours: the
+// pixels nearest to it are its own, and it covers them as the whole line does,
+// so the joins are not drawn twice.
+const LINE_VS = `
+attribute vec2 a_corner;
+attribute vec4 a_seg;
+attribute vec4 a_near;
+attribute vec2 a_info;
+attribute vec4 a_color;
+uniform vec4 u_frame;
+uniform float u_dpr;
+varying vec4 v_seg;
+varying vec4 v_near;
+varying vec2 v_info;
+varying vec4 v_color;
+void main() {
+  vec4 seg = a_seg * u_dpr;
+  float r = a_info.x * u_dpr;
+  vec2 d = seg.zw - seg.xy;
+  float len = length(d);
+  vec2 dir = len > 0.0 ? d / len : vec2(1.0, 0.0);
+  vec2 nor = vec2(-dir.y, dir.x);
+  vec2 p = (seg.xy + seg.zw) * 0.5 + dir * a_corner.x * (len * 0.5 + r + 1.0) + nor * a_corner.y * (r + 1.0);
+  v_seg = seg;
+  v_near = a_near * u_dpr;
+  v_info = vec2(r, a_info.y);
+  v_color = a_color;
+  gl_Position = vec4(p.x / u_frame.z * 2.0 - 1.0, 1.0 - p.y / u_frame.w * 2.0, 0.0, 1.0);
+}`
+const LINE_FS = `
+precision highp float;
+uniform vec4 u_frame;
+varying vec4 v_seg;
+varying vec4 v_near;
+varying vec2 v_info;
+varying vec4 v_color;
+float dist(vec2 p, vec2 a, vec2 b) {
+  vec2 ab = b - a;
+  float l = dot(ab, ab);
+  float t = l > 0.0 ? clamp(dot(p - a, ab) / l, 0.0, 1.0) : 0.0;
+  return length(p - a - ab * t);
+}
+void main() {
+  vec2 p = vec2(gl_FragCoord.x - 0.5, u_frame.w - gl_FragCoord.y - 0.5);
+  vec2 c = p + 0.5;
+  float r = v_info.x;
+  bool before = mod(v_info.y, 2.0) > 0.5, after = v_info.y > 1.5;
+  float own = dist(c, v_seg.xy, v_seg.zw);
+  float near = own;
+  if (before) { float d = dist(c, v_near.xy, v_seg.xy); if (d < own) discard; near = min(near, d); }
+  if (after) { float d = dist(c, v_seg.zw, v_near.zw); if (d <= own) discard; near = min(near, d); }
+  float cover;
+  if (near <= r - 0.71) cover = 1.0;
+  else if (near > r + 0.71) discard;
+  else {
+    cover = 0.0;
+    for (int i = 0; i < 8; i++) {
+      for (int j = 0; j < 8; j++) {
+        vec2 s = p + (vec2(float(i), float(j)) + 0.5) * 0.125;
+        float d = dist(s, v_seg.xy, v_seg.zw);
+        if (before) d = min(d, dist(s, v_near.xy, v_seg.xy));
+        if (after) d = min(d, dist(s, v_seg.zw, v_near.zw));
+        cover += step(d, r);
+      }
+    }
+    cover *= 0.015625;
+  }
+  if (cover <= 0.0) discard;
+  float a = v_color.a * cover;
+  gl_FragColor = vec4(v_color.rgb * a, a);
+}`
+/** Floats per stroke: p0, p1, the neighbours before and after, radius, which neighbours, colour. */
+export const LINE = 14
+
+type GL = WebGLRenderingContext | WebGL2RenderingContext
+export type GpuView = {
+  cl: number; sl: number; cp: number; sp: number
+  cx: number; cy: number; R: number; dpr: number; w: number; h: number; dotR: number
+}
+export type Gpu = NonNullable<ReturnType<typeof gpuLayer>>
+
+// A picture copied in whole: the kept ball, or a layer drawn on its own.
+const COPY_VS = `
+attribute vec2 a_corner;
+uniform vec4 u_rect;
+uniform vec4 u_frame;
+varying vec2 v_uv;
+void main() {
+  vec2 t = a_corner * 0.5 + 0.5;
+  vec2 p = u_rect.xy + t * u_rect.zw;
+  v_uv = vec2(t.x, 1.0 - t.y);
+  gl_Position = vec4(p.x / u_frame.z * 2.0 - 1.0, 1.0 - p.y / u_frame.w * 2.0, 0.0, 1.0);
+}`
+const COPY_FS = `
+precision highp float;
+uniform sampler2D u_image;
+uniform float u_flip;
+varying vec2 v_uv;
+void main() {
+  gl_FragColor = texture2D(u_image, u_flip > 0.5 ? vec2(v_uv.x, 1.0 - v_uv.y) : v_uv);
+}`
+
+/**
+ * The GPU drawing, or null where it would not pay: no WebGL, a software
+ * renderer, no high precision, no instancing, or no way to keep overlapping
+ * shapes of one kind from adding up (they cover each other the way one 2D
+ * path covers itself: the stronger wins).
+ */
+export function gpuLayer(canvas: HTMLCanvasElement) {
+  const attrs: WebGLContextAttributes = { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false, failIfMajorPerformanceCaveat: true }
+  let gl: GL | null = null
+  try {
+    gl = (canvas.getContext("webgl2", attrs) as WebGL2RenderingContext | null) || (canvas.getContext("webgl", attrs) as WebGLRenderingContext | null)
+  } catch {
+    gl = null
+  }
+  if (!gl) return null
+  const g: GL = gl
+  const two = typeof WebGL2RenderingContext !== "undefined" && g instanceof WebGL2RenderingContext
+  if (!g.getShaderPrecisionFormat(g.FRAGMENT_SHADER, g.HIGH_FLOAT)?.precision) return null
+  let max = 0
+  let instanced: { divisor(index: number, n: number): void; draw(mode: number, first: number, count: number, n: number): void } | null = null
+  function capabilities() {
+    if (two) {
+      const g2 = g as WebGL2RenderingContext
+      max = g2.MAX
+      instanced = { divisor: (i, n) => g2.vertexAttribDivisor(i, n), draw: (m, f, c, n) => g2.drawArraysInstanced(m, f, c, n) }
+    } else {
+      max = g.getExtension("EXT_blend_minmax")?.MAX_EXT ?? 0
+      const ext = g.getExtension("ANGLE_instanced_arrays")
+      instanced = ext && { divisor: (i, n) => ext.vertexAttribDivisorANGLE(i, n), draw: (m, f, c, n) => ext.drawArraysInstancedANGLE(m, f, c, n) }
+    }
+  }
+  capabilities()
+  if (!max || !instanced) return null
+
+  type Program = { p: WebGLProgram; a: Record<string, number>; u: Record<string, WebGLUniformLocation | null> }
+  let dot: Program | null = null, line: Program | null = null, copy: Program | null = null
+  let pos: WebGLBuffer | null = null, style: WebGLBuffer | null = null, corners: WebGLBuffer | null = null, lines: WebGLBuffer | null = null
+  // The layer one kind of shape is gathered on before it goes over the rest,
+  // and the kept picture of the ball.
+  let layer: { fb: WebGLFramebuffer | null; tex: WebGLTexture | null; w: number; h: number } = { fb: null, tex: null, w: 0, h: 0 }
+  let ball: WebGLTexture | null = null, ballKey: unknown = null
+  let lost = false
+  let dotsAt: Dots | null = null, count = 0
+  let styled: Light | null = null, styledWith: unknown = null
+  let linesSize = 0
+  let W = 1, H = 1
+
+  function program(vs: string, fs: string, attributes: string[], uniforms: string[]): Program | null {
+    const shader = (type: number, text: string) => {
+      const s = g.createShader(type)!
+      g.shaderSource(s, text)
+      g.compileShader(s)
+      return s
+    }
+    const p = g.createProgram()!
+    g.attachShader(p, shader(g.VERTEX_SHADER, vs))
+    g.attachShader(p, shader(g.FRAGMENT_SHADER, fs))
+    g.linkProgram(p)
+    if (!g.getProgramParameter(p, g.LINK_STATUS)) return null
+    return {
+      p,
+      a: Object.fromEntries(attributes.map((name) => [name, g.getAttribLocation(p, name)])),
+      u: Object.fromEntries(uniforms.map((name) => [name, g.getUniformLocation(p, name)])),
+    }
+  }
+  const texture = () => {
+    const t = g.createTexture()
+    g.bindTexture(g.TEXTURE_2D, t)
+    for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.NEAREST], [g.TEXTURE_MAG_FILTER, g.NEAREST], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, v)
+    return t
+  }
+  function setup() {
+    capabilities()
+    dot = program(DOT_VS, DOT_FS, ["a_pos", "a_style", "a_scale"], ["u_turn", "u_view", "u_frame", "u_dot", "u_back"])
+    line = program(LINE_VS, LINE_FS, ["a_corner", "a_seg", "a_near", "a_info", "a_color"], ["u_frame", "u_dpr"])
+    copy = program(COPY_VS, COPY_FS, ["a_corner"], ["u_rect", "u_frame", "u_image", "u_flip"])
+    pos = g.createBuffer(); style = g.createBuffer(); corners = g.createBuffer(); lines = g.createBuffer()
+    g.bindBuffer(g.ARRAY_BUFFER, corners)
+    g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]), g.STATIC_DRAW)
+    layer = { fb: g.createFramebuffer(), tex: texture(), w: 0, h: 0 }
+    ball = texture(); ballKey = null
+    dotsAt = null; styled = null; linesSize = 0
+    g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
+    return !!(dot && line && copy)
+  }
+  if (!setup()) return null
+  canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); lost = true; dot = line = copy = null })
+  canvas.addEventListener("webglcontextrestored", () => { lost = !setup() })
+  const attrib = (index: number, buffer: WebGLBuffer | null, size: number, stride: number, offset: number, divisor: number) => {
+    if (index < 0) return
+    g.bindBuffer(g.ARRAY_BUFFER, buffer)
+    g.enableVertexAttribArray(index)
+    g.vertexAttribPointer(index, size, g.FLOAT, false, stride, offset)
+    instanced!.divisor(index, divisor)
+  }
+  const off = (p: Program) => {
+    for (const name in p.a) {
+      const index = p.a[name]
+      if (index < 0) continue
+      instanced!.divisor(index, 0)
+      g.disableVertexAttribArray(index)
+    }
+  }
+  const over = () => { g.blendEquation(g.FUNC_ADD); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA) }
+  function quad(tex: WebGLTexture | null, x: number, y: number, w: number, h: number, flip: boolean) {
+    const P = copy!
+    g.useProgram(P.p)
+    g.activeTexture(g.TEXTURE0)
+    g.bindTexture(g.TEXTURE_2D, tex)
+    g.uniform1i(P.u.u_image, 0)
+    g.uniform1f(P.u.u_flip, flip ? 1 : 0)
+    g.uniform4f(P.u.u_rect, x, y, w, h)
+    g.uniform4f(P.u.u_frame, 0, 0, W, H)
+    attrib(P.a.a_corner, corners, 2, 8, 0, 0)
+    g.drawArrays(g.TRIANGLES, 0, 6)
+    off(P)
+  }
+
+  const api = {
+    canvas,
+    get ready() { return !lost && !!dot && !g.isContextLost() },
+    /** Starts a picture the size of the frame, in device pixels. */
+    begin(w: number, h: number) {
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h }
+      W = w; H = h
+      g.bindFramebuffer(g.FRAMEBUFFER, null)
+      g.viewport(0, 0, w, h)
+      g.clearColor(0, 0, 0, 0)
+      g.clear(g.COLOR_BUFFER_BIT)
+      g.enable(g.BLEND)
+      over()
+    },
+    /** A 2D canvas's picture over what is drawn, at whole device pixels; uploaded again only when `key` changes. */
+    image(source: HTMLCanvasElement, x: number, y: number, key: unknown) {
+      g.bindTexture(g.TEXTURE_2D, ball)
+      if (key !== ballKey) {
+        g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, source)
+        ballKey = key
+      }
+      over()
+      quad(ball, x, y, source.width, source.height, true)
+    },
+    /**
+     * Shapes of one kind drawn by `draw` onto a layer of their own, where the
+     * stronger of two overlapping wins, then laid over what is drawn.
+     */
+    union(draw: () => void) {
+      if (layer.w !== W || layer.h !== H) {
+        g.bindTexture(g.TEXTURE_2D, layer.tex)
+        g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, W, H, 0, g.RGBA, g.UNSIGNED_BYTE, null)
+        g.bindFramebuffer(g.FRAMEBUFFER, layer.fb)
+        g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, layer.tex, 0)
+        layer.w = W; layer.h = H
+      }
+      g.bindFramebuffer(g.FRAMEBUFFER, layer.fb)
+      g.clear(g.COLOR_BUFFER_BIT)
+      g.blendEquation(max)
+      draw()
+      g.bindFramebuffer(g.FRAMEBUFFER, null)
+      over()
+      quad(layer.tex, 0, 0, W, H, false)
+    },
+    /** One side of the world: the far side's faint squares, or the near side's lit dots. */
+    dots(far: boolean, dots: Dots, light: Light, styles: ReturnType<typeof bucketStyle>[], back: number[], v: GpuView) {
+      const P = dot!
+      if (dotsAt !== dots) {
+        const data = new Float32Array(dots.count * 3)
+        for (let i = 0; i < dots.count; i++) { data[i * 3] = dots.x[i]; data[i * 3 + 1] = dots.y[i]; data[i * 3 + 2] = dots.z[i] }
+        g.bindBuffer(g.ARRAY_BUFFER, pos)
+        g.bufferData(g.ARRAY_BUFFER, data, g.STATIC_DRAW)
+        dotsAt = dots; count = dots.count; styled = null
+      }
+      if (styled !== light || styledWith !== styles) {
+        const data = new Float32Array(count * 5)
+        for (let i = 0; i < count; i++) {
+          const s = styles[light.keys[i]]
+          data[i * 5] = s.rgba[0] / 255; data[i * 5 + 1] = s.rgba[1] / 255; data[i * 5 + 2] = s.rgba[2] / 255; data[i * 5 + 3] = s.rgba[3]
+          data[i * 5 + 4] = s.scale
+        }
+        g.bindBuffer(g.ARRAY_BUFFER, style)
+        g.bufferData(g.ARRAY_BUFFER, data, g.STATIC_DRAW)
+        styled = light; styledWith = styles
+      }
+      g.useProgram(P.p)
+      g.uniform4f(P.u.u_turn, v.cl, v.sl, v.cp, v.sp)
+      g.uniform4f(P.u.u_view, v.cx, v.cy, v.R, v.dpr)
+      g.uniform4f(P.u.u_frame, 0, 0, W, H)
+      g.uniform3f(P.u.u_dot, v.dotR, v.h, far ? 1 : 0)
+      g.uniform4f(P.u.u_back, back[0] / 255, back[1] / 255, back[2] / 255, back[3])
+      attrib(P.a.a_pos, pos, 3, 12, 0, 0)
+      attrib(P.a.a_style, style, 4, 20, 0, 0)
+      attrib(P.a.a_scale, style, 1, 20, 16, 0)
+      g.drawArrays(g.POINTS, 0, count)
+      off(P)
+    },
+    /** Strokes, in order; `data` holds LINE floats each. */
+    lines(data: Float32Array, n: number, dpr: number) {
+      const P = line!
+      if (!n) return
+      g.bindBuffer(g.ARRAY_BUFFER, lines)
+      if (linesSize < n * LINE) {
+        linesSize = Math.max(n * LINE, linesSize * 2)
+        g.bufferData(g.ARRAY_BUFFER, linesSize * 4, g.DYNAMIC_DRAW)
+      }
+      if (two) (g as WebGL2RenderingContext).bufferSubData(g.ARRAY_BUFFER, 0, data, 0, n * LINE)
+      else g.bufferSubData(g.ARRAY_BUFFER, 0, data.subarray(0, n * LINE))
+      g.useProgram(P.p)
+      g.uniform4f(P.u.u_frame, 0, 0, W, H)
+      g.uniform1f(P.u.u_dpr, dpr)
+      attrib(P.a.a_corner, corners, 2, 8, 0, 0)
+      attrib(P.a.a_seg, lines, 4, LINE * 4, 0, 1)
+      attrib(P.a.a_near, lines, 4, LINE * 4, 16, 1)
+      attrib(P.a.a_info, lines, 2, LINE * 4, 32, 1)
+      attrib(P.a.a_color, lines, 4, LINE * 4, 40, 1)
+      instanced!.draw(g.TRIANGLES, 0, 6, n)
+      off(P)
+    },
+    /** Hands the GPU memory back now rather than at the next collection. */
+    release() {
+      g.getExtension("WEBGL_lose_context")?.loseContext()
+      canvas.width = canvas.height = 1
+    },
+  }
+  return api
+}
+
+/**
+ * Strokes for the GPU, LINE floats each, in drawing order, and the box they
+ * fill. A stroke runs from point `i` of `a` to point `j` of `b` (x, y pairs),
+ * with the radius and opacity set beforehand: numbers handed to a call that is
+ * not inlined are boxed, and a frame adds thousands of strokes.
+ */
+class Strokes {
+  data = new Float32Array(LINE * 256)
+  n = 0
+  box = [0, 0, 0, 0]
+  r = 0
+  alpha = 0
+  clear() {
+    this.n = 0
+    this.box[0] = this.box[1] = Infinity
+    this.box[2] = this.box[3] = -Infinity
+  }
+  add(a: ArrayLike<number>, i: number, b: ArrayLike<number>, j: number, rgba: number[], before: ArrayLike<number> | null = null, k = 0, after: ArrayLike<number> | null = null, l = 0) {
+    if ((this.n + 1) * LINE > this.data.length) {
+      const more = new Float32Array(this.data.length * 2)
+      more.set(this.data)
+      this.data = more
+    }
+    const d = this.data, o = this.n++ * LINE, box = this.box, r = this.r
+    const x0 = a[i], y0 = a[i + 1], x1 = b[j], y1 = b[j + 1]
+    d[o] = x0; d[o + 1] = y0; d[o + 2] = x1; d[o + 3] = y1
+    d[o + 4] = before ? before[k] : 0; d[o + 5] = before ? before[k + 1] : 0
+    d[o + 6] = after ? after[l] : 0; d[o + 7] = after ? after[l + 1] : 0
+    d[o + 8] = r; d[o + 9] = (before ? 1 : 0) + (after ? 2 : 0)
+    d[o + 10] = rgba[0] / 255; d[o + 11] = rgba[1] / 255; d[o + 12] = rgba[2] / 255; d[o + 13] = rgba[3] * this.alpha
+    if (x0 - r < box[0]) box[0] = x0 - r
+    if (x1 - r < box[0]) box[0] = x1 - r
+    if (y0 - r < box[1]) box[1] = y0 - r
+    if (y1 - r < box[1]) box[1] = y1 - r
+    if (x0 + r > box[2]) box[2] = x0 + r
+    if (x1 + r > box[2]) box[2] = x1 + r
+    if (y0 + r > box[3]) box[3] = y0 + r
+    if (y1 + r > box[3]) box[3] = y1 + r
+  }
 }
 
 // ---- engine -----------------------------------------------------------------
@@ -272,22 +731,42 @@ export function createGlobe(canvas: HTMLCanvasElement, host: HTMLElement, opts: 
     hover: null as string | null, active: null as string | null, follow: false, pressed: null as Pressed | null,
     connected: true, beatAt: -1e9, colors: null as Colors | null, styles: [] as ReturnType<typeof bucketStyle>[],
     dots: null as Dots | null, light: null as Light | null, lightAt: 0,
-    px: null as Float32Array | null, py: null as Float32Array | null, pz: null as Float32Array | null,
-    visible: true, frame: 0, last: 0, drawn: 0, dirty: true, destroyed: false, widths: new Map<string, number>(),
+    px: null as Float32Array | null, py: null as Float32Array | null, pz: null as Float32Array | null, band: null as Int8Array | null,
+    visible: true, seen: true, frame: 0, last: 0, drawn: 0, dirty: true, destroyed: false, widths: new Map<string, number>(), names: new Map<string, string>(),
+    // What the kept pictures were drawn for: size, colours and light change `version`.
+    version: 0, back: [0, 0, 0, 0] as number[], down: [0, 0, 0, 1] as number[], up: [0, 0, 0, 1] as number[],
+    gl: undefined as Gpu | null | undefined, grid: new Strokes(), flowLines: new Strokes(), gridRgba: [0, 0, 0, 0] as number[], drawnLon: NaN, drawnLat: NaN,
+    body: { layer: null as { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | null, version: -1, sx: 0, sy: 0, sz: 0, x: 0, y: 0, drawn: 0 },
+    base: { layer: null as { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | null, version: -1, lon: 0, lat: 0 },
   }
   const buf: Vec = [0, 0, 0]
 
+  // [r, g, b, alpha] of a CSS colour, as the canvas reads it.
+  function cssColor(value: string) {
+    ctx.fillStyle = "#000"
+    ctx.fillStyle = value
+    const text = String(ctx.fillStyle)
+    if (text[0] === "#") return [1, 3, 5].map((i) => parseInt(text.slice(i, i + 2), 16)).concat(1)
+    const [r = 0, g = 0, b = 0, a = 1] = (text.match(/[\d.]+/g) || []).map(Number)
+    return [r, g, b, a]
+  }
   function restyle() {
     const c = globeColors(host)
     S.colors = c
     S.styles = Array.from({ length: 72 }, (_, k) => bucketStyle(k, c))
+    S.back = cssColor(c.back)
+    S.down = cssColor(c.down)
+    S.up = cssColor(c.up)
+    S.gridRgba = cssColor(c.grid)
     S.widths.clear()
+    S.version++
     S.dirty = true
   }
   function relight(now: number) {
     if (!S.dots) return
     S.light = lightDots(S.dots, subsolar(new Date()))
     S.lightAt = now
+    S.version++
     S.dirty = true
   }
   function resize() {
@@ -318,6 +797,7 @@ export function createGlobe(canvas: HTMLCanvasElement, host: HTMLElement, opts: 
       relight(performance.now())
     }
     S.dotR = Math.max(0.9, S.R * Math.sqrt((4 * Math.PI) / count) * (variant === "backdrop" ? 0.18 : 0.24))
+    S.version++
     S.dirty = true
   }
 
@@ -359,7 +839,7 @@ export function createGlobe(canvas: HTMLCanvasElement, host: HTMLElement, opts: 
     turn()
     let best: string | null = null, dist = coarse ? 26 : 16
     for (const g of S.groups) {
-      const p = rot(...vec(g.lon, g.lat))
+      const p = spot(g)
       if (p[2] < 0.08) continue
       const d = Math.hypot(S.cx + S.R * p[0] - x, S.cy - S.R * p[1] - y)
       if (d < dist) { dist = d; best = g.code }
@@ -368,85 +848,247 @@ export function createGlobe(canvas: HTMLCanvasElement, host: HTMLElement, opts: 
   }
 
   // ---- drawing ----
-  function drawSphere(c: Colors) {
+  // Two ways to draw the same picture. With the GPU, the ball, its dots and
+  // lines and the traffic are drawn there and copied in once a frame; the
+  // markers and labels stay with the 2D canvas, on top. Without it, all of it
+  // is 2D, as before. Either way the ball, its air and its warm side are kept
+  // as a picture until the light has moved by less than a shade's step, and
+  // while the view holds still (a place followed, a hover, a pause after a
+  // drag, reduced motion) the whole world under the traffic is kept too.
+  const layer = () => {
+    const canvas = document.createElement("canvas")
+    return { canvas, ctx: canvas.getContext("2d")! }
+  }
+  function paintBody(g: CanvasRenderingContext2D, c: Colors, sx: number, sy: number, sz: number) {
     const { cx, cy, R } = S
-    const [sx, sy, sz] = S.light ? [...rot(...S.light.sun)] : [0.4, 0.4, 0.8]
     // Air: a soft ring, warmer on the side the sun is on.
-    const air = ctx.createRadialGradient(cx, cy, R * 0.96, cx, cy, R * 1.2)
+    const air = g.createRadialGradient(cx, cy, R * 0.96, cx, cy, R * 1.2)
     air.addColorStop(0, `rgba(${c.atmo},${c.atmoA})`)
     air.addColorStop(1, `rgba(${c.atmo},0)`)
-    ctx.fillStyle = air
-    ctx.beginPath(); ctx.arc(cx, cy, R * 1.2, 0, TAU); ctx.fill()
+    g.fillStyle = air
+    g.beginPath(); g.arc(cx, cy, R * 1.2, 0, TAU); g.fill()
     const lx = cx + sx * R * 0.9, ly = cy - sy * R * 0.9
-    const warm = ctx.createRadialGradient(lx, ly, 0, lx, ly, R * 0.9)
+    const warm = g.createRadialGradient(lx, ly, 0, lx, ly, R * 0.9)
     warm.addColorStop(0, `rgba(${c.glow},${(0.26 * clamp01(0.4 + sz)).toFixed(3)})`)
     warm.addColorStop(1, `rgba(${c.glow},0)`)
-    ctx.fillStyle = warm
-    ctx.beginPath(); ctx.arc(cx, cy, R * 1.16, 0, TAU); ctx.fill()
+    g.fillStyle = warm
+    g.beginPath(); g.arc(cx, cy, R * 1.16, 0, TAU); g.fill()
     // The ball, brightest toward the sun.
-    const ball = ctx.createRadialGradient(cx + sx * R * 0.45, cy - sy * R * 0.45, R * 0.05, cx, cy, R * 1.02)
+    const ball = g.createRadialGradient(cx + sx * R * 0.45, cy - sy * R * 0.45, R * 0.05, cx, cy, R * 1.02)
     ball.addColorStop(0, c.hi)
     ball.addColorStop(1, c.lo)
-    ctx.fillStyle = ball
-    ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fill()
+    g.fillStyle = ball
+    g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.fill()
+  }
+  // A picture copied in at whole device pixels lands exactly where drawing would.
+  const blit = (g: CanvasRenderingContext2D, image: CanvasImageSource, x: number, y: number) => {
+    g.setTransform(1, 0, 0, 1, 0, 0)
+    g.drawImage(image, x, y)
+    g.setTransform(S.dpr, 0, 0, S.dpr, 0, 0)
+  }
+  /** The kept picture of the ball, drawn again if the light has moved on. */
+  function body(c: Colors) {
+    let sx = 0.4, sy = 0.4, sz = 0.8
+    if (S.light) {
+      const p = rot(S.light.sun[0], S.light.sun[1], S.light.sun[2])
+      sx = p[0]; sy = p[1]; sz = p[2]
+    }
+    const B = S.body
+    if (!B.layer || B.version !== S.version || Math.abs(sx - B.sx) * S.R > BODY_DRIFT || Math.abs(sy - B.sy) * S.R > BODY_DRIFT || Math.abs(sz - B.sz) > BODY_FADE) {
+      const { cx, cy, R, dpr } = S
+      const x0 = Math.max(0, Math.floor((cx - R * 1.2) * dpr) - 1), y0 = Math.max(0, Math.floor((cy - R * 1.2) * dpr) - 1)
+      const x1 = Math.min(canvas.width, Math.ceil((cx + R * 1.2) * dpr) + 1), y1 = Math.min(canvas.height, Math.ceil((cy + R * 1.2) * dpr) + 1)
+      const L = (B.layer ||= layer())
+      if (L.canvas.width !== Math.max(1, x1 - x0) || L.canvas.height !== Math.max(1, y1 - y0)) {
+        L.canvas.width = Math.max(1, x1 - x0)
+        L.canvas.height = Math.max(1, y1 - y0)
+      }
+      L.ctx.setTransform(1, 0, 0, 1, 0, 0)
+      L.ctx.clearRect(0, 0, L.canvas.width, L.canvas.height)
+      L.ctx.setTransform(dpr, 0, 0, dpr, -x0, -y0)
+      paintBody(L.ctx, c, sx, sy, sz)
+      Object.assign(B, { version: S.version, sx, sy, sz, x: x0, y: y0, drawn: B.drawn + 1 })
+    }
+    return B as typeof B & { layer: NonNullable<typeof B.layer> }
   }
 
-  function drawLand(c: Colors) {
-    const { cx, cy, R, dots, light, h } = S
-    if (!dots || !light) return
+  // The dots on screen this frame, for the 2D drawing: where each falls and
+  // which depth band of the near side it is in (-1: not drawn there).
+  function project() {
+    const { cx, cy, R, dots, h } = S
+    if (!dots) return
     const n = dots.count
     if (!S.px || S.px.length !== n) {
-      S.px = new Float32Array(n); S.py = new Float32Array(n); S.pz = new Float32Array(n)
+      S.px = new Float32Array(n); S.py = new Float32Array(n); S.pz = new Float32Array(n); S.band = new Int8Array(n)
     }
-    const px = S.px, py = S.py!, pz = S.pz!
+    const px = S.px, py = S.py!, pz = S.pz!, band = S.band!
     for (let i = 0; i < n; i++) {
       const p = rot(dots.x[i], dots.y[i], dots.z[i])
       px[i] = cx + R * p[0]; py[i] = cy - R * p[1]; pz[i] = p[2]
+      const z = pz[i]
+      band[i] = py[i] < -4 || py[i] > h + 4 ? -1 : z > LIMB[0][0] && z <= LIMB[0][1] ? 0 : z > LIMB[1][0] && z <= LIMB[1][1] ? 1 : z > LIMB[2][0] && z <= LIMB[2][1] ? 2 : -1
     }
+  }
+
+  // Lines of latitude and longitude on the near side, as x, y and whether the
+  // point continues a line; returns how many points.
+  const gridPoints = new Float64Array(GRATICULE.reduce((n, line) => n + line.length, 0))
+  function graticule() {
+    const { cx, cy, R } = S
+    let n = 0
+    for (const points of GRATICULE) {
+      let open = 0
+      for (let i = 0; i < points.length; i += 3) {
+        const p = rot(points[i], points[i + 1], points[i + 2])
+        if (p[2] <= 0) { open = 0; continue }
+        gridPoints[n * 3] = cx + R * p[0]; gridPoints[n * 3 + 1] = cy - R * p[1]; gridPoints[n * 3 + 2] = open
+        n++
+        open = 1
+      }
+    }
+    return n
+  }
+
+  function drawLand(g: CanvasRenderingContext2D, c: Colors) {
+    const { dots, light } = S
+    if (!dots || !light) return
+    project()
+    const n = dots.count
+    const px = S.px!, py = S.py!, pz = S.pz!, band = S.band!
     // The far side, faint through the ball.
     if (variant !== "backdrop") {
-      ctx.fillStyle = c.back
-      ctx.beginPath()
+      g.fillStyle = c.back
+      g.beginPath()
       const r = S.dotR * 0.8
-      for (let i = 0; i < n; i++) if (pz[i] < -0.05) ctx.rect(px[i] - r / 2, py[i] - r / 2, r, r)
-      ctx.fill()
+      for (let i = 0; i < n; i++) if (pz[i] < -0.05) g.rect(px[i] - r / 2, py[i] - r / 2, r, r)
+      g.fill()
     }
-    // Lines of latitude and longitude on the near side.
-    ctx.strokeStyle = c.grid
-    ctx.lineWidth = 1
-    ctx.beginPath()
-    for (const line of GRATICULE) {
-      let open = false
-      for (let i = 0; i < line.length; i += 3) {
-        const p = rot(line[i], line[i + 1], line[i + 2])
-        if (p[2] <= 0) { open = false; continue }
-        const x = cx + R * p[0], y = cy - R * p[1]
-        if (open) ctx.lineTo(x, y)
-        else ctx.moveTo(x, y)
-        open = true
-      }
+    g.strokeStyle = c.grid
+    g.lineWidth = 1
+    g.beginPath()
+    for (let i = 0, n = graticule(); i < n; i++) {
+      if (gridPoints[i * 3 + 2]) g.lineTo(gridPoints[i * 3], gridPoints[i * 3 + 1])
+      else g.moveTo(gridPoints[i * 3], gridPoints[i * 3 + 1])
     }
-    ctx.stroke()
+    g.stroke()
     // The near side, lit by the sun, smaller and fainter toward the edge so the
     // crowded rows at the rim do not beat against each other.
-    for (const [lo, hi, alpha] of LIMB) {
-      ctx.globalAlpha = alpha
+    for (let b = 0; b < LIMB.length; b++) {
+      g.globalAlpha = LIMB[b][2]
       for (const run of light.runs) {
         const style = S.styles[run.key]
-        ctx.fillStyle = style.fill
-        ctx.beginPath()
+        let open = false
         for (let k = run.start; k < run.end; k++) {
           const i = light.order[k]
-          const z = pz[i]
-          if (z <= lo || z > hi || py[i] < -4 || py[i] > h + 4) continue
-          const r = S.dotR * style.scale * (0.35 + 0.65 * z)
-          ctx.moveTo(px[i] + r, py[i])
-          ctx.arc(px[i], py[i], r, 0, TAU)
+          if (band[i] !== b) continue
+          if (!open) { g.fillStyle = style.fill; g.beginPath(); open = true }
+          const r = S.dotR * style.scale * (0.35 + 0.65 * pz[i])
+          g.moveTo(px[i] + r, py[i])
+          g.arc(px[i], py[i], r, 0, TAU)
         }
-        ctx.fill()
+        if (open) g.fill()
       }
     }
-    ctx.globalAlpha = 1
+    g.globalAlpha = 1
+  }
+
+  // The same world on the GPU: the kept ball, then each kind of shape on its
+  // own layer laid over the last, in the 2D drawing's order.
+  function gpuLand(gpu: Gpu, c: Colors) {
+    const B = body(c)
+    gpu.image(B.layer.canvas, B.x, B.y, B.drawn)
+    const { dots, light } = S
+    if (!dots || !light) return
+    const view = { cl, sl, cp, sp, cx: S.cx, cy: S.cy, R: S.R, dpr: S.dpr, w: S.w, h: S.h, dotR: S.dotR }
+    if (variant !== "backdrop") gpu.union(() => gpu.dots(true, dots, light, S.styles, S.back, view))
+    const grid = S.grid
+    grid.clear()
+    grid.r = 0.5
+    grid.alpha = 1
+    for (let i = 0, n = graticule(); i < n; i++) if (gridPoints[i * 3 + 2]) grid.add(gridPoints, (i - 1) * 3, gridPoints, i * 3, S.gridRgba)
+    gpu.union(() => gpu.lines(grid.data, grid.n, S.dpr))
+    gpu.union(() => gpu.dots(false, dots, light, S.styles, S.back, view))
+  }
+
+  // When nothing under the traffic has moved since the last frame, the world
+  // is drawn once into a kept picture and copied from then on.
+  function stillness() {
+    const B = S.base
+    const kept = !!B.layer && B.version === S.version && Math.abs(S.lon - B.lon) <= STILL && Math.abs(S.lat - B.lat) <= STILL
+    const still = Math.abs(S.lon - S.drawnLon) <= STILL && Math.abs(S.lat - S.drawnLat) <= STILL
+    S.drawnLon = S.lon; S.drawnLat = S.lat
+    if (!kept && !still) B.version = -1
+    return { kept, still }
+  }
+  function keep(paint: (g: CanvasRenderingContext2D) => void) {
+    const B = S.base
+    const L = (B.layer ||= layer())
+    if (L.canvas.width !== canvas.width || L.canvas.height !== canvas.height) {
+      L.canvas.width = canvas.width
+      L.canvas.height = canvas.height
+    }
+    L.ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0)
+    L.ctx.clearRect(0, 0, S.w, S.h)
+    L.ctx.lineCap = ctx.lineCap
+    paint(L.ctx)
+    Object.assign(B, { version: S.version, lon: S.lon, lat: S.lat })
+  }
+
+  function drawBase(c: Colors) {
+    const { kept, still } = stillness()
+    if (!kept && !still) {
+      const B = body(c)
+      blit(ctx, B.layer.canvas, B.x, B.y)
+      drawLand(ctx, c)
+      return
+    }
+    if (!kept) keep((g) => {
+      const B = body(c)
+      blit(g, B.layer.canvas, B.x, B.y)
+      drawLand(g, c)
+    })
+    blit(ctx, S.base.layer!.canvas, 0, 0)
+  }
+
+  function gpuNow() {
+    if (S.gl === undefined) S.gl = gpuLayer(document.createElement("canvas"))
+    return S.gl && S.gl.ready ? S.gl : null
+  }
+  // A part of the GPU's picture, copied in at the same device pixels.
+  function blitPart(g: CanvasRenderingContext2D, image: CanvasImageSource, x0: number, y0: number, x1: number, y1: number) {
+    x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0))
+    x1 = Math.min(canvas.width, Math.ceil(x1)); y1 = Math.min(canvas.height, Math.ceil(y1))
+    if (x1 <= x0 || y1 <= y0) return
+    g.setTransform(1, 0, 0, 1, 0, 0)
+    g.drawImage(image, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0)
+    g.setTransform(S.dpr, 0, 0, S.dpr, 0, 0)
+  }
+  function drawGpu(gpu: Gpu, c: Colors, now: number, dt: number) {
+    const W = canvas.width, H = canvas.height, d = S.dpr
+    // The traffic moves on and is listed first; it is drawn after the world.
+    const flows = S.flowLines
+    flows.clear()
+    if (variant !== "backdrop") drawFlows(c, now, dt, flows)
+    const fx0 = flows.box[0] * d - 2, fy0 = flows.box[1] * d - 2, fx1 = flows.box[2] * d + 2, fy1 = flows.box[3] * d + 2
+    const { kept, still } = stillness()
+    if (kept || still) {
+      if (!kept) keep((g) => {
+        gpu.begin(W, H)
+        gpuLand(gpu, c)
+        blit(g, gpu.canvas, 0, 0)
+      })
+      blit(ctx, S.base.layer!.canvas, 0, 0)
+      if (!flows.n) return
+      gpu.begin(W, H)
+      gpu.lines(flows.data, flows.n, d)
+      blitPart(ctx, gpu.canvas, fx0, fy0, fx1, fy1)
+      return
+    }
+    gpu.begin(W, H)
+    gpuLand(gpu, c)
+    gpu.lines(flows.data, flows.n, d)
+    const B = S.body
+    blitPart(ctx, gpu.canvas, Math.min(B.x, fx0), Math.min(B.y, fy0), Math.max(B.x + B.layer!.canvas.width, fx1), Math.max(B.y + B.layer!.canvas.height, fy1))
   }
 
   // A point part-way along an arc, on screen, with whether it shows.
@@ -458,18 +1100,20 @@ export function createGlobe(canvas: HTMLCanvasElement, host: HTMLElement, opts: 
     out[0] = S.cx + S.R * p[0]; out[1] = S.cy - S.R * p[1]; out[2] = seen(p) ? 1 : 0
     return out
   }
-
-  function drawFlows(c: Colors, now: number, dt: number) {
+  const pt = [0, 0, 0], prev = [0, 0, 0]
+  const route = new Float64Array((ARC_STEPS + 1) * 3), spot2 = new Float64Array(2)
+  /** `gpu`: list the strokes there instead of drawing them. */
+  function drawFlows(c: Colors, now: number, dt: number, gpu: Strokes | null) {
     const { cx, cy, R } = S
-    const pt = [0, 0, 0], prev = [0, 0, 0]
     ctx.lineCap = "round"
     for (const g of S.groups) {
       const f = S.flows.get(g.code)
       if (!f) continue
       const emphasis = S.active && S.active !== g.code ? 0.3 : 1
-      for (const dir of ["rx", "tx"] as const) {
+      for (const dir of DIRS) {
         const side = f[dir]
         const color = dir === "rx" ? c.down : c.up
+        const rgba = dir === "rx" ? S.down : S.up
         side.level += (side.target - side.level) * Math.min(1, dt * 1.8)
         const L = side.level
         const on = L > 0.015 ? 1 + Math.round(L * (side.arcs.length - 1)) : 0
@@ -477,33 +1121,58 @@ export function createGlobe(canvas: HTMLCanvasElement, host: HTMLElement, opts: 
         const particles = 1 + Math.round(L * 3)
         const tail = 0.08 + 0.16 * L
         const head = 1.3 + 2.2 * L
-        side.arcs.forEach((arc, index) => {
+        for (let index = 0; index < side.arcs.length; index++) {
+          const arc = side.arcs[index]
           arc.alpha += ((index < on ? 1 : 0) - arc.alpha) * Math.min(1, dt * 1.4)
-          if (arc.alpha < 0.01) return
+          if (arc.alpha < 0.01) continue
           const a = arc.alpha * emphasis
           // The route.
-          ctx.strokeStyle = color
-          ctx.globalAlpha = a * (0.12 + 0.22 * L)
-          ctx.lineWidth = 0.8 + 1.1 * L
-          ctx.beginPath()
-          let open = false
-          for (let i = 0; i <= ARC_STEPS; i++) {
-            const p = rot(arc.pts[i * 3], arc.pts[i * 3 + 1], arc.pts[i * 3 + 2])
-            if (!seen(p)) { open = false; continue }
-            const x = cx + R * p[0], y = cy - R * p[1]
-            if (open) ctx.lineTo(x, y)
-            else ctx.moveTo(x, y)
-            open = true
+          if (gpu) {
+            for (let i = 0; i <= ARC_STEPS; i++) {
+              const p = rot(arc.pts[i * 3], arc.pts[i * 3 + 1], arc.pts[i * 3 + 2])
+              route[i * 3] = cx + R * p[0]; route[i * 3 + 1] = cy - R * p[1]; route[i * 3 + 2] = seen(p) ? 1 : 0
+            }
+            gpu.r = (0.8 + 1.1 * L) / 2
+            gpu.alpha = a * (0.12 + 0.22 * L)
+            for (let i = 0; i < ARC_STEPS; i++) {
+              const o = i * 3
+              if (!route[o + 2] || !route[o + 5]) continue
+              const before = i > 0 && route[o - 1] ? route : null, after = i + 2 <= ARC_STEPS && route[o + 8] ? route : null
+              gpu.add(route, o, route, o + 3, rgba, before, o - 3, after, o + 6)
+            }
+          } else {
+            ctx.strokeStyle = color
+            ctx.globalAlpha = a * (0.12 + 0.22 * L)
+            ctx.lineWidth = 0.8 + 1.1 * L
+            ctx.beginPath()
+            let open = false
+            for (let i = 0; i <= ARC_STEPS; i++) {
+              const p = rot(arc.pts[i * 3], arc.pts[i * 3 + 1], arc.pts[i * 3 + 2])
+              if (!seen(p)) { open = false; continue }
+              const x = cx + R * p[0], y = cy - R * p[1]
+              if (open) ctx.lineTo(x, y)
+              else ctx.moveTo(x, y)
+              open = true
+            }
+            ctx.stroke()
           }
-          ctx.stroke()
           // The far end, when that side of the world faces us.
-          const end = rot(...arc.peer)
+          const end = rot(arc.peer[0], arc.peer[1], arc.peer[2])
           if (end[2] > 0.05) {
-            ctx.globalAlpha = a * 0.4 * smoothstep(0.05, 0.3, end[2])
-            ctx.fillStyle = color
-            ctx.beginPath(); ctx.arc(cx + R * end[0], cy - R * end[1], 1.2 + 0.6 * L, 0, TAU); ctx.fill()
+            const alpha = a * 0.4 * smoothstep(0.05, 0.3, end[2])
+            const ex = cx + R * end[0], ey = cy - R * end[1], er = 1.2 + 0.6 * L
+            if (gpu) {
+              spot2[0] = ex; spot2[1] = ey
+              gpu.r = er
+              gpu.alpha = alpha
+              gpu.add(spot2, 0, spot2, 0, rgba)
+            } else {
+              ctx.globalAlpha = alpha
+              ctx.fillStyle = color
+              ctx.beginPath(); ctx.arc(ex, ey, er, 0, TAU); ctx.fill()
+            }
           }
-          if (!motion) return
+          if (!motion) continue
           arc.prev = arc.t
           arc.t += dt * speed * arc.pace
           for (let k = 0; k < particles; k++) {
@@ -519,30 +1188,49 @@ export function createGlobe(canvas: HTMLCanvasElement, host: HTMLElement, opts: 
               along(arc.pts, from + ((u - from) * s) / STEPS, pt)
               if (pt[2] && prev[2]) {
                 const q = s / STEPS
-                ctx.globalAlpha = a * q * q * 0.95
-                ctx.lineWidth = head * (0.35 + 0.75 * q)
-                ctx.beginPath(); ctx.moveTo(prev[0], prev[1]); ctx.lineTo(pt[0], pt[1]); ctx.stroke()
+                const alpha = a * q * q * 0.95, width = head * (0.35 + 0.75 * q)
+                if (gpu) {
+                  gpu.r = width / 2
+                  gpu.alpha = alpha
+                  gpu.add(prev, 0, pt, 0, rgba)
+                } else {
+                  ctx.globalAlpha = alpha
+                  ctx.lineWidth = width
+                  ctx.beginPath(); ctx.moveTo(prev[0], prev[1]); ctx.lineTo(pt[0], pt[1]); ctx.stroke()
+                }
               }
               prev[0] = pt[0]; prev[1] = pt[1]; prev[2] = pt[2]
             }
-            if (pt[2]) {
-              // On a dark globe the head burns white inside its colour; on a
-              // light one it is simply the colour, a little larger.
+            if (!pt[2]) continue
+            // On a dark globe the head burns white inside its colour; on a
+            // light one it is simply the colour, a little larger.
+            if (gpu) {
               if (c.luminous) {
-                ctx.globalAlpha = a * (0.14 + 0.16 * L)
-                ctx.fillStyle = color
-                ctx.beginPath(); ctx.arc(pt[0], pt[1], head * 2.2, 0, TAU); ctx.fill()
-                ctx.globalAlpha = a
-                ctx.fillStyle = "#ffffff"
-                ctx.beginPath(); ctx.arc(pt[0], pt[1], head * 0.55, 0, TAU); ctx.fill()
+                gpu.r = head * 2.2
+                gpu.alpha = a * (0.14 + 0.16 * L)
+                gpu.add(pt, 0, pt, 0, rgba)
+                gpu.r = head * 0.55
+                gpu.alpha = a
+                gpu.add(pt, 0, pt, 0, WHITE)
               } else {
-                ctx.globalAlpha = a
-                ctx.fillStyle = color
-                ctx.beginPath(); ctx.arc(pt[0], pt[1], head * 0.75, 0, TAU); ctx.fill()
+                gpu.r = head * 0.75
+                gpu.alpha = a
+                gpu.add(pt, 0, pt, 0, rgba)
               }
+            } else if (c.luminous) {
+              ctx.globalAlpha = a * (0.14 + 0.16 * L)
+              ctx.fillStyle = color
+              ctx.beginPath(); ctx.arc(pt[0], pt[1], head * 2.2, 0, TAU); ctx.fill()
+              ctx.globalAlpha = a
+              ctx.fillStyle = "#ffffff"
+              ctx.beginPath(); ctx.arc(pt[0], pt[1], head * 0.55, 0, TAU); ctx.fill()
+            } else {
+              ctx.globalAlpha = a
+              ctx.fillStyle = color
+              ctx.beginPath(); ctx.arc(pt[0], pt[1], head * 0.75, 0, TAU); ctx.fill()
             }
           }
-        })
+        }
       }
     }
     ctx.globalAlpha = 1
@@ -553,9 +1241,11 @@ export function createGlobe(canvas: HTMLCanvasElement, host: HTMLElement, opts: 
     S.ripples.push({ v, dir, level, born: now })
   }
   function drawRipples(c: Colors, now: number) {
-    S.ripples = S.ripples.filter((r) => now - r.born < 900)
+    let kept = 0
+    for (const r of S.ripples) if (now - r.born < 900) S.ripples[kept++] = r
+    S.ripples.length = kept
     for (const r of S.ripples) {
-      const p = rot(...r.v)
+      const p = rot(r.v[0], r.v[1], r.v[2])
       if (p[2] < 0.05) continue
       const q = (now - r.born) / 900
       const home = r.dir === "rx"
@@ -573,12 +1263,22 @@ export function createGlobe(canvas: HTMLCanvasElement, host: HTMLElement, opts: 
     if (!S.widths.has(text)) S.widths.set(text, ctx.measureText(text).width)
     return S.widths.get(text)!
   }
+  // Intl is slow to ask for a country's name every frame.
+  const nameOf = (code: string) => {
+    const key = `${intl()}/${code}`
+    if (!S.names.has(key)) S.names.set(key, countryName(code))
+    return S.names.get(key)!
+  }
+  const spot = (g: Group) => {
+    const v = placeOf(g)
+    return rot(v[0], v[1], v[2])
+  }
   function drawMarkers(c: Colors, now: number) {
     type Box = { x: number; y: number; w: number; h: number }
     const placed: Box[] = []
     const spots: { g: Group; x: number; y: number; z: number; active: boolean }[] = []
     for (const g of S.groups) {
-      const p = rot(...vec(g.lon, g.lat))
+      const p = spot(g)
       if (p[2] < 0.02) continue
       const x = S.cx + S.R * p[0], y = S.cy - S.R * p[1], z = p[2]
       const fade = smoothstep(0.02, 0.2, z) * (S.connected ? 1 : 0.6)
@@ -635,7 +1335,7 @@ export function createGlobe(canvas: HTMLCanvasElement, host: HTMLElement, opts: 
     const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
     for (const { g, x, y, z, active } of spots.sort((a, b) => Number(b.active) - Number(a.active))) {
       if (!active && (!all || z < 0.18)) continue
-      const name = countryName(g.code)
+      const name = nameOf(g.code)
       const count = g.nodes.length > 1 ? String(g.nodes.length) : ""
       const w = 16 + width(name) + (count ? width(count) + 14 : 0)
       const h = 22
@@ -678,10 +1378,13 @@ export function createGlobe(canvas: HTMLCanvasElement, host: HTMLElement, opts: 
     ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0)
     ctx.clearRect(0, 0, S.w, S.h)
     turn()
-    drawSphere(c)
-    drawLand(c)
+    const gpu = gpuNow()
+    if (gpu) drawGpu(gpu, c, now, dt)
+    else {
+      drawBase(c)
+      if (variant !== "backdrop") drawFlows(c, now, dt, null)
+    }
     if (variant !== "backdrop") {
-      drawFlows(c, now, dt)
       drawRipples(c, now)
       drawMarkers(c, now)
     }
@@ -690,7 +1393,7 @@ export function createGlobe(canvas: HTMLCanvasElement, host: HTMLElement, opts: 
     ctx.beginPath(); ctx.arc(S.cx, S.cy, S.R + 0.5, 0, TAU); ctx.stroke()
     if (opts.onAnchor) {
       const g = S.active && S.groups.find((x) => x.code === S.active)
-      const p = g ? rot(...vec(g.lon, g.lat)) : null
+      const p = g ? spot(g) : null
       opts.onAnchor(p && p[2] > 0.02 ? { x: S.cx + S.R * p[0], y: S.cy - S.R * p[1], w: S.w, h: S.h } : null)
     }
   }
@@ -809,13 +1512,16 @@ export function createGlobe(canvas: HTMLCanvasElement, host: HTMLElement, opts: 
 
   const ro = new ResizeObserver(() => { resize(); wake() })
   ro.observe(host)
+  // Off screen or in a hidden tab, nothing is drawn; a tab coming back does not
+  // wake a globe that is scrolled out of view.
   const io = new IntersectionObserver(([entry]) => {
-    S.visible = entry.isIntersecting && !document.hidden
+    S.seen = entry.isIntersecting
+    S.visible = S.seen && !document.hidden
     if (S.visible) { S.dirty = true; wake() }
   })
   io.observe(host)
   const onVisibility = () => {
-    S.visible = !document.hidden
+    S.visible = S.seen && !document.hidden
     if (S.visible) { S.dirty = true; wake() }
   }
   document.addEventListener("visibilitychange", onVisibility)
@@ -855,6 +1561,8 @@ export function createGlobe(canvas: HTMLCanvasElement, host: HTMLElement, opts: 
     destroy() {
       S.destroyed = true
       cancelAnimationFrame(S.frame)
+      S.gl?.release()
+      for (const kept of [S.body.layer, S.base.layer]) if (kept) kept.canvas.width = kept.canvas.height = 1
       ro.disconnect()
       io.disconnect()
       document.removeEventListener("visibilitychange", onVisibility)
