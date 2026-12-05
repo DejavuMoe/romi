@@ -2914,7 +2914,7 @@ fn seeded(seed: u64) -> rand::rngs::StdRng {
 /// same period for every day inside it.
 #[test]
 fn a_billing_period_starts_on_its_reset_day_and_contains_the_day_asked_about() {
-    use rand::Rng;
+    use rand::RngExt;
     let mut rng = seeded(1);
     for _ in 0..20_000 {
         let today = Date::from_days(rng.random_range(0..40_000)).unwrap();
@@ -2940,7 +2940,7 @@ fn a_billing_period_starts_on_its_reset_day_and_contains_the_day_asked_about() {
 /// token and a report without counters all book nothing.
 #[test]
 fn the_lifetime_total_is_the_sum_of_the_increases_within_one_boot() {
-    use rand::Rng;
+    use rand::RngExt;
     let db = db();
     let id = node(&db, 1);
     let mut rng = seeded(2);
@@ -2987,7 +2987,7 @@ fn the_lifetime_total_is_the_sum_of_the_increases_within_one_boot() {
 /// above every id issued before it, for nodes and for probes.
 #[test]
 fn no_sequence_of_creations_and_deletions_issues_an_id_twice() {
-    use rand::Rng;
+    use rand::RngExt;
     let db = db();
     let mut rng = seeded(3);
     let (mut nodes, mut probes) = (Vec::<i64>::new(), Vec::<i64>::new());
@@ -3022,7 +3022,7 @@ fn no_sequence_of_creations_and_deletions_issues_an_id_twice() {
 /// that start on.
 #[test]
 fn the_period_counter_depends_on_the_reset_day_and_not_on_the_route_to_it() {
-    use rand::Rng;
+    use rand::RngExt;
     let db = db();
     let id = node(&db, 1);
     let mut rng = seeded(4);
@@ -3081,7 +3081,7 @@ fn the_period_counter_depends_on_the_reset_day_and_not_on_the_route_to_it() {
 /// job is counted once as what it was.
 #[test]
 fn any_mix_of_failing_jobs_leaves_exactly_the_others_committed() {
-    use rand::Rng;
+    use rand::RngExt;
     let db = db();
     let id = node(&db, 1);
     let _reset = ResetTestHooks;

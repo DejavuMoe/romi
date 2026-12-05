@@ -118,10 +118,7 @@ impl App {
             throttle: auth::Throttle::default(),
             registrations: auth::Throttle::default(),
             restore_upload: Mutex::default(),
-            http: reqwest::Client::builder()
-                .timeout(std::time::Duration::from_secs(15))
-                .build()
-                .expect("http client"),
+            http: http_client().timeout(std::time::Duration::from_secs(15)).build().expect("http client"),
             site,
             distribution: None,
             bootstrap_password_file: None,
@@ -167,6 +164,20 @@ impl App {
         }
         forwarded_proto(headers) == Some("https")
     }
+}
+
+/// The builder every outbound HTTP client starts from: rustls on ring, the only
+/// provider its features enable (so `ClientConfig::builder` selects it, as the
+/// Agent's connection does), trusting the bundled Mozilla roots rather than the
+/// host's store, which a minimal host or container may not have. reqwest is
+/// built without a provider or verifier of its own (`rustls-no-provider`), so it
+/// takes this configuration whole; HTTP/1.1 is the only protocol it is built with.
+pub(crate) fn http_client() -> reqwest::ClientBuilder {
+    let mut roots = rustls::RootCertStore::empty();
+    roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
+    let mut tls = rustls::ClientConfig::builder().with_root_certificates(roots).with_no_client_auth();
+    tls.alpn_protocols = vec![b"http/1.1".to_vec()];
+    reqwest::Client::builder().tls_backend_preconfigured(tls)
 }
 
 /// Every route the hub serves.
@@ -1278,7 +1289,7 @@ mod tests {
     /// same date whether the node was seen once or at a step on the way.
     #[test]
     fn a_renewal_is_the_first_date_of_the_anchors_schedule_that_is_not_past() {
-        use rand::{rngs::StdRng, Rng, SeedableRng};
+        use rand::{rngs::StdRng, RngExt, SeedableRng};
         let mut rng = StdRng::seed_from_u64(6);
         let cycles = ["monthly", "quarterly", "semiannual", "yearly", "biennial", "triennial"];
         for _ in 0..20_000 {

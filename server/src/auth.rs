@@ -6,8 +6,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use anyhow::Result;
-use argon2::password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString};
-use argon2::Argon2;
+use argon2::{Argon2, PasswordHash, PasswordHasher, PasswordVerifier};
 use axum::extract::{ConnectInfo, State};
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
@@ -50,10 +49,8 @@ pub fn random_token() -> String {
 }
 
 pub fn hash_password(password: &str) -> Result<String> {
-    let salt =
-        SaltString::encode_b64(&rand::random::<[u8; 16]>()).map_err(|e| anyhow::anyhow!("salt: {e}"))?;
     Ok(Argon2::default()
-        .hash_password(password.as_bytes(), &salt)
+        .hash_password_with_salt(password.as_bytes(), &rand::random::<[u8; 16]>())
         .map_err(|e| anyhow::anyhow!("hash password: {e}"))?
         .to_string())
 }
@@ -658,7 +655,7 @@ mod tests {
     /// answer.
     #[test]
     fn only_the_proxys_own_observation_ever_chooses_the_client_address() {
-        use rand::{rngs::StdRng, Rng, SeedableRng};
+        use rand::{rngs::StdRng, RngExt, SeedableRng};
         let mut rng = StdRng::seed_from_u64(7);
         let ip = |s: &str| s.parse::<IpAddr>().unwrap();
         let any = |rng: &mut StdRng| -> String {
@@ -711,7 +708,7 @@ mod tests {
     /// in between change none of it.
     #[test]
     fn a_lockout_begins_at_the_limit_and_lasts_one_window_whatever_else_happens() {
-        use rand::{rngs::StdRng, Rng, SeedableRng};
+        use rand::{rngs::StdRng, RngExt, SeedableRng};
         let mut rng = StdRng::seed_from_u64(8);
         let start = Instant::now();
         let window = LOCKOUT.as_secs();

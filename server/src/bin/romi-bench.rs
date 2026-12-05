@@ -29,8 +29,7 @@ use std::path::Path;
 use std::time::Instant;
 
 use anyhow::{anyhow, bail, Context, Result};
-use argon2::password_hash::{PasswordHasher, SaltString};
-use argon2::Argon2;
+use argon2::{Argon2, PasswordHasher};
 use duckdb::{params, AccessMode, Config, Connection};
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -555,9 +554,8 @@ fn insert_nodes_and_metadata(conn: &Connection, args: &SeedArgs) -> Result<()> {
         // still goes through Argon2 with a real salt; this merely removes the
         // "read one-time password from the log" step from repeated benchmark
         // restarts. It is never written into a release database by the product.
-        let salt = SaltString::encode_b64(b"romi-bench-salt!").map_err(|e| anyhow!("benchmark salt: {e}"))?;
         let hash = Argon2::default()
-            .hash_password(args.admin_password.as_bytes(), &salt)
+            .hash_password_with_salt(args.admin_password.as_bytes(), b"romi-bench-salt!")
             .map_err(|e| anyhow!("benchmark password hash: {e}"))?
             .to_string();
         tx.execute(

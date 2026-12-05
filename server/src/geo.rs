@@ -123,7 +123,7 @@ pub async fn update(_: Admin, State(app): State<Shared>) -> Response {
     (StatusCode::ACCEPTED, Json(serde_json::json!({"accepted":true}))).into_response()
 }
 async fn download(app: &Shared, url: &str) -> anyhow::Result<Vec<u8>> {
-    let client = reqwest::Client::builder()
+    let client = crate::http_client()
         .timeout(Duration::from_secs(110))
         .redirect(reqwest::redirect::Policy::custom(|attempt| {
             if attempt.previous().len() >= 5 || !valid_url(attempt.url().as_str()) {
