@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "test": "node src/lib/format.test.ts && node src/lib/api.test.ts && node src/lib/theme.test.ts && node src/lib/hooks.test.ts",
+    "test": "node src/lib/format.test.ts && node src/lib/api.test.ts && node src/lib/theme.test.ts && node src/lib/hooks.test.ts && node src/lib/globe.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {
