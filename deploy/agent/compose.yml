@@ -1,6 +1,6 @@
 services:
   romi-agent:
-    image: ghcr.io/dejavumoe/romi-agent:0.3.5
+    image: ghcr.io/dejavumoe/romi-agent:0.3.6
     restart: unless-stopped
     network_mode: host
     pid: host
