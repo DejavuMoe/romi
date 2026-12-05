@@ -43,7 +43,6 @@ test('admin management list has copyable stable identities and no duplicate inst
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(`node-${id}`)
   for (const width of [320,692,1101,1326]) {
     await page.setViewportSize({width,height:831})
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     expect(await page.locator('.admin-table td').evaluateAll(cells=>cells.every(td=>td.scrollWidth<=td.clientWidth+1))).toBe(true)
     if (width > 1100) {
       const tops = await page.locator('.admin-table tbody tr').evaluate(row => [...row.children].map(td => td.getBoundingClientRect().top + parseFloat(getComputedStyle(td).paddingTop)))

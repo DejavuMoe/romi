@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 
 import { countryName, sky as skyAt, type Sky } from "../../../../shared/geo.ts"
 import { T } from "../../../../shared/i18n.ts"
@@ -9,19 +9,23 @@ import { cx, reduceMotion, useNow } from "../../lib/hooks"
 import { Icon, type IconName } from "./icon"
 import { Sparkline } from "../charts"
 
-export function StatusDot({ status, beat, size }: { status: Connection; beat?: number; size?: number }) {
+/**
+ * A state's mark: its colour and its shape. It holds still on a push; the one
+ * pulse with the stream is the brand mark's. `beat` is accepted for callers
+ * not yet updated and is ignored.
+ */
+export function StatusDot({ status, size }: { status: Connection; beat?: number; size?: number }) {
   return (
-    <span className="status-dot" data-status={status} style={size ? ({ "--dot": `${size}px` } as CSSProperties) : undefined} aria-hidden="true">
-      {status === "online" && beat !== undefined && <i className="status-ripple" key={beat}></i>}
-    </span>
+    <span className="status-dot" data-status={status} style={size ? ({ "--dot": `${size}px` } as CSSProperties) : undefined} aria-hidden="true"></span>
   )
 }
 
-export function StatusBadge({ node, beat, compact }: { node: Node; beat?: number; compact?: boolean }) {
+/** `beat` is accepted for callers not yet updated and is ignored. */
+export function StatusBadge({ node, compact }: { node: Node; beat?: number; compact?: boolean }) {
   const status = connection(node)
   return (
     <span className={cx("status", compact && "status-compact")} data-status={status}>
-      <StatusDot status={status} beat={beat} />
+      <StatusDot status={status} />
       <span>{T(CONNECTION[status])}</span>
     </span>
   )
@@ -122,7 +126,7 @@ export function Meter({ value, tone, thin, marker, label }: { value: number | nu
       aria-valuemin={label ? 0 : undefined}
       aria-valuemax={label ? 100 : undefined}
     >
-      <span className="meter-fill" style={{ width: `${width}%` }}></span>
+      <span className="meter-fill" style={{ "--v": width / 100 } as CSSProperties}></span>
       {marker != null && <span className="meter-marker" style={{ left: `${Math.max(0, Math.min(100, marker))}%` }}></span>}
     </span>
   )
@@ -194,7 +198,9 @@ export function LiveBadge({ connected, updated, clock: timed = true }: { connect
 
 /**
  * Moves from the previous value to the new one; the digits are tabular so the
- * width holds still while they change.
+ * width holds still while they change. The frames write the figure straight
+ * into its text node: a figure counting up is not a reason to render the
+ * component, its parent or anything beside it again.
  */
 export function AnimatedNumber({ value, format = (v) => String(Math.round(v)), duration = 700, className }: {
   value: number | null | undefined
@@ -202,31 +208,50 @@ export function AnimatedNumber({ value, format = (v) => String(Math.round(v)), d
   duration?: number
   className?: string
 }) {
-  const [shown, setShown] = useState(value)
+  const text = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? "—" : format(v))
+  const el = useRef<HTMLSpanElement>(null)
+  // The figure React renders once; after that only the frames below set it.
+  const [first] = useState(() => text(value))
   const from = useRef(value)
   const frame = useRef(0)
-  const still = value == null || !Number.isFinite(value) || reduceMotion()
+  const running = useRef(false)
+  const latest = useRef(text)
+  useLayoutEffect(() => {
+    latest.current = text
+  })
+  const show = (v: number | null | undefined) => {
+    const box = el.current
+    if (!box) return
+    if (box.firstChild) box.firstChild.nodeValue = latest.current(v)
+    else box.textContent = latest.current(v)
+  }
   useEffect(() => {
-    if (value == null || !Number.isFinite(value) || reduceMotion()) {
+    cancelAnimationFrame(frame.current)
+    const a = from.current
+    if (value == null || !Number.isFinite(value) || a == null || !Number.isFinite(a) || a === value || reduceMotion()) {
+      running.current = false
       from.current = value
+      show(value)
       return
     }
     const start = performance.now()
-    const a = from.current != null && Number.isFinite(from.current) ? from.current : value
-    cancelAnimationFrame(frame.current)
+    running.current = true
     const step = (t: number) => {
       const p = Math.min(1, (t - start) / duration)
-      const e = 1 - Math.pow(1 - p, 3)
-      const v = a + (value - a) * e
-      setShown(v)
+      const v = a + (value - a) * (1 - Math.pow(1 - p, 3))
       from.current = v
+      show(v)
       if (p < 1) frame.current = requestAnimationFrame(step)
+      else running.current = false
     }
     frame.current = requestAnimationFrame(step)
     return () => cancelAnimationFrame(frame.current)
   }, [value, duration])
-  const figure = still ? value : shown
-  return <span className={cx("num", className)}>{figure == null || !Number.isFinite(figure) ? "—" : format(figure)}</span>
+  // A new format (the language, the digits) for a figure standing still.
+  useEffect(() => {
+    if (!running.current) show(from.current)
+  })
+  return <span ref={el} className={cx("num", className)}>{first}</span>
 }
 
 /**

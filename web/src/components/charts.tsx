@@ -48,9 +48,11 @@ export function runs(values: (number | null | undefined)[], xs?: number[], maxGa
 
 /**
  * The trace on a card: the last three minutes, the newest sample at the right
- * edge, sliding in on each push.
+ * edge. A push redraws the path once; nothing moves between pushes, so a page
+ * of traces paints once every two seconds rather than every frame. `beat` is
+ * accepted for callers not yet updated and is ignored.
  */
-export function Sparkline<P>({ points, get, max, height = 44, color = "var(--trend)", beat, label, className, fixed }: {
+export function Sparkline<P>({ points, get, max, height = 44, color = "var(--trend)", label, className, fixed }: {
   points: P[]
   get: (p: P) => number | null | undefined
   max?: number
@@ -71,7 +73,6 @@ export function Sparkline<P>({ points, get, max, height = 44, color = "var(--tre
   const Y = (v: number) => H - 2 - (Math.max(0, Math.min(v, top)) / top) * (H - 6)
   const segs = runs(values)
   const last = values[n - 1]
-  const step = 100 / Math.max(1, n - 1)
   const lines = segs.map((idx) => monotonePath(idx.map((i) => [X(i), Y(values[i] as number)])))
   const areas = segs.map((idx, k) => `${lines[k]}L${X(idx[idx.length - 1]).toFixed(2)},${H}L${X(idx[0]).toFixed(2)},${H}Z`)
   return (
@@ -90,12 +91,11 @@ export function Sparkline<P>({ points, get, max, height = 44, color = "var(--tre
           </linearGradient>
         </defs>
         {(last == null || !segs.some((s) => s.length > 1)) && <line x1="0" x2="100" y1={H - 2} y2={H - 2} className="spark-flat" vectorEffect="non-scaling-stroke"></line>}
-        <g className="spark-shift" key={beat} style={{ "--shift": `${step}px` } as CSSProperties}>
+        <g>
           {areas.map((d, i) => <path key={`a${i}`} d={d} fill={`url(#${gid})`}></path>)}
           {lines.map((d, i) => <path key={`l${i}`} d={d} className="spark-line" vectorEffect="non-scaling-stroke"></path>)}
         </g>
       </svg>
-      {last != null && <span className="spark-head" key={`h${beat}`} style={{ top: `${(Y(last) / H) * 100}%` }}></span>}
     </div>
   )
 }
@@ -475,8 +475,10 @@ export function QuotaBar({ node, threshold = 80, compact }: { node: Node; thresh
         </span>
       </div>
       <span className="quota-track" aria-hidden="true">
-        {projPct != null && <span className="quota-proj" data-tone={projTone} style={{ width: `${Math.min(100, projPct)}%` }}></span>}
-        <span className="quota-fill" style={{ width: `${Math.min(100, pct || 0)}%` }}></span>
+        <span className="quota-bar">
+          {projPct != null && <span className="quota-proj" data-tone={projTone} style={{ width: `${Math.min(100, projPct)}%` }}></span>}
+          <span className="quota-fill" style={{ "--v": Math.min(100, pct || 0) / 100 } as CSSProperties}></span>
+        </span>
         {limit > 0 && <span className="quota-threshold" data-tip={T("提醒线 {n}%", { n: threshold })} style={{ left: `${threshold}%` }}></span>}
       </span>
       {!compact && (

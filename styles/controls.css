@@ -101,7 +101,7 @@
   background: var(--accent-hover);
 }
 .btn-secondary {
-  background: var(--surface);
+  background: var(--surface-raised);
   border-color: var(--line-2);
   color: var(--text);
   box-shadow: var(--shadow-1);
@@ -115,7 +115,7 @@
   color: var(--text-2);
 }
 .btn-ghost:hover:not(:disabled) {
-  background: var(--surface-3);
+  background: var(--fill-hover);
   color: var(--text);
 }
 .btn-danger {
@@ -259,7 +259,7 @@
   padding: 0 12px;
   border: 1px solid var(--line-2);
   border-radius: var(--r-md);
-  background: var(--surface);
+  background: var(--surface-raised);
   color: var(--text);
   font-size: var(--fs-base);
   transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease);
@@ -312,7 +312,7 @@
   width: 100%;
   border: 1px solid var(--line-2);
   border-radius: var(--r-md);
-  background: var(--surface);
+  background: var(--surface-raised);
   overflow: hidden;
   transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
 }
@@ -332,7 +332,7 @@
   box-shadow: none;
 }
 .input-group .input:autofill {
-  box-shadow: inset 0 0 0 100px var(--surface);
+  box-shadow: inset 0 0 0 100px var(--surface-raised);
 }
 .input-affix {
   display: flex;
@@ -395,7 +395,7 @@
   padding: 4px;
   border: 1px solid var(--line-2);
   border-radius: var(--r-md);
-  background: var(--surface);
+  background: var(--surface-raised);
   color: var(--text);
   box-shadow: var(--shadow-2);
   list-style: none;
@@ -413,7 +413,7 @@
   cursor: pointer;
 }
 .select-option.is-active {
-  background: var(--surface-3);
+  background: var(--fill-hover);
 }
 .select-option[aria-selected="true"] {
   color: var(--accent-ink);
@@ -514,7 +514,7 @@
   margin-top: 0;
   border: 1.5px solid var(--line-3);
   border-radius: var(--r-xs);
-  background: var(--surface);
+  background: var(--surface-raised);
   color: transparent;
   transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
 }
@@ -554,12 +554,9 @@
   width: calc((100% - 8px) / var(--count));
   translate: calc(100% * var(--index)) 0;
   border-radius: calc(var(--r-md) - var(--r-xs));
-  background: var(--surface);
+  background: var(--surface-raised);
   box-shadow: var(--shadow-1), 0 0 0 1px var(--line-2);
   transition: translate var(--t-slow) var(--ease-out);
-}
-.dark .segmented-thumb {
-  background: var(--surface-4);
 }
 .segmented button {
   display: inline-flex;
@@ -592,6 +589,28 @@
   min-height: calc(var(--control-sm) - 8px);
   padding: 0 10px;
   font-size: var(--fs-md);
+}
+/* More choices than the row holds: each keeps the width of its words and the
+   row scrolls sideways. The chosen one carries its own plate, so it stays on
+   its label at any width, which a shared sliding thumb cannot. */
+.segmented-scroll {
+  grid-auto-columns: max-content;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 4px;
+  scrollbar-width: none;
+}
+.segmented-scroll::-webkit-scrollbar {
+  display: none;
+}
+.segmented-scroll button {
+  scroll-snap-align: start;
+}
+.segmented-scroll button[aria-checked="true"] {
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-1), 0 0 0 1px var(--line-2);
 }
 .tabs {
   display: flex;
@@ -695,11 +714,10 @@
   max-height: calc(100dvh - max(6vh, 24px) - 24px);
   overflow: hidden;
   border-radius: var(--r-xl);
-  background: var(--surface);
+  background: var(--surface-raised);
   box-shadow: var(--shadow-3), 0 0 0 1px var(--line);
   animation: dialog-in var(--t-slow) var(--ease-out);
 }
-.dialog-sm { max-width: 440px; }
 .dialog-palette { max-width: 640px; }
 @keyframes dialog-in {
   from { opacity: 0; transform: translateY(10px) scale(0.985); }
@@ -779,7 +797,7 @@
   gap: 10px;
   padding: 14px 24px;
   border-top: 1px solid var(--line);
-  background: var(--surface);
+  background: var(--surface-raised);
 }
 .confirm-detail {
   color: var(--text-2);
@@ -973,7 +991,7 @@ tr:hover .copy-button {
   opacity: 1;
 }
 .copy-button:hover {
-  background: var(--surface-3);
+  background: var(--fill-hover);
   color: var(--text);
 }
 @media (hover: none) {
@@ -1018,7 +1036,7 @@ tr:hover .copy-button {
   padding: 16px 20px 20px;
   border-radius: var(--r-lg);
   background: var(--surface);
-  box-shadow: 0 0 0 1px var(--line), var(--shadow-1);
+  box-shadow: var(--shadow-card);
 }
 .panel {
   display: grid;
@@ -1133,18 +1151,6 @@ tr:hover .copy-button {
 @keyframes blink {
   50% { opacity: 0.35; }
 }
-.status-ripple {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: var(--ok);
-  animation: ripple var(--t-pulse) var(--ease-out);
-  opacity: 0;
-}
-@keyframes ripple {
-  0% { opacity: 0.55; transform: scale(1); }
-  100% { opacity: 0; transform: scale(3.2); }
-}
 .region {
   display: inline-flex;
   align-items: center;
@@ -1205,12 +1211,15 @@ tr:hover .copy-button {
 .meter[data-tone="warning"] { --fill: var(--warn); }
 .meter[data-tone="critical"] { --fill: var(--bad); }
 .meter[data-tone="unknown"] { --fill: var(--idle); }
+/* The fill is scaled, not resized, so a new reading moves it on the
+   compositor without laying the page out again. */
 .meter-fill {
   position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: inherit;
+  inset: 0;
   background: var(--fill);
-  transition: width var(--t-value) var(--ease-out), background-color var(--t) var(--ease);
+  transform: scaleX(var(--v, 0));
+  transform-origin: left center;
+  transition: transform var(--t-value) var(--ease-out), background-color var(--t) var(--ease);
 }
 .meter-marker {
   position: absolute;
@@ -1293,20 +1302,31 @@ tr:hover .copy-button {
 .live[data-live="lag"] {
   color: var(--warn-ink);
 }
-.live:not([data-live="true"]) .live-dot {
-  animation: none;
-}
+/* The pulse is a ring scaled and faded on the compositor, never a shadow
+   painted again every frame. */
 .live-dot {
+  position: relative;
   flex: none;
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: currentColor;
-  animation: live var(--t-pulse) ease-in-out infinite;
+}
+.live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0;
+  animation: live var(--t-pulse) var(--ease-out) infinite;
+}
+.live:not([data-live="true"]) .live-dot::after {
+  animation: none;
 }
 @keyframes live {
-  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 45%, transparent); }
-  60% { box-shadow: 0 0 0 6px transparent; }
+  0% { opacity: 0.45; transform: scale(1); }
+  70%, 100% { opacity: 0; transform: scale(2.5); }
 }
 .live-clock {
   color: var(--text-3);
@@ -1340,35 +1360,13 @@ tr:hover .copy-button {
   stroke-width: 1.2;
   stroke-dasharray: 3 4;
 }
-.spark-shift {
-  animation: spark-shift var(--t-push) linear;
-}
-@keyframes spark-shift {
-  from { transform: translateX(var(--shift)); }
-  to { transform: translateX(0); }
-}
-.spark-head {
-  position: absolute;
-  right: 0;
-  width: 8px;
-  height: 8px;
-  translate: 1px -50%;
-  border-radius: 50%;
-  background: var(--spark);
-  box-shadow: 0 0 0 2px var(--surface), 0 0 10px 1px var(--spark);
-  animation: head-beat var(--t-beat) var(--ease-out);
-}
-@keyframes head-beat {
-  0% { box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px color-mix(in srgb, var(--spark) 45%, transparent); }
-  100% { box-shadow: 0 0 0 2px var(--surface), 0 0 10px 1px var(--spark); }
-}
 
 .chart {
   min-width: 0;
   padding: 14px 16px 12px;
   border-radius: var(--r-lg);
   background: var(--surface);
-  box-shadow: 0 0 0 1px var(--line), var(--shadow-1);
+  box-shadow: var(--shadow-card);
 }
 .chart-head {
   display: flex;
@@ -1468,7 +1466,7 @@ tr:hover .copy-button {
   min-width: 150px;
   padding: 10px 12px;
   border-radius: var(--r-md);
-  background: var(--surface);
+  background: var(--surface-raised);
   box-shadow: var(--shadow-2), 0 0 0 1px var(--line-2);
   pointer-events: none;
   font-size: var(--fs-sm);
@@ -1521,7 +1519,7 @@ tr:hover .copy-button {
   font-size: var(--fs-md);
 }
 button.legend-item:hover {
-  background: var(--surface-3);
+  background: var(--fill-hover);
 }
 .legend-item i {
   width: 12px;
@@ -1535,12 +1533,6 @@ button.legend-item:hover {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   color: var(--text);
-}
-.legend-item.is-off {
-  opacity: 0.45;
-}
-.legend-item.is-off i {
-  background: var(--line-3) !important;
 }
 .history-table-wrap {
   max-height: 520px;
@@ -1585,12 +1577,21 @@ button.legend-item:hover {
   border-radius: var(--r-full);
   background: var(--surface-3);
 }
+/* The bars sit in a clip of their own, so the alert line can stand out of the
+   track. The fill is scaled, not resized, like a meter's. */
+.quota-bar {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+}
 .quota-fill {
   position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: inherit;
+  inset: 0;
   background: var(--fill);
-  transition: width var(--t-value) var(--ease-out);
+  transform: scaleX(var(--v, 0));
+  transform-origin: left center;
+  transition: transform var(--t-value) var(--ease-out);
 }
 .quota-proj {
   position: absolute;
@@ -1744,7 +1745,6 @@ button.legend-item:hover {
     animation-iteration-count: 1 !important;
     transition-duration: var(--t-none) !important;
   }
-  .status-ripple,
   .mark-beat {
     display: none;
   }

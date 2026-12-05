@@ -27,7 +27,9 @@ a {
   background: none;
   color: var(--text);
   text-align: left;
-  font: 13px/20px var(--font-mono);
+  font-family: var(--font-mono);
+  font-size: var(--fs-md);
+  line-height: var(--lh-base);
   font-variant-numeric: tabular-nums;
 }
 .copy-value > span {
@@ -110,7 +112,7 @@ label:has(> input[type="checkbox"]) {
   top: 0;
   height: 100vh;
   border-right: 1px solid var(--line);
-  background: var(--bg-raise);
+  background: var(--bg);
 }
 .sidebar-inner {
   display: flex;
@@ -143,13 +145,12 @@ label:has(> input[type="checkbox"]) {
   transition: color var(--t-fast) var(--ease);
 }
 .side-nav a:hover {
-  background: var(--surface-3);
+  background: var(--fill-hover);
   color: var(--text);
 }
 .side-nav a[aria-current="page"] {
-  background: var(--surface);
+  background: var(--fill-selected);
   color: var(--text);
-  box-shadow: 0 0 0 1px var(--line), var(--shadow-1);
 }
 .side-nav a[aria-current="page"] .icon {
   color: var(--accent-ink);
@@ -177,7 +178,7 @@ label:has(> input[type="checkbox"]) {
   transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
 }
 .side-link:hover {
-  background: var(--surface-3);
+  background: var(--fill-hover);
   color: var(--text);
 }
 .side-link .icon {
@@ -186,15 +187,14 @@ label:has(> input[type="checkbox"]) {
 .side-link-go {
   margin-left: auto;
 }
-/* Who is signed in and whether the panel is live, in one card. */
+/* Who is signed in and whether the panel is live: a flat row under a hairline. */
 .side-account {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 4px 8px 8px;
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--line), var(--shadow-1);
+  margin-top: 4px;
+  padding: 12px 0 0 4px;
+  border-top: 1px solid var(--line);
 }
 .avatar {
   flex: none;
@@ -309,7 +309,7 @@ label:has(> input[type="checkbox"]) {
   border: 0;
   border-radius: var(--r-lg);
   background: var(--surface);
-  box-shadow: 0 0 0 1px var(--line), var(--shadow-1);
+  box-shadow: var(--shadow-card);
   text-align: left;
   transition: box-shadow var(--t) var(--ease), transform var(--t) var(--ease);
   overflow: hidden;
@@ -447,7 +447,7 @@ label:has(> input[type="checkbox"]) {
 .table-card {
   border-radius: var(--r-lg);
   background: var(--surface);
-  box-shadow: 0 0 0 1px var(--line), var(--shadow-1);
+  box-shadow: var(--shadow-card);
   overflow-x: auto;
 }
 .admin-table {
@@ -503,10 +503,9 @@ label:has(> input[type="checkbox"]) {
   font-weight: 600;
   font-size: var(--fs-base);
 }
-.at-name a:hover {
-  color: var(--accent-ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.at-name-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .at-tags {
   display: flex;
@@ -536,18 +535,6 @@ label:has(> input[type="checkbox"]) {
   color: var(--text-3);
   font-size: var(--fs-sm);
   font-weight: 500;
-}
-/* The three rows share one set of columns, so the bars start together in
-   either language. */
-.load-cell {
-  display: grid;
-  grid-template-columns: max-content minmax(48px, 1fr) max-content;
-  gap: 6px 8px;
-  min-width: 168px;
-}
-.load-cell .meter-cell {
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
 }
 /* The cell stays a table cell so its rule runs the full row height. */
 .at-net {
@@ -595,28 +582,10 @@ label:has(> input[type="checkbox"]) {
 .admin-table .at-actions {
   text-align: right;
 }
-/* The node's page, then its settings. */
+/* One action: the row opens the node's inspector, and so does this button. */
 .at-actions-row {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
-}
-/* With a mouse the settings button is its icon, named by its tip, so the row
-   fits the table; a phone card has the room to spell it out. */
-.at-manage .tip {
-  display: none;
-}
-@media (pointer: fine) and (min-width: 768px) {
-  .at-manage {
-    width: var(--control-sm);
-    padding: 0;
-  }
-  .at-manage .btn-label {
-    display: none;
-  }
-  .at-manage .tip {
-    display: block;
-  }
 }
 /* The buttons are centred on the name's first line: body size times body line height. */
 .at-actions .btn {
@@ -743,7 +712,7 @@ label:has(> input[type="checkbox"]) {
   margin: 0 -24px;
   padding: 12px 24px;
   border-top: 1px solid var(--line);
-  background: var(--surface);
+  background: var(--surface-raised);
 }
 .dirty-note {
   margin-right: auto;
@@ -971,7 +940,7 @@ label:has(> input[type="checkbox"]) {
   width: 100%;
   padding: 20px;
   border-radius: var(--r-lg);
-  background: var(--surface);
+  background: var(--surface-raised);
   box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--ok) 55%, transparent), 0 20px 50px -20px color-mix(in srgb, var(--ok) 45%, transparent);
   animation: joined var(--t-value) var(--spring) both;
 }
@@ -1076,7 +1045,7 @@ label:has(> input[type="checkbox"]) {
   width: min(100%, 380px);
   padding: 32px 28px 24px;
   border-radius: var(--r-xl);
-  background: var(--surface);
+  background: var(--surface-raised);
   box-shadow: var(--shadow-3), 0 0 0 1px var(--line);
   animation: dialog-in var(--t-enter) var(--ease-out) both;
 }
@@ -1331,8 +1300,8 @@ label:has(> input[type="checkbox"]) {
   max-width: 340px;
   padding: 8px 12px 20px;
   border-radius: var(--r-md) var(--r-md) var(--r-md) var(--r-xs);
-  background: var(--surface);
-  box-shadow: var(--shadow-1), 0 0 0 1px var(--line);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-card);
 }
 .tg-sender {
   color: var(--accent-ink);
@@ -1356,7 +1325,7 @@ label:has(> input[type="checkbox"]) {
   margin: 0;
   padding: 10px 12px;
   border-radius: var(--r-sm);
-  background: var(--surface);
+  background: var(--surface-raised);
   box-shadow: inset 0 0 0 1px var(--line);
   font-family: var(--font-mono);
   font-size: var(--fs-sm);
@@ -1772,9 +1741,6 @@ label:has(> input[type="checkbox"]) {
   .addr-line {
     align-items: baseline;
   }
-  .load-cell {
-    min-width: 0;
-  }
   .form-grid,
   .picker-list {
     grid-template-columns: 1fr;
@@ -1829,11 +1795,6 @@ label:has(> input[type="checkbox"]) {
 @media (pointer: coarse), (max-width: 767px) {
   .side-nav a,
   .side-link {
-    min-height: 44px;
-  }
-  .at-name a {
-    display: inline-flex;
-    align-items: center;
     min-height: 44px;
   }
   .view-option,

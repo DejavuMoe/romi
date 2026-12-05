@@ -6,6 +6,7 @@ import { countryName } from "../../../shared/geo.ts"
 import { T } from "../../../shared/i18n.ts"
 import { connection, connectionLabel } from "../../../shared/nodes.ts"
 import type { Node } from "../lib/api"
+import { osName } from "../lib/format"
 import { nodeFacts } from "./Fleet"
 import { Kbd } from "./ui/controls"
 import { Icon, type IconName } from "./ui/icon"
@@ -132,7 +133,7 @@ export function nodeItems(nodes: Node[], open: (node: Node) => void): PaletteIte
       node: n,
       label: n.name,
       hint: [countryName(n.country), connectionLabel(n), f.cpu != null ? `CPU ${f.cpu.toFixed(0)}%` : ""].filter(Boolean).join(" · "),
-      keywords: [n.country, n.os, n.ipv4, n.ipv6, `node-${n.id}`].filter((v): v is string => !!v),
+      keywords: [n.country, n.os, osName(n.os), n.ipv4, n.ipv6, String(n.id), `node-${n.id}`].filter((v): v is string => !!v),
       run: () => open(n),
     }
   })

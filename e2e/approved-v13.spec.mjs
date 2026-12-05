@@ -47,7 +47,7 @@ test('the node form publishes and unpublishes, and the status page follows', asy
   expect(refused.status()).toBe(401)
 
   // The management list keeps it, marked.
-  await expect(page.getByRole('link', { name: '可见性节点', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '管理 可见性节点', exact: true })).toBeVisible()
   await expect(page.getByText('私有', { exact: true }).first()).toBeVisible()
 
   // And the choice survives a reload, so it was stored rather than held in the
@@ -157,6 +157,14 @@ test('history tabs are one stop and move with the arrow keys', async ({ page, hu
   await page.keyboard.press('ArrowLeft')
   const last = page.getByRole('tab', { selected: true })
   await expect(page.locator(`#${await last.getAttribute('aria-controls')}`)).toBeVisible()
+
+  // Whichever tab is shown, no tab points at a panel that is not there.
+  for (const name of ['流量', '监测', '资源']) {
+    await tabs.filter({ hasText: name }).click()
+    const dangling = await tabs.evaluateAll((all) => all.map((tab) => tab.getAttribute('aria-controls'))
+      .filter((id) => id && !document.getElementById(id)))
+    expect(dangling, `dangling aria-controls after ${name}`).toEqual([])
+  }
 })
 
 test('a public card is announced by its own content', async ({ page, hub }) => {

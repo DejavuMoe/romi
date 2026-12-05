@@ -1,14 +1,14 @@
 import { useRef, type CSSProperties } from "react"
 import { T } from "../../../../shared/i18n.ts"
 import { CONNECTION, nodeMatches, statusCounts, STATUS_ORDER, type Connection } from "../../../../shared/nodes.ts"
-import { nodeFacts, openNode, outage } from "../../../../web/src/components/Fleet"
+import { nodeFacts, outage } from "../../../../web/src/components/Fleet"
 import { clock, expiry, monthUsage } from "../../../../web/src/lib/format"
 import { cx, useKept, useWidth } from "../../../../web/src/lib/hooks"
 import { usePolling } from "../../../../web/src/lib/api"
 import { Button, SearchField, Segmented } from "../../../../web/src/components/ui/controls"
 import { CopyValue, Empty, Notice } from "../../../../web/src/components/ui/feedback"
 import { Icon, type IconName } from "../../../../web/src/components/ui/icon"
-import { FlowValue, LiveBadge, MeterCell, Region, StatusBadge } from "../../../../web/src/components/ui/status"
+import { FlowValue, LiveBadge, Region, StatusBadge } from "../../../../web/src/components/ui/status"
 import { type Node } from "@/lib/api"
 import { type Settings } from "./common"
 
@@ -53,37 +53,27 @@ function AttentionBand({ items, onInspect }: { items: ReturnType<typeof attentio
   </section>
 }
 
-function LoadCell({ node }: { node: Node }) {
-  const f = nodeFacts(node)
-  return <span className="load-cell">
-    {([["CPU", f.cpu], [T("内存"), f.mem], [T("磁盘"), f.disk]] as const).map(([label, value]) => <MeterCell key={label} inline label={label} value={value} />)}
-  </span>
-}
-
-function NodesTable({ nodes, beat, onInspect, onOpen, stale }: { nodes: Node[]; beat: number; onInspect: (node: Node) => void; onOpen: (node: Node) => void; stale: boolean }) {
+function NodesTable({ nodes, onInspect, stale }: { nodes: Node[]; onInspect: (node: Node) => void; stale: boolean }) {
   return <div className={cx("table-card", stale && "is-stale")}><table className="admin-table" aria-label={T("节点列表")}>
-    <thead><tr>{[T("节点"), T("地址"), T("负载"), T("网络"), T("Agent 版本"), T("接入标识")].map(label => <th scope="col" key={label}>{label}</th>)}
+    <thead><tr>{[T("节点"), T("地址"), T("网络"), T("Agent 版本"), T("接入标识")].map(label => <th scope="col" key={label}>{label}</th>)}
       <th scope="col" className="num-col">{T("优先级")}</th><th scope="col"><span className="sr-only">{T("操作")}</span></th></tr></thead>
     <tbody>{nodes.map(node => {
       const f = nodeFacts(node)
-      const href = "/admin/node/" + node.id
       return <tr key={node.id} data-status={f.status} onClick={e => { if (!(e.target as Element).closest("a,button")) onInspect(node) }}>
         <th scope="row" className="at-node"><span className="at-name"><Region code={node.country} />
-          <a href={href} onClick={e => openNode(e, node, onOpen)}>{node.name}</a></span>
-          <span className="at-tags"><StatusBadge node={node} beat={beat} compact />
+          <span className="at-name-text">{node.name}</span></span>
+          <span className="at-tags"><StatusBadge node={node} compact />
             {!node.public && <span className="tag"><Icon name="lock" size={12} />{T("私有")}</span>}
             {!node.notify && <span className="tag"><Icon name="bell" size={12} />{T("通知关闭")}</span>}</span>
           {node.remark && <span className="at-remark">{node.remark}</span>}</th>
         <td className="at-addr">{(["ipv4", "ipv6"] as const).map((key, i) => <span className="addr-line" key={key}><span className="addr-kind">{i ? "IPv6" : "IPv4"}</span><CopyValue value={node[key] || (node.ip?.includes(":") === !!i ? node.ip : "")} label={node.name + (i ? " IPv6" : " IPv4")} /></span>)}</td>
-        <td><LoadCell node={node} /></td>
         <td className="at-net num"><span className="at-net-rates"><FlowValue dir="down" value={f.m?.net_rx} /><FlowValue dir="up" value={f.m?.net_tx} /></span></td>
         <td className="at-version mono"><span className="at-label">{T("Agent 版本")}</span>{node.agent_version || <span className="muted">{T("未上报")}</span>}</td>
         <td className="at-id"><span className="at-label">{T("接入标识")}</span><CopyValue value={"node-" + node.id} label={T("{name} 接入标识", { name: node.name })} /></td>
         <td className="at-priority num num-col"><span className="at-label">{T("优先级")}</span>{node.priority ?? 0}</td>
         <td className="at-actions"><span className="at-actions-row">
-          <a className="btn btn-secondary btn-sm" href={href} aria-label={T("{name} 详情", { name: node.name })} onClick={e => openNode(e, node, onOpen)}><span className="btn-label">{T("详情")}</span></a>
-          <button type="button" className="btn btn-secondary btn-sm at-manage" data-tip="left" aria-label={T("管理 {name}", { name: node.name })} onClick={() => onInspect(node)}>
-            <Icon name="sliders-horizontal" /><span className="btn-label">{T("管理")}</span><span className="tip" aria-hidden="true">{T("管理")}</span>
+          <button type="button" className="btn btn-secondary btn-sm at-manage" aria-label={T("管理 {name}", { name: node.name })} onClick={() => onInspect(node)}>
+            <Icon name="sliders-horizontal" /><span className="btn-label">{T("管理")}</span>
           </button>
         </span></td>
       </tr>
@@ -101,9 +91,9 @@ export function NodesSkeleton() {
   </div>
 }
 
-export function Nodes({ nodes, beat, updated, connected, settings, settingsError, onRetrySettings, onInspect, onOpen, onAdd, onRegister, canProvision, distributionAvailable }: {
-  nodes: Node[]; beat: number; updated: number; connected: boolean; settings: Settings | null; settingsError: string
-  onRetrySettings: () => void; onInspect: (node: Node) => void; onOpen: (node: Node) => void
+export function Nodes({ nodes, updated, connected, settings, settingsError, onRetrySettings, onInspect, onAdd, onRegister, canProvision, distributionAvailable }: {
+  nodes: Node[]; updated: number; connected: boolean; settings: Settings | null; settingsError: string
+  onRetrySettings: () => void; onInspect: (node: Node) => void
   onAdd: () => void; onRegister: () => void; site: string; canProvision: boolean; distributionAvailable: boolean
 }) {
   const [query, setQuery] = useKept("admin-nodes-query", "")
@@ -140,7 +130,7 @@ export function Nodes({ nodes, beat, updated, connected, settings, settingsError
     {!nodes.length ? <><Empty icon="server" title={T("还没有节点")} detail={T("添加一个节点并在主机上安装 Agent，或开启注册窗口批量接入。")} /><div className="quick-actions">{add}{register}</div></> :
       <div className="hold-view">
         {!visible.length ? <Empty icon="search" compact title={T("没有匹配的节点")} action={T("清除筛选")} onAction={clear} /> :
-          <NodesTable nodes={visible} beat={beat} onInspect={onInspect} onOpen={onOpen} stale={!connected} />}
+          <NodesTable nodes={visible} onInspect={onInspect} stale={!connected} />}
       </div>}
   </div>
 }

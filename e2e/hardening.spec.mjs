@@ -93,30 +93,62 @@ test('signing in resumes the node list the refusal stopped', async ({ page, hub 
   await page.waitForTimeout(1_000)
 
   await signIn(page)
-  await expect(page.getByRole('link', { name: '恢复后的节点', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '管理 恢复后的节点', exact: true })).toBeVisible()
 })
 
-test('the public range picker is styled by the stylesheet this app ships', async ({ page, hub }) => {
+test('the history range is a styled segmented control, and a select with an icon toggle on a phone', async ({ page, hub }, testInfo) => {
   // A rendered range control must carry its shared styles, not merely its text.
   const id = await hub.node('样式检查节点', true)
   await hub.request('/api/settings', { method: 'PUT', body: { public_page: 'on' } })
-
   await page.goto(`/node/${id}`)
-  const trigger = page.getByRole('radiogroup', { name: '时间范围' })
-  await expect(trigger).toBeVisible()
 
-  const style = await trigger.evaluate((element) => {
-    const computed = getComputedStyle(element)
+  if (testInfo.project.name !== 'mobile') {
+    const trigger = page.getByRole('radiogroup', { name: '时间范围' })
+    await expect(trigger).toBeVisible()
+    const style = await trigger.evaluate((element) => {
+      const computed = getComputedStyle(element)
+      return { display: computed.display, height: element.getBoundingClientRect().height }
+    })
+    // An unstyled trigger is a block with no border.
+    expect(['grid', 'inline-grid']).toContain(style.display)
+    expect(style.height).toBeGreaterThanOrEqual(30)
+    return
+  }
+
+  // 390px: the tabs take a row; the range is a select beside an icon-only view
+  // toggle that keeps its names for assistive technology.
+  const range = page.getByRole('combobox', { name: '时间范围', exact: true })
+  const view = page.getByRole('radiogroup', { name: '历史显示方式', exact: true })
+  await expect(range).toBeVisible()
+  await expect(page.getByRole('radiogroup', { name: '时间范围' })).toHaveCount(0)
+  await expect(view.getByRole('radio', { name: '图表', exact: true })).toBeVisible()
+  await expect(view.getByRole('radio', { name: '表格', exact: true })).toBeVisible()
+  await range.scrollIntoViewIfNeeded()
+  const report = await page.locator('.history-bar').evaluate((bar) => {
+    const box = (el) => el.getBoundingClientRect()
+    const tabs = bar.querySelector('[role="tablist"]')
+    const range = bar.querySelector('[aria-label="时间范围"]')
+    const radios = [...bar.querySelectorAll('[aria-label="历史显示方式"] [role="radio"]')]
+    const controls = [range, ...radios, ...tabs.querySelectorAll('[role="tab"]')]
+    // Shown text cut short inside its own box. A label kept only for
+    // assistive technology is a 1px box and does not count.
+    const shown = (el) => box(el).width > 1 && box(el).height > 1
+    const clipped = [...bar.querySelectorAll('*')].filter((el) => el.childElementCount === 0 && el.textContent.trim() && shown(el) && el.scrollWidth > el.clientWidth + 1)
+    const middle = (el) => box(el).top + box(el).height / 2
     return {
-      display: computed.display,
-      border: computed.borderStyle,
-      height: element.getBoundingClientRect().height,
+      tabsAbove: box(tabs).bottom <= box(range).top + 1,
+      sameRow: Math.abs(middle(range) - middle(radios[0])) <= 2,
+      short: controls.filter((el) => box(el).height < 43.5).map((el) => el.textContent.trim() || el.getAttribute('aria-label')),
+      outside: controls.filter((el) => box(el).left < box(bar).left - 1 || box(el).right > box(bar).right + 1).length,
+      clipped: clipped.map((el) => el.textContent.trim()),
+      iconOnly: radios.every((el) => el.querySelector('svg') && [...el.querySelectorAll('span')].every((s) => !s.textContent.trim() || !shown(s))),
+      overflow: document.documentElement.scrollWidth - innerWidth,
     }
   })
-  // An unstyled trigger is a block with no border.
-  expect(['grid', 'inline-grid']).toContain(style.display)
-  // The compact control is 30px; its touch targets grow on a phone.
-  expect(style.height).toBeGreaterThanOrEqual(30)
+  expect(report).toEqual({ tabsAbove: true, sameRow: true, short: [], outside: 0, clipped: [], iconOnly: true, overflow: 0 })
+  await range.click()
+  await page.getByRole('listbox').getByRole('option', { name: '24 小时', exact: true }).click()
+  await expect(range).toHaveText(/24 小时/)
 })
 
 test('one address holds a bounded number of public streams, returned on close', async ({ page, hub }) => {

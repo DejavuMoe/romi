@@ -126,7 +126,7 @@ test('a zoomed latency chart stays zoomed across a refresh', async ({ page, hub 
     await route.fulfill({ json: { metrics: [], ping, probes: { 1: '主站' } } })
   })
 
-  await page.goto(`/admin/node/${id}`)
+  await page.goto(`/node/${id}`)
   await page.getByRole('tab', { name: '监测' }).click()
   const plot = page.locator('.chart-plot').first()
   await expect(plot).toBeVisible()
@@ -148,39 +148,37 @@ test('a zoomed latency chart stays zoomed across a refresh', async ({ page, hub 
   await expect(note.locator('.num')).toHaveText(zoomed)
 })
 
-test('a node page in the panel has one h1, reached from the row and left by the back link', async ({ page, hub }, testInfo) => {
+test('the panel only manages nodes: a row opens its inspector, and an old node address lands there', async ({ page, hub }) => {
   const id = await hub.node('单标题节点', true)
   await signIn(page)
   // The bar names the section and counts the fleet beside it.
   await expect(page.locator('h1')).toHaveText(['节点'])
   await expect(page.locator('.admin-title .count-badge')).toHaveText('1')
-
-  // Each row has its own way to the node's page, next to the settings button,
-  // which is its icon alone where a pointer can show its name.
+  // No load column and no detail entry: the row's one action manages it.
+  await expect(page.getByRole('columnheader', { name: '负载', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /详情/ })).toHaveCount(0)
   const manage = page.getByRole('button', { name: '管理 单标题节点', exact: true })
-  await expect(manage).toBeVisible()
-  await expect(manage.locator('.btn-label')).toBeVisible({ visible: testInfo.project.name === 'mobile' })
-  const detail = page.getByRole('link', { name: '单标题节点 详情', exact: true })
-  await expect(detail).toHaveText('详情')
-  await expect(detail).toHaveAttribute('href', `/admin/node/${id}`)
-  await detail.click()
-  await expect(page).toHaveURL(new RegExp(`/admin/node/${id}$`))
+  const inspector = page.getByRole('dialog', { name: '单标题节点', exact: true })
+  await manage.click()
+  await expect(inspector).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(inspector).toHaveCount(0)
+  // A click anywhere else on the row opens it too.
+  await page.locator('.admin-table tbody tr .at-name-text').click()
+  await expect(inspector).toBeVisible()
+  const history = inspector.getByRole('link', { name: '查看详情与历史', exact: true })
+  await expect(history).toHaveAttribute('href', `/node/${id}`)
 
-  // The node's name is the page's only h1; the bar keeps the section's name
-  // as plain text.
-  await expect(page.locator('h1')).toHaveText(['单标题节点'])
-  const title = page.locator('.admin-title-text')
-  await expect(title).toHaveText('节点')
-  expect(await title.evaluate((el) => el.tagName)).toBe('P')
-  // In the document at every width: a phone keeps the sidebar out of sight.
-  await expect(page.locator('.sidebar .side-nav [aria-current="page"]')).toHaveText(/^节点/)
-
-  await page.getByRole('link', { name: '全部节点', exact: true }).click()
+  await page.goto(`/admin/node/${id}`)
   await expect(page).toHaveURL(/\/admin\/nodes$/)
+  await expect(inspector).toBeVisible()
   await expect(page.locator('h1')).toHaveText(['节点'])
+  await history.click()
+  await expect(page).toHaveURL(new RegExp(`/node/${id}$`))
+  await expect(page.locator('h1')).toHaveText(['单标题节点'])
 })
 
-test('the admin detail records live pushes into its four sparklines', async ({ page, hub }) => {
+test('a signed-in node page records live pushes into its network chart', async ({ page, hub }) => {
   const id = await hub.node('实时详情', true)
   await signIn(page)
   const m = { uptime: 100, cpu: 25, load: [0.1, 0.2, 0.3], mem_total: 1024, mem_used: 512,
@@ -201,11 +199,12 @@ test('the admin detail records live pushes into its four sparklines', async ({ p
       ws.send(JSON.stringify({ ...body, nodes: body.nodes.map(n => ({ ...n, online: true, metrics: { ...m, cpu: m.cpu + tick } })) }))
     })
   })
-  await page.goto(`/admin/node/${id}`)
-  // Four levels with meters; download, upload, connections and processes
-  // with their last three minutes.
-  await expect(page.locator('.readings .reading')).toHaveCount(8)
-  await expect(page.locator('.readings .spark .spark-line')).toHaveCount(4)
+  await page.goto(`/node/${id}`)
+  // CPU, memory and disk with meters; download and upload drawn together in
+  // one chart of their last three minutes.
+  await expect(page.locator('.readings .reading')).toHaveCount(4)
+  await expect(page.locator('.readings .reading-flow')).toHaveCount(1)
+  await expect(page.locator('.readings .reading-flow .spark-line')).toHaveCount(2)
   await expect(page.locator('.readings .spark.is-idle')).toHaveCount(0)
 })
 
@@ -220,7 +219,7 @@ test('a blocked stream with the poll still answering reads as refreshing, not di
   await expect(bar).toHaveText(/^每 5 秒刷新· \d{2}:\d{2}:\d{2}$/)
   await expect(page.locator('.sidebar .side-account .live')).toHaveText('每 5 秒刷新')
   await expect(page.locator('main .notice').filter({ hasText: '实时连接不可用，页面改为每 5 秒刷新一次' })).toBeVisible()
-  await expect(page.getByRole('link', { name: '轮询节点', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '管理 轮询节点', exact: true })).toBeVisible()
 })
 
 test('the panel stops calling itself live while its stream is down', async ({ page, hub }) => {
@@ -260,7 +259,7 @@ test('the panel stops calling itself live while its stream is down', async ({ pa
   await expect(bar).toHaveText(/^已断开 · \d{2}:\d{2}:\d{2}$/)
   // Only the table's graphics fade; the list itself stays.
   await expect(page.locator('.table-card')).toHaveClass(/is-stale/)
-  await expect(page.getByRole('link', { name: '断线节点', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '管理 断线节点', exact: true })).toBeVisible()
 
   await expect.poll(() => streams.slice(dropped).some(s => s.frames > 0), { timeout: 15_000 }).toBe(true)
   await expect(notice).toHaveCount(0)

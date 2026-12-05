@@ -1,9 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useLayoutEffect, useMemo, useRef } from "react"
 
 import { elevation, isLand, subsolar } from "../../../shared/geo.ts"
 import type { Node } from "../lib/api"
 import { bucketStyle, dotBucket, globeColors, placeGroups, smoothstep, STATUS_COLOR } from "../lib/globe"
-import { useWidth } from "../lib/hooks"
+import { useNow, useWidth } from "../lib/hooks"
 
 const MAP_NORTH = 76, MAP_SOUTH = -58
 
@@ -33,12 +33,8 @@ export function DayMap({ nodes, theme, label }: { nodes: Node[]; theme?: string;
   const canvas = useRef<HTMLCanvasElement>(null)
   const width = useWidth(host)
   const height = Math.round((width * (MAP_NORTH - MAP_SOUTH)) / 360)
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 60000)
-    return () => clearInterval(t)
-  }, [])
-  const groups = placeGroups(nodes)
+  const now = useNow(60000)
+  const groups = useMemo(() => placeGroups(nodes), [nodes])
   const key = groups.map((g) => `${g.code}:${g.status}`).join()
   const latest = useRef(groups)
   useLayoutEffect(() => {
@@ -103,19 +99,28 @@ export function DayMap({ nodes, theme, label }: { nodes: Node[]; theme?: string;
       sg.fillRect(0, 0, shade.width, shade.height)
     }
     g.drawImage(shade, 0, 0, width, height)
-    const styles: Record<number, ReturnType<typeof bucketStyle>> = {}
+    const buckets = new Map<number, [number, number][]>()
     for (let r = 0; r < rows; r++) {
       const lat = MAP_NORTH - ((r + 0.5) / rows) * (MAP_NORTH - MAP_SOUTH)
       for (let q = 0; q < cols; q++) {
         const lon = -180 + ((q + 0.5) / cols) * 360
         if (!isLand(lon, lat)) continue
         const k = dotBucket(elevation(lon, lat, sun))
-        const s = (styles[k] ||= bucketStyle(k, colors))
-        g.fillStyle = s.fill
-        g.beginPath()
-        g.arc((q + 0.5) * cell, (r + 0.5) * cell, cell * 0.3 * s.scale, 0, Math.PI * 2)
-        g.fill()
+        let list = buckets.get(k)
+        if (!list) buckets.set(k, (list = []))
+        list.push([(q + 0.5) * cell, (r + 0.5) * cell])
       }
+    }
+    for (const [k, pts] of buckets) {
+      const s = bucketStyle(k, colors)
+      const rad = cell * 0.3 * s.scale
+      g.fillStyle = s.fill
+      g.beginPath()
+      for (const [px, py] of pts) {
+        g.moveTo(px + rad, py)
+        g.arc(px, py, rad, 0, Math.PI * 2)
+      }
+      g.fill()
     }
     // The sun, where it stands overhead.
     const sx = x(sun.lon), sy = y(sun.lat)

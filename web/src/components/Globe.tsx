@@ -1,116 +1,140 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react"
 
 import { countryName, subsolar } from "../../../shared/geo.ts"
 import { T } from "../../../shared/i18n.ts"
 import { CONNECTION, connection, connectionLabel } from "../../../shared/nodes.ts"
 import { spark, type Node } from "../lib/api"
-import { createGlobe, fleetCentre, placeGroups, STATUS_RANK, type GlobeEngine, type Group, type Variant } from "../lib/globe"
+import { createGlobe, fleetCentre, STATUS_RANK, type GlobeEngine, type Group, type Variant } from "../lib/globe"
 import { cx } from "../lib/hooks"
-import { Icon } from "./ui/icon"
 import { FlowCells, FlowValue, Region, StatusDot } from "./ui/status"
 
+const LAYER_STYLE: CSSProperties = { position: "absolute", inset: 0 }
+
 /**
- * The canvas and its loop. `hero` carries the fleet and its traffic; `detail`
- * faces one node; `backdrop` is a quiet horizon behind sign-in.
+ * The globe canvas pair and its loop. `hero` carries the fleet and its traffic;
+ * `backdrop` is a quiet horizon behind sign-in.
  */
-export function Globe({ variant = "hero", nodes = [], beat, theme, connected = true, size, lon = 0, lat = 0, active = null, follow = false, onHover, onPick, cardRef }: {
+export function Globe({ variant = "hero", groups = [], beat, theme, connected = true, active = null, follow = false, onPick, cardRef }: {
   variant?: Variant
-  nodes?: Node[]
+  groups?: Group[]
   beat?: number
   theme?: string
   connected?: boolean
-  size?: number
-  lon?: number
-  lat?: number
   active?: string | null
   follow?: boolean
-  onHover?: (code: string | null) => void
   onPick?: (code: string | null, pointer: string) => void
   cardRef?: RefObject<HTMLDivElement | null>
 }) {
   const host = useRef<HTMLDivElement>(null)
+  const glCanvas = useRef<HTMLCanvasElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const engine = useRef<GlobeEngine | null>(null)
-  const handlers = useRef({ onHover, onPick })
-  const groups = variant === "backdrop" ? [] : placeGroups(nodes)
-  const tilt = Math.max(-40, Math.min(40, lat))
-  const start = useRef({ groups, lon, tilt })
+  const handlers = useRef({ onPick })
+  const cardSize = useRef({ w: 0, h: 0 })
+  const lastAnchor = useRef("")
+  const start = useRef({ groups })
+  const latestGroups = useRef(groups)
   useLayoutEffect(() => {
-    handlers.current = { onHover, onPick }
+    handlers.current = { onPick }
+    latestGroups.current = groups
   })
+
+  // Measure the open card with a ResizeObserver instead of reading offsetWidth
+  // inside the animation loop every frame.
+  useEffect(() => {
+    lastAnchor.current = ""
+    const el = cardRef?.current
+    if (!el || !active) {
+      cardSize.current = { w: 0, h: 0 }
+      return
+    }
+    const measure = () => {
+      cardSize.current = { w: Math.round(el.offsetWidth), h: Math.round(el.offsetHeight) }
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [cardRef, active])
 
   useLayoutEffect(() => {
     const first = start.current
-    const at = variant === "detail" ? { lon: first.lon, lat: first.tilt } : variant === "backdrop" ? { lon: subsolar(new Date()).lon - 64, lat: 12 } : fleetCentre(first.groups)
+    const at = variant === "backdrop" ? { lon: subsolar(new Date()).lon - 64, lat: 12 } : fleetCentre(first.groups)
     const globe = createGlobe(canvas.current!, host.current!, {
       variant,
+      glCanvas: glCanvas.current!,
       lon: at.lon,
       lat: at.lat,
-      spin: variant === "hero" ? -4.5 : variant === "backdrop" ? -1.2 : 0,
-      onHover: (code) => handlers.current.onHover?.(code),
+      spin: variant === "hero" ? -4.5 : -1.2,
       onPick: (code, type) => handlers.current.onPick?.(code, type),
       onAnchor: (point) => {
         const el = cardRef?.current
         if (!el) return
         if (!point) {
-          el.style.visibility = "hidden"
+          if (lastAnchor.current !== "hidden") {
+            el.style.visibility = "hidden"
+            lastAnchor.current = "hidden"
+          }
           return
         }
-        const w = el.offsetWidth, h = el.offsetHeight
+        const w = cardSize.current.w || el.offsetWidth
+        const h = cardSize.current.h || el.offsetHeight
+        if (!cardSize.current.w && w) cardSize.current = { w, h }
         // Beside the node while the frame has room for the card on either
         // side; on a narrow frame, docked to the edge across from the node.
         const docked = point.w < 2 * w + 36
         const x = docked ? (point.w - w) / 2 : Math.max(8, Math.min(point.w - w - 8, point.x + (point.x > point.w * 0.55 ? -w - 18 : 18)))
         const y = docked ? (point.y < point.h / 2 ? point.h - h - 8 : 8) : Math.max(8, Math.min(point.h - h - 8, point.y - h / 2))
-        el.style.visibility = "visible"
-        el.style.translate = `${Math.round(x)}px ${Math.round(y)}px`
+        const rx = Math.round(x), ry = Math.round(y)
+        const next = `${rx},${ry}`
+        if (lastAnchor.current !== next) {
+          el.style.visibility = "visible"
+          el.style.translate = `${rx}px ${ry}px`
+          lastAnchor.current = next
+        }
       },
     })
     engine.current = globe
     return () => globe.destroy()
   }, [variant, cardRef])
-  useEffect(() => { engine.current?.setGroups(groups) })
+
+  const groupsKey = useMemo(
+    () => variant === "backdrop" ? "" : groups.map((g) => `${g.code}:${g.status}:${g.hot ? 1 : 0}:${g.online}:${g.nodes.length}:${Math.round(g.rx)}:${Math.round(g.tx)}`).join("|"),
+    [variant, groups],
+  )
+  useEffect(() => {
+    if (variant !== "backdrop") engine.current?.setGroups(latestGroups.current)
+  }, [variant, groupsKey])
   useEffect(() => { engine.current?.restyle() }, [theme])
   useEffect(() => { if (beat !== undefined) engine.current?.beat() }, [beat])
   useEffect(() => { engine.current?.setConnected(connected) }, [connected])
   useEffect(() => { engine.current?.setActive(active, follow) }, [active, follow])
-  useEffect(() => { if (variant === "detail") engine.current?.face(lon, tilt) }, [variant, lon, tilt])
 
   return (
-    <div
-      ref={host}
-      className={cx("globe", `globe-${variant}`)}
-      style={size ? { width: size, height: size } : undefined}
-      aria-hidden="true"
-      onDoubleClick={() => variant === "detail" && engine.current?.face(lon, tilt)}
-    >
-      <canvas ref={canvas}></canvas>
+    <div ref={host} className={cx("globe", `globe-${variant}`)} aria-hidden="true">
+      <canvas ref={glCanvas} style={LAYER_STYLE}></canvas>
+      <canvas ref={canvas} style={LAYER_STYLE}></canvas>
     </div>
   )
 }
 
-function GlobeCard({ group, onOpen, pinned, onClose, cardRef, onEnter, onLeave }: {
+function GlobeCard({ group, onOpen, pinnedBy, onClose, cardRef }: {
   group: Group
   onOpen: (node: Node) => void
-  pinned: "keyboard" | "pointer" | null
+  pinnedBy: "keyboard" | "pointer"
   onClose: () => void
   cardRef: RefObject<HTMLDivElement | null>
-  onEnter: () => void
-  onLeave: () => void
 }) {
   const first = useRef<HTMLButtonElement>(null)
   useEffect(() => {
-    if (pinned === "keyboard") requestAnimationFrame(() => first.current?.focus())
-  }, [pinned])
+    if (pinnedBy === "keyboard") requestAnimationFrame(() => first.current?.focus())
+  }, [pinnedBy])
   return (
     <div
       ref={cardRef}
-      className={cx("globe-card", pinned && "is-pinned")}
-      role={pinned ? "dialog" : undefined}
-      aria-label={pinned ? countryName(group.code) : undefined}
-      aria-hidden={pinned ? undefined : "true"}
-      onPointerEnter={onEnter}
-      onPointerLeave={onLeave}
+      className="globe-card is-pinned"
+      role="dialog"
+      aria-label={countryName(group.code)}
       onKeyDown={(e) => {
         if (e.key !== "Escape") return
         e.stopPropagation()
@@ -124,7 +148,7 @@ function GlobeCard({ group, onOpen, pinned, onClose, cardRef, onEnter, onLeave }
       {group.nodes.map((n, i) => {
         const m = n.online ? n.metrics : null
         return (
-          <button type="button" key={n.id} ref={i === 0 ? first : undefined} className="globe-card-row" onClick={() => onOpen(n)} tabIndex={pinned ? 0 : -1}>
+          <button type="button" key={n.id} ref={i === 0 ? first : undefined} className="globe-card-row" onClick={() => onOpen(n)}>
             <span className="globe-card-name">
               <StatusDot status={connection(n)} />
               <span>{n.name}</span>
@@ -149,29 +173,27 @@ function GlobeCard({ group, onOpen, pinned, onClose, cardRef, onEnter, onLeave }
 
 // A node's mean rate, both directions, over the last minute of pushes.
 const REGION_SORT_MS = 30000
-// Three places a page, as many rows as the traffic table beside them.
-const REGION_PAGE = 3
+// Show up to eight regions directly without collapsing or paginating.
+const REGION_INITIAL = 8
 function minuteRate(id: number) {
   const recent = spark(id).slice(-30)
   return recent.length ? recent.reduce((t, p) => t + (p.rx || 0) + (p.tx || 0), 0) / recent.length : 0
 }
 
 /**
- * The fleet band's globe with its hover card, flow key and the list of places.
- * The list is what a keyboard or a screen reader uses; the globe is the picture.
+ * The fleet band's globe with its click-pinned card, flow key and the full list
+ * of places. Hover never opens a card or turns the globe; clicking a marker or
+ * a region row selects it and reveals its nodes.
  */
-export function FleetGlobe({ nodes, beat, theme, connected, onOpen }: { nodes: Node[]; beat?: number; theme?: string; connected: boolean; onOpen: (node: Node) => void }) {
-  const [hover, setHover] = useState<string | null>(null)
-  const [focus, setFocus] = useState<string | null>(null)
-  const [pinned, setPinned] = useState<{ code: string; by: string; follow?: boolean } | null>(null)
+export function FleetGlobe({ groups, beat, theme, connected, onOpen }: { groups: Group[]; beat?: number; theme?: string; connected: boolean; onOpen: (node: Node) => void }) {
+  const [pinned, setPinned] = useState<{ code: string; by: "keyboard" | "pointer" } | null>(null)
+  const [expanded, setExpanded] = useState(false)
   const card = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
-  const inCard = useRef(false)
-  const clear = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const groups = placeGroups(nodes)
-  const byCode = new Map(groups.map((g) => [g.code, g]))
-  const code = [pinned?.code, focus, hover].find((c) => c && byCode.has(c)) || null
+  const byCode = useMemo(() => new Map(groups.map((g) => [g.code, g])), [groups])
+  const code = pinned && byCode.has(pinned.code) ? pinned.code : null
   const group = code ? byCode.get(code) : undefined
+
   // Worst status first, then the busiest over the last minute. The order is
   // taken afresh at most every 30 seconds, and never while the list is under
   // the pointer, holds the focus or has a card pinned, so a row does not move
@@ -180,24 +202,19 @@ export function FleetGlobe({ nodes, beat, theme, connected, onOpen }: { nodes: N
   const listHover = useRef(false)
   const [order, setOrder] = useState<{ codes: string[]; at: number }>({ codes: [], at: 0 })
   const known = order.codes.filter((c) => byCode.has(c))
-  // A place that has just appeared goes to the end until the next ordering.
   const ordered = [...known, ...groups.map((g) => g.code).filter((c) => !known.includes(c))].map((c) => byCode.get(c)!)
-  // The pages turn by hand, so a row is never scrolled out of reach.
-  const [page, setPage] = useState(0)
-  const pages = Math.max(1, Math.ceil(ordered.length / REGION_PAGE))
-  const at = Math.min(page, pages - 1)
-  const shown = ordered.slice(at * REGION_PAGE, at * REGION_PAGE + REGION_PAGE)
+  const hasMore = ordered.length > REGION_INITIAL
+  const shown = expanded || !hasMore ? ordered : ordered.slice(0, REGION_INITIAL)
+
   useEffect(() => {
     const frozen = !!pinned || listHover.current || !!list.current?.contains(document.activeElement)
     setOrder((prev) => {
       if (prev.at && (frozen || Date.now() - prev.at < REGION_SORT_MS)) return prev
-      const now = placeGroups(nodes)
-      const mean = new Map(now.map((g) => [g.code, g.nodes.reduce((t, n) => t + minuteRate(n.id), 0)]))
-      const codes = [...now].sort((x, y) => STATUS_RANK[y.status] - STATUS_RANK[x.status] || mean.get(y.code)! - mean.get(x.code)!).map((g) => g.code)
+      const mean = new Map(groups.map((g) => [g.code, g.nodes.reduce((t, n) => t + minuteRate(n.id), 0)]))
+      const codes = [...groups].sort((x, y) => STATUS_RANK[y.status] - STATUS_RANK[x.status] || mean.get(y.code)! - mean.get(x.code)!).map((g) => g.code)
       return { codes, at: Date.now() }
     })
-    // Each push brings a new list, and so a chance to reorder.
-  }, [nodes, pinned])
+  }, [groups, pinned])
 
   useEffect(() => {
     if (!pinned) return
@@ -207,45 +224,38 @@ export function FleetGlobe({ nodes, beat, theme, connected, onOpen }: { nodes: N
     addEventListener("pointerdown", close)
     return () => removeEventListener("pointerdown", close)
   }, [pinned])
+
   const unpin = () => {
     const was = pinned
     setPinned(null)
     if (was?.by === "keyboard") stage.current?.querySelector<HTMLElement>(`[data-code="${was.code}"]`)?.focus()
   }
+
   return (
     <div className="globe-stage" ref={stage}>
       <div className="globe-frame">
         <Globe
           variant="hero"
-          nodes={nodes}
+          groups={groups}
           beat={beat}
           theme={theme}
           connected={connected}
           active={code}
-          follow={!!code && (code === focus || (pinned?.code === code && !!pinned.follow))}
+          follow={!!code}
           cardRef={card}
-          onHover={(c) => {
-            clearTimeout(clear.current)
-            if (c) setHover(c)
-            else clear.current = setTimeout(() => !inCard.current && setHover(null), 160)
-          }}
           onPick={(c, type) => {
             if (!c) return setPinned(null)
-            const g = byCode.get(c)
-            if (g && g.nodes.length === 1 && type === "mouse") return onOpen(g.nodes[0])
-            setPinned(pinned?.code === c ? null : { code: c, by: type })
+            setPinned((prev) => (prev?.code === c ? null : { code: c, by: type === "keyboard" ? "keyboard" : "pointer" }))
           }}
         />
-        {group && (
+        {group && pinned && (
           <GlobeCard
             key={group.code}
             cardRef={card}
             group={group}
             onOpen={onOpen}
-            pinned={pinned?.code === group.code ? (pinned.by === "keyboard" ? "keyboard" : "pointer") : null}
+            pinnedBy={pinned.by}
             onClose={unpin}
-            onEnter={() => { inCard.current = true; clearTimeout(clear.current) }}
-            onLeave={() => { inCard.current = false; setHover(null) }}
           />
         )}
         <div className="flow-key" aria-hidden="true">
@@ -257,13 +267,6 @@ export function FleetGlobe({ nodes, beat, theme, connected, onOpen }: { nodes: N
         <div className="hero-sub">
           <h2 id="region-title">{T("地区")}</h2>
           <span className="count-badge num">{groups.length}</span>
-          {pages > 1 && (
-            <div className="band-pager">
-              <span className="num" aria-live="polite">{T("{page} / {pages}", { page: at + 1, pages })}</span>
-              <button type="button" className="band-page" aria-label={T("上一页地区")} disabled={at === 0} onClick={() => setPage(at - 1)}><Icon name="chevron-left" size={14} /></button>
-              <button type="button" className="band-page" aria-label={T("下一页地区")} disabled={at === pages - 1} onClick={() => setPage(at + 1)}><Icon name="chevron-right" size={14} /></button>
-            </div>
-          )}
         </div>
         <ul
           ref={list}
@@ -280,20 +283,13 @@ export function FleetGlobe({ nodes, beat, theme, connected, onOpen }: { nodes: N
                 data-code={g.code}
                 data-status={g.status}
                 data-active={code === g.code ? "true" : undefined}
-                aria-haspopup={g.nodes.length > 1 ? "dialog" : undefined}
-                aria-expanded={g.nodes.length > 1 ? pinned?.code === g.code : undefined}
-                onPointerEnter={(e) => e.pointerType === "mouse" && setFocus(g.code)}
-                onPointerLeave={(e) => e.pointerType === "mouse" && setFocus(null)}
-                onFocus={() => setFocus(g.code)}
-                onBlur={() => setFocus(null)}
+                aria-haspopup="dialog"
+                aria-expanded={code === g.code}
                 onClick={(e) => {
-                  if (g.nodes.length === 1) return onOpen(g.nodes[0])
-                  setPinned({ code: g.code, by: e.detail === 0 ? "keyboard" : "pointer", follow: true })
+                  const by = e.detail === 0 ? "keyboard" : "pointer"
+                  setPinned((prev) => (prev?.code === g.code ? null : { code: g.code, by }))
                 }}
               >
-                {/* The name a screen reader gets is the row as it reads: the
-                    place, then the node and its status or the count, then the
-                    rates. A row that is not online says its status instead. */}
                 <span className="band-name">
                   <StatusDot status={g.status} />
                   <span className="band-name-text">{countryName(g.code)}</span>
@@ -308,6 +304,11 @@ export function FleetGlobe({ nodes, beat, theme, connected, onOpen }: { nodes: N
             </li>
           ))}
         </ul>
+        {hasMore && (
+          <button type="button" className="link-button band-more" aria-expanded={expanded} onClick={() => setExpanded((v) => !v)}>
+            {expanded ? T("收起地区") : T("显示全部 {n} 个地区", { n: ordered.length })}
+          </button>
+        )}
       </div>
     </div>
   )

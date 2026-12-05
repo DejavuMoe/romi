@@ -1,7 +1,8 @@
 // Holds the production stylesheets to the scale in styles/theme.css: every font
 // size, weight, line height, radius, duration and easing comes from a token,
-// spacing sits on the 2 px grid below 16 px and the 4 px grid above, and colours
-// are tokens outside the blocks that define them.
+// spacing sits on the 2 px grid below 16 px and the 4 px grid above, colours
+// are tokens outside the blocks that define them, and every token a rule reads
+// is one that exists.
 //
 //   node scripts/check_css_scale.mjs
 //
@@ -11,6 +12,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'styles')
+const ROOT = resolve(DIR, '..')
 // reset.css is adapted Tailwind Preflight (text, %, bolder and 0 line heights are
 // its job), so it is outside the scale.
 const EXEMPT = new Set(['reset.css'])
@@ -64,6 +66,25 @@ function declarations(css) {
 const problems = []
 const flag = (file, line, decl, why) => problems.push(`styles/${file}:${line}  ${decl}  - ${why}`)
 
+// Every custom property a stylesheet defines, and every one the components set
+// in a style attribute. A `var()` without a fallback that names neither reads
+// as nothing: a removed token keeps rendering as transparent or 0.
+const sources = []
+const walk = dir => {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === 'node_modules' || entry.name === 'dist') continue
+    const path = join(dir, entry.name)
+    if (entry.isDirectory()) walk(path)
+    else if (/\.tsx?$/.test(entry.name)) sources.push(readFileSync(path, 'utf8'))
+  }
+}
+for (const dir of ['web/src', 'admin/src', 'shared']) walk(join(ROOT, dir))
+const defined = new Set()
+for (const file of readdirSync(DIR).filter(f => f.endsWith('.css'))) {
+  for (const m of readFileSync(join(DIR, file), 'utf8').matchAll(/(--[a-z0-9-]+)\s*:/gi)) defined.add(m[1])
+}
+for (const text of sources) for (const m of text.matchAll(/["'`](--[a-z0-9-]+)["'`]\s*[:\],)]/gi)) defined.add(m[1])
+
 for (const file of FILES) {
   for (const { decl, line, stack } of declarations(readFileSync(join(DIR, file), 'utf8'))) {
     if (ALLOWED.get(file)?.has(decl)) continue
@@ -73,6 +94,7 @@ for (const file of FILES) {
     const value = decl.slice(colon + 1).trim().replace(/\s*!important$/, '')
     if (prop.startsWith('--')) continue
     const inTokens = stack.some(s => TOKEN_BLOCK.test(s))
+    if (prop === 'font' && !/^(inherit|initial|unset)$/.test(value)) flag(file, line, decl, 'font shorthand hides size and line height from the scale; set font-family, font-size and line-height')
     if (prop === 'font-size' && !/^var\(--fs-[a-z0-9]+\)$/.test(value) && !EM_SIZES.has(value)) flag(file, line, decl, 'font size off the type scale')
     if (prop === 'font-weight' && !WEIGHTS.has(value)) flag(file, line, decl, 'weight must be 400, 500, 600 or 700')
     if (prop === 'line-height' && !LINE.has(value)) flag(file, line, decl, 'line height must be a --lh token')
@@ -87,6 +109,7 @@ for (const file of FILES) {
     if (prop === 'animation-delay' && !/^(var\(--t[a-z-]*\)|calc\(.*var\(--t[a-z-]*\).*\)|0s?)$/.test(value)) flag(file, line, decl, 'delay must be built from --t tokens')
     if (/^(transition|animation)(-timing-function)?$/.test(prop) && /cubic-bezier|steps\(/.test(value)) flag(file, line, decl, 'easing must be an --ease token')
     if (!inTokens && /#[0-9a-f]{3,8}\b|\b(rgba?|hsla?)\(\s*\d/i.test(value)) flag(file, line, decl, 'colour must be a token')
+    for (const m of value.matchAll(/var\((--[a-z0-9-]+)\s*\)/gi)) if (!defined.has(m[1])) flag(file, line, decl, `${m[1]} is not defined by any stylesheet or component`)
   }
 }
 

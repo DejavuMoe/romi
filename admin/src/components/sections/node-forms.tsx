@@ -5,7 +5,7 @@ import { agentCommand, api, changes, DEFAULT_REPORT_INTERVAL, GIB, pendingEdits,
 import { parseDate } from "@/lib/calendar"
 import { bandwidthError, bandwidthMbps, quotaBytes, quotaText, switchBandwidthUnit, switchQuotaUnit, type QuotaUnit } from "@/lib/node-fields"
 import { type Settings } from "./common"
-import { nodeFacts, MeterRow, openNode, systemLine } from "../../../../web/src/components/Fleet"
+import { nodeFacts, MeterRow, systemLine } from "../../../../web/src/components/Fleet"
 import { QuotaBar, Ring } from "../../../../web/src/components/charts"
 import { Button, Check, Field, Input, Segmented, Select, Switch, Tabs, UnitInput } from "../../../../web/src/components/ui/controls"
 import { CodeBlock, CopyValue, Notice, toast } from "../../../../web/src/components/ui/feedback"
@@ -225,8 +225,8 @@ function Overview({ node, beat, onTab, threshold }: { node: Node; beat: number; 
   </div>
 }
 
-export function NodeInspector({ node, beat, initialTab = "overview", onClose, onOpen, onSaved, onDeleted, threshold, ...access }: {
-  node: Node; beat: number; initialTab?: InspectTab; onClose: () => void; onOpen: (node: Node) => void; onSaved: () => void; onDeleted: () => void
+export function NodeInspector({ node, beat, initialTab = "overview", onClose, onSaved, onDeleted, threshold, ...access }: {
+  node: Node; beat: number; initialTab?: InspectTab; onClose: () => void; onSaved: () => void; onDeleted: () => void
   threshold?: number
   site: string; canProvision: boolean; distributionAvailable: boolean
 }) {
@@ -255,8 +255,8 @@ export function NodeInspector({ node, beat, initialTab = "overview", onClose, on
     if (removed.current) { event.preventDefault(); requestAnimationFrame(() => document.getElementById("main")?.focus()) }
   }}
     head={<div className="inspector-head"><div className="inspector-where"><Region code={node.country} full />{!node.public && <span className="tag"><Icon name="lock" size={12} />{T("私有")}</span>}</div>
-      <DialogTitle>{node.name}</DialogTitle><div className="inspector-line"><StatusBadge node={node} beat={beat} /><span className="muted">{systemLine(node)}</span></div>
-      <a className="link-button inspector-open" href={"/admin/node/" + node.id} onClick={e => openNode(e, node, target => leave(() => onOpen(target)))}>{T("查看详情与历史")} <Icon name="arrow-up-right" size={14} /></a></div>}
+      <DialogTitle>{node.name}</DialogTitle><div className="inspector-line"><StatusBadge node={node} /><span className="muted">{systemLine(node)}</span></div>
+      <a className="link-button inspector-open" href={"/node/" + node.id}>{T("查看详情与历史")} <Icon name="arrow-up-right" size={14} /></a></div>}
     bar={<Tabs label={T("节点管理")} idPrefix="inspect" value={tab} onChange={changeTab} tabs={[
       { value: "overview", label: T("概览") }, { value: "settings", label: tabLabel(T("设置"), dirty.settings) }, { value: "billing", label: tabLabel(T("账单与流量"), dirty.billing) }, { value: "install", label: T("安装") },
     ]} />}>
@@ -272,9 +272,9 @@ export function NodeInspector({ node, beat, initialTab = "overview", onClose, on
   </Dialog>
 }
 
-export function CreateNode({ nodes, beat, site, canProvision, distributionAvailable, onClose, onOpen, onSaved }: {
-  nodes: Node[]; beat: number; site: string; canProvision: boolean; distributionAvailable: boolean
-  onClose: () => void; onOpen: (node: Node) => void; onSaved: () => void
+export function CreateNode({ nodes, site, canProvision, distributionAvailable, onClose, onInspect, onSaved }: {
+  nodes: Node[]; site: string; canProvision: boolean; distributionAvailable: boolean
+  onClose: () => void; onInspect: (node: Node) => void; onSaved: () => void
 }) {
   const [name, setName] = useState("")
   const [issued, setIssued] = useState<IssuedNode | null>(null)
@@ -303,7 +303,7 @@ export function CreateNode({ nodes, beat, site, canProvision, distributionAvaila
     subtitle={step === 1 && issued ? T("{name} · 接入标识 node-{id}", { name: issued.name, id: issued.id }) : undefined} onClose={close} className="add-flow"
     footer={step === 0 ? <><Button onClick={onClose}>{T("取消")}</Button><Button kind="primary" type="submit" form="add-node-form" busy={busy} disabled={!canProvision}>{T("添加")}</Button></> :
       step === 1 ? <><span className="foot-note">{T("关闭后可在节点的「安装」中重新获取命令")}</span><Button onClick={close}>{T("稍后安装")}</Button></> :
-      <><Button onClick={onClose}>{T("完成")}</Button><Button kind="primary" iconAfter="arrow-up-right" onClick={() => { onClose(); if (live) onOpen(live) }}>{T("查看节点")}</Button></>}>
+      <><Button onClick={onClose}>{T("完成")}</Button><Button kind="primary" iconAfter="arrow-up-right" onClick={() => { onClose(); if (live) onInspect(live) }}>{T("查看节点")}</Button></>}>
     {leaving && <Confirm title={T("还没安装就关闭？")} detail={T("令牌只显示这一次。关闭后要安装这个节点，需要在它的「安装」里换发新令牌。")} confirmLabel={T("仍然关闭")} danger={false}
       onClose={() => setLeaving(false)} onConfirm={onClose} />}
     <ol className="steps" aria-label={T("步骤")}>{[T("名称"), T("安装"), T("上线")].map((label, i) => <li key={label} data-state={i < step ? "done" : i === step ? "current" : "todo"} aria-current={i === step ? "step" : undefined}><span className="step-mark">{i < step ? <Icon name="check" size={12} /> : i + 1}</span><span>{label}</span></li>)}</ol>
@@ -312,7 +312,7 @@ export function CreateNode({ nodes, beat, site, canProvision, distributionAvaila
       {!distributionAvailable && <Notice tone="warn">{T("Hub 尚未配置经过验证的 Agent 本地分发；请先用原生安装器安装当前 romi 发行版，再复制安装命令。")}</Notice>}
       <div className="field"><span className="field-label">{T("安装命令")}</span><CodeBlock code={valid && distributionAvailable ? agentCommand(site, Number(interval)) : ""} disabled={!valid || !distributionAvailable} empty={T("请填写有效的上报间隔。")} label={T("复制命令")} /></div>
       <div className="waiting" role="status"><span className="radar" aria-hidden="true"><i /><i /><i /></span><div><p className="waiting-title">{T("等待 Agent 首次上报")}</p><p className="waiting-detail">{T("在节点上运行命令并输入令牌，上线后这里会自动更新。")}</p></div></div></div>}
-    {step === 2 && live && <div className="joined"><div className="joined-burst" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ "--k": i } as CSSProperties} />)}</div><div className="joined-card"><div className="joined-head"><StatusBadge node={live} beat={beat} /><Region code={live.country} full /></div>
+    {step === 2 && live && <div className="joined"><div className="joined-burst" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ "--k": i } as CSSProperties} />)}</div><div className="joined-card"><div className="joined-head"><StatusBadge node={live} /><Region code={live.country} full /></div>
       <p className="joined-meta">{systemLine(live)} · Agent {live.agent_version}</p><MeterRow label="CPU" pct={nodeFacts(live).cpu} detail={live.cpu_name} />
       <MeterRow label={T("内存")} pct={nodeFacts(live).mem} detail={live.metrics ? pair(live.metrics.mem_used, live.metrics.mem_total) : "—"} />
       <dl className="facts facts-2"><Fact label="IPv4"><CopyValue value={live.ipv4} label=" IPv4" /></Fact><Fact label={T("首次上报")}>{live.online_since ? dateTime(live.online_since * 1000) : dateTime(live.last_seen * 1000)}</Fact></dl></div></div>}

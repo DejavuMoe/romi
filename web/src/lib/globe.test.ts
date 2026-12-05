@@ -1,14 +1,16 @@
 import assert from "node:assert/strict"
 import { createGlobe, type Group } from "./globe.ts"
 
-// The globe runs here on stand-in canvases that count what is drawn: which way
-// it draws is chosen once, falls back to Canvas 2D without WebGL or when the
-// context is lost, and a frame's 2D work stays bounded either way.
+// The globe runs here on stand-in canvases that count what is drawn: WebGL
+// draws directly onto its own stacked canvas (never copied into 2D), idle spin
+// and flows stay within their frame budget, a static globe stops drawing
+// altogether, and a lost WebGL context falls back cleanly to Canvas 2D.
 
 type Counts = Record<string, number>
 const calls: Counts = {}
 const count = (name: string) => { calls[name] = (calls[name] || 0) + 1 }
 const reset = () => { for (const k in calls) delete calls[k] }
+let copiedGl = 0
 
 // A 2D context that keeps what is set on it and counts every call.
 function context2d(canvas: object) {
@@ -20,6 +22,7 @@ function context2d(canvas: object) {
     createLinearGradient: () => ({ addColorStop() {} }),
     createRadialGradient: () => ({ addColorStop() {} }),
     measureText: (text) => ({ width: String(text).length * 6 }),
+    drawImage: (src) => { if (src && typeof src === "object" && "gl" in src && (src as { gl: unknown }).gl) copiedGl++ },
   }
   return new Proxy(state, {
     get(target, prop) {
@@ -36,12 +39,11 @@ function context2d(canvas: object) {
   })
 }
 
-// Enough of WebGL 1 with blend min/max and instancing for the globe to choose it.
+// Enough of WebGL 1 with instancing (no EXT_blend_minmax required anymore).
 let glWanted = 0
 let glLost = false
 function webgl() {
   const extensions: Record<string, object> = {
-    EXT_blend_minmax: { MAX_EXT: 0x8008 },
     ANGLE_instanced_arrays: { vertexAttribDivisorANGLE() {}, drawArraysInstancedANGLE() { count("gl.drawInstanced") } },
     WEBGL_lose_context: { loseContext() {} },
   }
@@ -52,6 +54,7 @@ function webgl() {
     getAttribLocation: () => 0,
     isContextLost: () => glLost,
     drawArrays: () => count("gl.drawArrays"),
+    clear: () => count("gl.clear"),
   }
   return new Proxy({}, {
     get(_, prop) {
@@ -82,8 +85,8 @@ let reduced = false
 let frames: ((t: number) => void)[] = []
 const css: Record<string, string> = {
   "--map-day": "120,180,90", "--map-night": "40,60,90", "--map-dusk": "200,120,80", "--map-day-alpha": "0.6", "--map-night-alpha": "0.4",
-  "--globe-hi": "#f2f4f8", "--globe-lo": "#d8dde6", "--globe-rim": "rgba(0, 0, 0, 0.1)", "--globe-atmo": "#7aa2ff", "--globe-atmo-alpha": "0.2",
-  "--globe-back": "rgba(60, 70, 90, 0.25)", "--globe-grid": "rgba(0, 0, 0, 0.06)", "--map-glow": "#ffd27a",
+  "--globe-hi": "#f2f4f8", "--globe-lo": "#d8dde6", "--globe-rim": "rgba(0, 0, 0, 0.1)", "--globe-atmo": "122,162,255", "--globe-atmo-alpha": "0.2",
+  "--globe-back": "rgba(60, 70, 90, 0.25)", "--globe-grid": "rgba(0, 0, 0, 0.06)", "--map-glow": "255,210,122",
   "--flow-down": "#3b82f6", "--flow-up": "#f97316", "--flow-glow": "0",
   "--ok": "#22c55e", "--warn": "#eab308", "--bad": "#ef4444", "--surface": "#ffffff", "--text": "#111111", "--text-2": "#555555", "--line-2": "#cccccc",
   "--font-sans": "sans-serif",
@@ -105,84 +108,120 @@ Object.assign(globalThis, {
 })
 Object.defineProperty(globalThis, "performance", { value: { now: () => now }, configurable: true })
 
-const host = Object.assign(new EventTarget(), { getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 450 }) })
+function makeHost() {
+  const classes = new Set<string>()
+  return Object.assign(new EventTarget(), {
+    style: {} as Record<string, string>,
+    classList: { add: (c: string) => classes.add(c), remove: (c: string) => classes.delete(c), has: (c: string) => classes.has(c) },
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 450 }),
+  })
+}
 const group = (code: string, lon: number, lat: number, rx: number, tx: number): Group =>
   ({ code, lon, lat, nodes: [], status: "online", hot: false, online: 1, rx, tx })
 const groups = [group("DE", 10, 51, 6e6, 6e6), group("US", -98, 39, 4e6, 18e6), group("JP", 138, 36, 30e6, 9e6), group("CN", 104, 35, 12e6, 3e6)]
+const quietGroups = [group("DE", 10, 51, 0, 0), group("US", -98, 39, 0, 0)]
 
-function start() {
+function start(opts: { spin?: number; list?: Group[]; onPick?: (code: string | null, pointer: string) => void } = {}) {
   const main = new Canvas()
+  const glCanvas = new Canvas()
+  const host = makeHost()
   canvases.length = 0
+  canvases.push(glCanvas)
   frames = []
-  const engine = createGlobe(main as unknown as HTMLCanvasElement, host as unknown as HTMLElement, { variant: "hero", lon: 20, lat: 30, spin: -4.5 })
-  engine.setGroups(groups)
-  return engine
+  copiedGl = 0
+  const engine = createGlobe(main as unknown as HTMLCanvasElement, host as unknown as HTMLElement, {
+    variant: "hero",
+    glCanvas: glCanvas as unknown as HTMLCanvasElement,
+    lon: 20,
+    lat: 30,
+    spin: opts.spin ?? -4.5,
+    onPick: opts.onPick,
+  })
+  engine.setGroups(opts.list ?? groups)
+  return { engine, host, main, glCanvas }
 }
-// Runs `n` animation frames; returns how many drew.
-function run(n: number) {
-  let drawn = 0
+
+// Runs `n` 60Hz ticks and returns how many actual draws occurred.
+function run(engine: ReturnType<typeof createGlobe>, n: number) {
+  const before = engine.stats.draws
   for (let i = 0; i < n && frames.length; i++) {
     now += 1000 / 60
     const due = frames
     frames = []
-    const before = calls["2d.clearRect"] || 0
     for (const f of due) f(now)
-    if ((calls["2d.clearRect"] || 0) > before) drawn++
   }
-  return drawn
+  return engine.stats.draws - before
 }
 
-// Without WebGL every dot is a 2D shape, and WebGL is asked for only once.
+// Without WebGL the globe draws in Canvas 2D at a lean 15 fps budget.
 {
   glWanted = 0
   reset()
-  const engine = start()
-  assert.equal(run(60), 60)
-  assert.equal(calls["getContext.webgl2"], 1)
-  assert.equal(calls["getContext.webgl"], 1)
+  const { engine } = start()
+  run(engine, 2)
+  reset()
+  const draws = run(engine, 60)
+  assert.ok(draws > 10 && draws <= 16, `2D fallback draws/s: ${draws}`)
   assert.equal(calls["gl.drawArrays"], undefined)
-  assert.ok((calls["2d.arc"] || 0) / 60 > 500, `2D land dots: ${calls["2d.arc"]} arcs in 60 frames`)
+  assert.equal(engine.stats.backend, "2d")
+  assert.ok((calls["2d.arc"] || 0) / draws > 200, `2D land dots per draw: ${(calls["2d.arc"] || 0) / draws}`)
   engine.destroy()
-  console.log("without WebGL the globe draws in Canvas 2D")
+  console.log("without WebGL the globe falls back to Canvas 2D at 15 fps")
 }
 
-// With WebGL the land, lines and traffic leave the 2D canvas; what stays there
-// per frame is a few copies and the markers.
+// With WebGL the entire globe (body, land, flows, markers and cached label
+// atlas) renders on the single WebGL canvas at <= 25 fps with ZERO 2D canvas
+// work per frame, and recovers cleanly from context loss.
 {
   glWanted = 1
   glLost = false
   reset()
-  const engine = start()
-  run(2)
+  const { engine, glCanvas } = start()
+  run(engine, 4) // warm up label atlas
   reset()
-  assert.equal(run(60), 60)
-  assert.ok(calls["gl.drawArrays"] >= 60, "the land is drawn on the GPU")
-  assert.ok(calls["gl.drawInstanced"] >= 60, "the lines and traffic are drawn on the GPU")
-  const per = (name: string) => (calls[`2d.${name}`] || 0) / 60
-  assert.ok(per("arc") < 40, `2D arcs per frame: ${per("arc")}`)
-  assert.ok(per("drawImage") <= 2, `copies per frame: ${per("drawImage")}`)
-  // The markers' glow takes two gradients a frame; the lit ball three more only
-  // when it is painted again, as the sun moves across it (every few frames).
-  assert.ok(per("createRadialGradient") + per("createLinearGradient") < 3, `gradients per frame: ${per("createRadialGradient")}`)
-  const total = Object.entries(calls).filter(([k]) => k.startsWith("2d.")).reduce((t, [, n]) => t + n, 0) / 60
-  assert.ok(total < 250, `2D calls per frame: ${total}`)
+  copiedGl = 0
+  const draws = run(engine, 60)
+  assert.ok(draws >= 18 && draws <= 22, `WebGL hero draws/s: ${draws}`)
+  assert.equal(engine.stats.backend, "webgl")
+  assert.equal(copiedGl, 0, "WebGL canvas is never copied into the 2D canvas")
+  assert.ok((calls["gl.drawArrays"] || 0) >= draws * 3, "body + far/near dots drawn on GPU")
+  assert.ok((calls["gl.drawInstanced"] || 0) >= draws * 3, "graticule + flows + markers drawn on GPU")
+  assert.equal(calls["2d.clearRect"] || 0, 0, "zero 2D clearRect while WebGL is active")
+  assert.equal(calls["2d.createRadialGradient"] || 0, 0, "zero per-frame radial gradients")
+  assert.equal(calls["2d.fillText"] || 0, 0, "zero per-frame label fillText calls")
+  assert.equal(calls["2d.arc"] || 0, 0, "zero 2D arcs while WebGL is active")
 
-  // A lost context hands the drawing back to Canvas 2D until it is restored.
-  const gpu = canvases.find((c) => c.gl)!
+  // Context loss hands drawing back to 2D until restored.
   glLost = true
-  gpu.dispatchEvent(new Event("webglcontextlost", { cancelable: true }))
+  glCanvas.dispatchEvent(new Event("webglcontextlost", { cancelable: true }))
   reset()
-  run(10)
+  const lostDraws = run(engine, 20)
+  assert.ok(lostDraws >= 1 && lostDraws <= 6, `lost draws in 333ms: ${lostDraws}`)
   assert.equal(calls["gl.drawArrays"], undefined)
-  assert.ok((calls["2d.arc"] || 0) / 10 > 500, "lost: the land is drawn in 2D")
+  assert.ok((calls["2d.arc"] || 0) / lostDraws > 200, "lost: land drawn in 2D")
   glLost = false
-  gpu.dispatchEvent(new Event("webglcontextrestored"))
+  glCanvas.dispatchEvent(new Event("webglcontextrestored"))
   reset()
-  run(10)
-  assert.ok(calls["gl.drawArrays"] >= 10, "restored: the land is back on the GPU")
-  assert.ok((calls["2d.arc"] || 0) / 10 < 40)
+  const restoredDraws = run(engine, 20)
+  assert.ok(restoredDraws >= 5 && restoredDraws <= 9, `restored draws in 333ms: ${restoredDraws}`)
+  assert.ok((calls["gl.drawArrays"] || 0) >= restoredDraws * 3, "restored: back on GPU")
   engine.destroy()
-  console.log("with WebGL the land and traffic are drawn on the GPU, and a lost context falls back to 2D")
+  console.log("with WebGL the globe renders on one GPU canvas at 20 fps with zero 2D work and recovers from context loss")
+}
+
+// True idle: zero spin and zero traffic settles to 0 rAF callbacks and 0 draws
+// even when periodic beat() pushes arrive.
+{
+  glWanted = 1
+  glLost = false
+  reset()
+  const { engine } = start({ spin: 0, list: quietGroups })
+  assert.equal(run(engine, 1), 1, "draws initial frame")
+  engine.beat()
+  assert.equal(frames.length, 0, "idle globe schedules no further frames")
+  assert.equal(run(engine, 60), 0, "0 draws while idle")
+  engine.destroy()
+  console.log("static globe with zero traffic goes truly idle (0 draws)")
 }
 
 // Reduced motion draws one still picture and asks for no further frames.
@@ -191,11 +230,36 @@ function run(n: number) {
     glWanted = gl
     reduced = true
     reset()
-    const engine = start()
-    assert.equal(run(30), 1)
+    const { engine } = start()
+    assert.equal(run(engine, 30), 1)
     assert.equal(frames.length, 0)
     engine.destroy()
   }
   reduced = false
   console.log("reduced motion draws one frame, with or without WebGL")
+}
+
+// Touch never drags the globe; hover never triggers onPick; click does.
+{
+  glWanted = 1
+  glLost = false
+  const picks: (string | null)[] = []
+  const { engine, host } = start({ spin: 0, list: quietGroups, onPick: (c) => picks.push(c) })
+  run(engine, 1)
+  const pe = (type: string, init: Record<string, unknown>) => Object.assign(new Event(type), init)
+  // Touch drag does not enter dragging state or fire onPick.
+  host.dispatchEvent(pe("pointerdown", { button: 0, clientX: 400, clientY: 225, pointerType: "touch", pointerId: 1 }))
+  host.dispatchEvent(pe("pointermove", { clientX: 460, clientY: 225, pointerType: "touch", pointerId: 1 }))
+  assert.equal(host.classList.has("is-dragging"), false, "touch swipe never drags the globe")
+  host.dispatchEvent(pe("pointerup", { clientX: 460, clientY: 225, pointerType: "touch", pointerId: 1 }))
+  assert.equal(picks.length, 0, "touch swipe never picks")
+  // Mouse hover over empty/marker never fires onPick.
+  host.dispatchEvent(pe("pointermove", { clientX: 400, clientY: 225, pointerType: "mouse" }))
+  assert.equal(picks.length, 0, "hover never fires onPick")
+  // Mouse click fires onPick once.
+  host.dispatchEvent(pe("pointerdown", { button: 0, clientX: 400, clientY: 225, pointerType: "mouse", pointerId: 2 }))
+  host.dispatchEvent(pe("pointerup", { clientX: 400, clientY: 225, pointerType: "mouse", pointerId: 2 }))
+  assert.equal(picks.length, 1, "explicit click fires onPick")
+  engine.destroy()
+  console.log("touch never drags; hover never picks; click picks")
 }

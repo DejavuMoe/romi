@@ -8,10 +8,10 @@
 
 | Surface ID | 生产入口 | 操作 | 证据 |
 | --- | --- | --- | --- |
-| public | `/` | 地球两侧的状态带：左侧在线数、按数量分段的状态条与四个状态筛选键、可翻页的地区表，右侧实时速率与近三分钟走势、今日/本期/累计流量表；按名称/地区/系统搜索、卡片/列表切换、站点默认视图、节点搜索面板（`/`、⌘K 或 Ctrl+K）、中英文与明暗切换、地球与昼夜图、进入详情/登录；状态页未公开时显示登录提示 | `web/src/App.tsx`、`Fleet.tsx`、`Globe.tsx`、`DayMap.tsx`、`Palette.tsx`、`Shell.tsx` |
-| node-detail | `/node/{id}`、`/admin/node/{id}` | 资源（CPU、RAM/ZRAM、Swap（单独成图，无磁盘交换空间时不显示）、磁盘、进程、TCP/UDP）、监测（逐任务延迟、范围与丢包，可削峰）与流量（上传/下载）三个页签，各自时间窗；图表/表格、同步十字线与拖选缩放；实时读数（CPU、内存、磁盘、Swap 四项占比与下载、上传、连接、进程四项近三分钟走势；Swap 只计磁盘交换，未启用时显示“—”）、按类别的系统/处理器/带宽信息、账单与流量；登录后显示地址、接入标识、Agent 版本与备注；返回/深链 | `web/src/components/NodeDetail.tsx` |
+| public | `/` | 地球两侧的状态带：左侧 `在线数 / 总数`、按数量分段的状态条、只在有异常时出现的离线/重连中/未连接筛选键（全部在线时显示一枚静态的“全部在线”）、地区表（最多直接显示 8 个，更多时由“显示全部 {n} 个地区”展开，不分页），右侧实时速率与近三分钟走势、今日/本期/累计流量表；卡片（CPU、内存、磁盘横排读数）/列表切换、站点默认视图、顶栏唯一的节点搜索（`/`、⌘K 或 Ctrl+K 打开搜索面板）、中英文与明暗切换、地球与昼夜图、进入详情/登录；状态页未公开时显示登录提示 | `web/src/App.tsx`、`Fleet.tsx`、`Globe.tsx`、`DayMap.tsx`、`Palette.tsx`、`Shell.tsx` |
+| node-detail | `/node/{id}` | 页头直接放在画布上（无卡片外框、无小地球）；实时读数四格：CPU、内存、磁盘与网络（下载/上传合并为一张近三分钟走势），下方一行连接与进程摘要；按类别的系统/处理器/带宽信息，账单与流量三格；资源（CPU、RAM/ZRAM、Swap（单独成图，无磁盘交换空间时不显示）、磁盘、进程、TCP/UDP）、监测（逐任务延迟、范围与丢包，可削峰）与流量（上传/下载）三个页签，各自时间窗；图表/表格、同步十字线与拖选缩放；手机宽度（≤ 767px）下页签独占一行，时间范围改为下拉，图表/表格为仅图标的切换（保留可访问名称）；登录后在可折叠的“接入”中显示地址、接入标识、Agent 版本与备注；返回/深链 | `web/src/components/NodeDetail.tsx`、`styles/detail.css` |
 | login | `/admin/` 未登录态 | 账号密码（唯一登录方式）、错误提示、密码显示开关、语言与主题 | `admin/src/components/Login.tsx`、`auth.rs` |
-| nodes | `/admin/nodes` | 关注节点、按名称/地区/系统/IP/接入标识搜索、与公开页一致的四种状态筛选、每行的详情入口、资源/网络管理列表、双栈 IP 复制、Agent 版本、优先级；四页签检查器、新建/编辑/删除、带宽/协议、安装、轮换、流量修正与账单；三步添加等待首次上报 | `sections/nodes.tsx`、`sections/node-forms.tsx` |
+| nodes | `/admin/nodes` | 只做管理：关注节点、按名称/地区/系统/IP/接入标识搜索、与公开页一致的四种状态筛选、网络管理列表（无负载列、无详情按钮）、双栈 IP 复制、Agent 版本、优先级；点击行或“管理”打开四页签检查器，检查器内“查看详情与历史”进入 `/node/{id}`；旧地址 `/admin/node/{id}` 转到 `/admin/nodes` 并打开该节点的检查器；新建/编辑/删除、带宽/协议、安装、轮换、流量修正与账单；三步添加等待首次上报 | `sections/nodes.tsx`、`sections/node-forms.tsx` |
 | registration | 后台弹窗 | 开启/关闭注册窗口、复制短期命令、倒计时、窗口开启后新增节点列表；说明新节点默认公开、名称为随机的 `node-xxxxxx`、可在节点设置中修改 | `useRegisterWindow`、`RegisterDialog` |
 | probes | `/admin/ping` | 新增/编辑/删除 host:port、间隔、节点指派；节点可筛选，可全选、仅选在线或清空 | `sections/probes.tsx`；`api::save_ping_task` |
 | notifications | `/admin/notify` | Telegram/Webhook、凭据不回显、模板在光标处插入占位符与预览、Webhook 请求体 JSON 校验、按渠道测试且各渠道操作独立忙态、未保存禁用测试、提醒规则、节点离线开关 | `sections/notify.tsx`；`notify.rs` |
@@ -44,7 +44,9 @@
 
 - 实时徽章有四种读法：实时、每 5 秒刷新、数据延迟、已断开。实时连接断开后，要等一次轮询成功才显示「每 5 秒刷新」，在此之前显示已断开；提示条相应说明页面在轮询还是在重连。
 - 页面隐藏 30 秒后断开实时连接并停止轮询，重新显示时再连。
-- 公开页与后台节点页的搜索词和状态筛选在进入节点详情再返回时保留，重新加载页面后清空。
+- 地球只响应明确的点击：悬停只高亮标记并暂停桌面端自转，不打开卡片、不转动地球；点击标记或地区行固定卡片并转向该地区，进入详情只能经卡片内的节点按钮；只有鼠标能拖动地球，触摸不拖动。
+- 地球用单个 WebGL 画布绘制（无 WebGL 或上下文丢失时回退 Canvas 2D）：平时约 20 帧/秒，拖动或转向时随显示器刷新，静止且无动画时不绘制。
+- 公开页的状态筛选与后台节点页的搜索词和状态筛选在进入节点详情再返回时保留，重新加载页面后清空。
 - 检查器的四个页签各自保留未保存的输入；有修改的页签带标记，关闭检查器前先确认是否放弃。
 - 添加节点在显示一次性令牌的一步关闭时先确认；清除 Telegram Bot Token 前先确认。
 - 监测的节点选择按当前筛选结果全选、仅选在线或清空。
@@ -57,7 +59,7 @@
 - 加载占位就是真实的卡片与状态带，尺寸与数据到达后一致，加载期间页面不移动。
 - 切换卡片/列表、状态筛选或历史页签时，被切换的内容至少保留一屏高度（`.hold-view`），页面不因变短而回弹，按下的控件留在指针下。
 - 弹窗打开时滚动条槽位换成等宽的右内边距（`shared/gutter.ts` 测量），页面不移动。
-- 减少动画时停止呼吸点与环境动画，地球静止但照常绘制。
+- 减少动画时停止呼吸点与环境动画，地球静止。
 - 状态只有在线、重连中、离线、未连接四种叫法；日期统一为 `YYYY-MM-DD` 与 `YYYY-MM-DD HH:mm`。
 
 ## 接口映射
@@ -78,10 +80,10 @@
 
 ## 交互、可访问性与限制
 
-当前使用 React、表单控件（下拉是自绘的按钮加列表，键盘操作与原生一致；日期与文件仍用原生控件，外观按设计变量绘制）、Radix Dialog（弹窗、检查器与搜索面板）、CSS 实现的图标按钮提示、SVG 历史图，以及 canvas 地球与昼夜图（地球的陆地点、经纬网和流线在可用 WebGL 时由 WebGL 绘制，否则或上下文丢失时回退到 Canvas 2D；标记、涟漪与标签始终用 Canvas 2D）；有可见焦点、明暗主题、减少动画样式。
+当前使用 React、表单控件（下拉是自绘的按钮加列表，键盘操作与原生一致；日期与文件仍用原生控件，外观按设计变量绘制）、Radix Dialog（弹窗、检查器与搜索面板）、CSS 实现的图标按钮提示、SVG 历史图，以及 单画布 WebGL 地球（不可用时回退 Canvas 2D）与 canvas 昼夜图；有可见焦点、明暗主题、减少动画样式。
 节点详情的历史页签按 ARIA tabs 实现：整组只占一个 Tab 停留点，方向键与 Home/End 切换并环绕、焦点跟随；页签的 `aria-controls` 只指向页面中存在的面板，面板以 `aria-labelledby` 指回所选页签。
 公开卡片的链接只含节点名，点击卡片任意处都进入详情；状态、资源与账单数字作为卡片自身文字朗读，不被 `aria-label` 覆盖。
-状态块是可按下的按钮，卡片/列表是单选组；搜索面板用方向键选择、Enter 打开、Esc 关闭。
+状态筛选键是可按下的按钮，卡片/列表是单选组；搜索面板用方向键选择、Enter 打开、Esc 关闭。
 公开页的列表/卡片选择在详情往返时保留；节点顺序规则见[领域规则](../domain.md)。
 
 文案依据现有中文领域术语与实际接口；英文文本见 `shared/locale-en.ts`。状态页、节点详情和整个管理后台（登录、导航、节点管理，以及监测、通知、数据、安全和站点设置）的界面文字都经 `T()` 取词条，随所选语言显示中文或英文。语言跟随浏览器，可在顶栏切换并保存在本机，`<html lang>` 随之更新。
@@ -92,8 +94,8 @@
 
 | 界面 | 源码 | 验证 |
 | --- | --- | --- |
-| 状态页 | `web/src/App.tsx`、`web/src/components/`（`Fleet.tsx`、`Globe.tsx`、`DayMap.tsx`、`Palette.tsx`、`Shell.tsx`）、`shared/geo.ts` | `e2e/approved-v15.spec.mjs`、`public.spec.mjs`、`steady.spec.mjs` |
-| 节点详情 | `web/src/components/NodeDetail.tsx`、`charts.tsx` | `e2e/approved-v14.spec.mjs`、`navigation.spec.mjs` |
+| 状态页 | `web/src/App.tsx`、`web/src/components/`（`Fleet.tsx`、`Globe.tsx`、`DayMap.tsx`、`Palette.tsx`、`Shell.tsx`）、`web/src/lib/globe.ts`、`shared/geo.ts` | `e2e/approved-v15.spec.mjs`、`public.spec.mjs`、`steady.spec.mjs` |
+| 节点详情 | `web/src/components/NodeDetail.tsx`、`charts.tsx`、`styles/detail.css` | `e2e/approved-v14.spec.mjs`、`navigation.spec.mjs`、`hardening.spec.mjs` |
 | 登录与导航 | `admin/src/components/Login.tsx`、`Navigation.tsx`、`Admin.tsx` | `e2e/navigation.spec.mjs`、`admin.spec.mjs` |
 | 节点管理与检查器 | `admin/src/components/sections/nodes.tsx`、`node-forms.tsx` | `e2e/v15-admin.spec.mjs`、`approved-v14.spec.mjs` |
 | 监测、通知、数据、安全、设置 | `admin/src/components/sections/` | `e2e/v15-sections.spec.mjs`、`v16-restore.spec.mjs` |

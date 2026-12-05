@@ -1,10 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react"
 import { flushSync } from "react-dom"
 
 import { getLocale, subscribe } from "../../../shared/i18n.ts"
 import { readTheme, writeTheme, type Theme } from "./theme.ts"
 
-export const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches
+// One query for the page, read on every call: animated figures ask on every
+// render, and a fresh matchMedia each time is a style lookup each time.
+const motionQuery = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null
+export const reduceMotion = () => !!motionQuery?.matches
 
 export const cx = (...parts: unknown[]) => parts.filter(Boolean).join(" ")
 
@@ -66,13 +69,52 @@ export function useKept<V>(key: string, initial: V): [V, (next: V) => void] {
   return [value, (next: V) => { kept.set(key, next); setValue(next) }]
 }
 
+// One clock per interval for the whole page: every badge and local sky that
+// ticks each minute shares one timer and turns over in the same render.
+// The subscribe and read functions are made once per interval, so a caller
+// that renders again keeps its subscription and the timer keeps its phase.
+type Clock = { subscribe: (fn: () => void) => () => void; read: () => number }
+const clocks = new Map<number, Clock>()
+function clock(ms: number): Clock {
+  const held = clocks.get(ms)
+  if (held) return held
+  let now = Date.now()
+  let timer: ReturnType<typeof setInterval> | null = null
+  const listeners = new Set<() => void>()
+  const made: Clock = {
+    subscribe(fn) {
+      listeners.add(fn)
+      if (!timer) {
+        now = Date.now()
+        timer = setInterval(() => {
+          now = Date.now()
+          listeners.forEach((listener) => listener())
+        }, ms)
+      }
+      return () => {
+        listeners.delete(fn)
+        if (!listeners.size && timer) {
+          clearInterval(timer)
+          timer = null
+        }
+      }
+    },
+    // Nobody is listening while the first caller renders, so the time held
+    // may be old; it is renewed once it is a whole step old, never within one
+    // render.
+    read() {
+      if (!timer && Date.now() - now >= ms) now = Date.now()
+      return now
+    },
+  }
+  clocks.set(ms, made)
+  return made
+}
+
+/** The time now, refreshed every `ms`; callers with the same `ms` share one timer. */
 export function useNow(ms = 1000) {
-  const [now, setNow] = useState(Date.now)
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), ms)
-    return () => clearInterval(t)
-  }, [ms])
-  return now
+  const c = clock(ms)
+  return useSyncExternalStore(c.subscribe, c.read)
 }
 
 /** An element's content width, following it as it resizes. */

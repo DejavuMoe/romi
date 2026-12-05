@@ -61,7 +61,7 @@ test('the panel node list and a node page keep their switches under the pointer'
   const list = await page.evaluate(steady.pressInPlace, {})
   expect(list.pressed).toBeGreaterThan(0)
   expect(list.failures).toEqual([])
-  await page.goto(`/admin/node/${id}`)
+  await page.goto(`/node/${id}`)
   await expect(page.getByRole('tab', { name: '资源' })).toBeVisible()
   await settled(page)
   const detail = await page.evaluate(steady.pressInPlace, {})

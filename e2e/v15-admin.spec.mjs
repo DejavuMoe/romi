@@ -68,8 +68,9 @@ test('the three-step add flow creates one node and waits for its first report', 
     panel.online.add(nodes[0].id)
     await expect(dialog.getByRole('button', { name: '查看节点', exact: true })).toBeVisible()
     await dialog.getByRole('button', { name: '查看节点', exact: true }).click()
-    await expect(page).toHaveURL(new RegExp('/admin/node/' + nodes[0].id + '$'))
-    await expect(page.getByRole('button', { name: '管理节点', exact: true })).toBeVisible()
+    // The panel only manages: the new node opens in its inspector, on the list.
+    await expect(page).toHaveURL(/\/admin\/nodes$/)
+    await expect(page.getByRole('dialog', { name: 'New edge', exact: true })).toBeVisible()
   } finally { panel.close() }
 })
 
@@ -116,11 +117,17 @@ test('the palette jumps to a node, and its inspector has stable tabs and English
     const palette = page.getByRole('dialog', { name: '搜索', exact: true })
     await palette.getByRole('combobox').fill('Tokyo')
     await page.keyboard.press('Enter')
-    await expect(page).toHaveURL(/\/admin\/node\/\d+$/)
-    await page.getByRole('button', { name: '管理节点', exact: true }).click()
+    await expect(page).toHaveURL(/\/admin\/nodes$/)
     const inspector = page.getByRole('dialog', { name: 'Tokyo edge', exact: true })
-    await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect?.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))))
-    const opened = await inspector.boundingBox()
+    // The palette closes as the inspector opens: wait until the sheet is at rest.
+    await expect(page.getByRole('dialog', { name: '搜索', exact: true })).toHaveCount(0)
+    let opened
+    await expect.poll(async () => {
+      await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect?.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))))
+      const [before, after] = [await inspector.boundingBox(), (await page.waitForTimeout(100), await inspector.boundingBox())]
+      opened = after
+      return JSON.stringify(before) === JSON.stringify(after)
+    }).toBe(true)
     for (const name of ['设置', '账单与流量', '安装', '概览']) {
       await inspector.getByRole('tab', { name, exact: true }).click()
       await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect?.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))))
@@ -133,7 +140,7 @@ test('the palette jumps to a node, and its inspector has stable tabs and English
     }
     await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'English', exact: true }).click()
-    await page.getByRole('button', { name: 'Manage node', exact: true }).click()
+    await page.getByRole('button', { name: 'Manage Tokyo edge', exact: true }).click()
     for (const name of ['Settings', 'Billing and traffic', 'Install', 'Overview']) {
       await inspector.getByRole('tab', { name, exact: true }).click()
       const text = await inspector.innerText()

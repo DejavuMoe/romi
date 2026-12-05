@@ -394,17 +394,33 @@ export function Check({ checked, onChange, children, detail, disabled, name, val
 
 export type Option<V extends string> = { value: V; label?: ReactNode; icon?: IconName; status?: Connection; count?: number }
 
-/** A single choice among a few, drawn as a joined row. */
-export function Segmented<V extends string>({ options, value, onChange, label, size, className }: {
+/**
+ * A single choice among a few, drawn as a joined row. `scroll` is for more
+ * choices than the row may hold: each keeps the width of its words, the row
+ * scrolls sideways with the chosen one brought into view, and the chosen one
+ * carries its own plate instead of the shared sliding thumb, which assumes
+ * equal columns that fit.
+ */
+export function Segmented<V extends string>({ options, value, onChange, label, size, className, scroll }: {
   options: Option<V>[]
   value: V
   onChange: (next: V) => void
   label: string
   size?: "sm"
   className?: string
+  scroll?: boolean
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([])
+  const row = useRef<HTMLDivElement>(null)
   const index = Math.max(0, options.findIndex((o) => o.value === value))
+  // Only the row itself scrolls: scrollIntoView would move the page as well.
+  useLayoutEffect(() => {
+    const box = row.current, button = refs.current[index]
+    if (!scroll || !box || !button || box.scrollWidth <= box.clientWidth) return
+    const left = button.offsetLeft, right = left + button.offsetWidth
+    if (left < box.scrollLeft) box.scrollLeft = left - 4
+    else if (right > box.scrollLeft + box.clientWidth) box.scrollLeft = right - box.clientWidth + 4
+  }, [scroll, index])
   const move = (to: number) => {
     const next = (to + options.length) % options.length
     onChange(options[next].value)
@@ -412,7 +428,8 @@ export function Segmented<V extends string>({ options, value, onChange, label, s
   }
   return (
     <div
-      className={cx("segmented", size && `segmented-${size}`, className)}
+      ref={row}
+      className={cx("segmented", size && `segmented-${size}`, scroll && "segmented-scroll", className)}
       role="radiogroup"
       aria-label={label}
       style={{ "--count": options.length, "--index": index } as CSSProperties}
@@ -421,7 +438,7 @@ export function Segmented<V extends string>({ options, value, onChange, label, s
         if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); move(index - 1) }
       }}
     >
-      <span className="segmented-thumb" aria-hidden="true"></span>
+      {!scroll && <span className="segmented-thumb" aria-hidden="true"></span>}
       {options.map((o, i) => (
         <button
           key={o.value}

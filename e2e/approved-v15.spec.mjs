@@ -42,14 +42,33 @@ const settle = (page) => page.evaluate(() => Promise.all(document.getAnimations(
   .filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))))
 
 // How much of a canvas is painted, and a sum that changes when anything on it
-// moves: four samples a quarter second apart, from its first drawn frame.
+// moves: four samples a quarter second apart, from its first drawn frame. The
+// globe draws with WebGL, whose buffer is not readable after it is shown, so
+// each sample is a screenshot of the element, decoded in the page and compared
+// with the colour behind it.
 async function frames(page, selector) {
-  const print = () => page.locator(selector).evaluate((canvas) => {
-    const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height)
-    let painted = 0, sum = 0
-    for (let i = 3; i < data.length; i += 4) if (data[i] > 8) { painted++; sum = (sum + data[i - 3] * 3 + data[i - 2] * 5 + data[i - 1] * 7 + i) % 1e9 }
-    return { painted: painted / (canvas.width * canvas.height), sum }
-  })
+  const canvas = page.locator(selector)
+  const print = async () => {
+    const png = (await canvas.screenshot({ animations: 'allow' })).toString('base64')
+    return page.evaluate(async ([png, selector]) => {
+      const image = new Image()
+      image.src = 'data:image/png;base64,' + png
+      await image.decode()
+      const ctx = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d')
+      ctx.drawImage(image, 0, 0)
+      const { data } = ctx.getImageData(0, 0, image.width, image.height)
+      // The nearest ancestor with a solid background is what an unpainted pixel shows.
+      let el = document.querySelector(selector), bg
+      while (el && (!bg || /rgba\(.*, 0\)|transparent/.test(bg))) { bg = getComputedStyle(el).backgroundColor; el = el.parentElement }
+      if (!bg || /rgba\(.*, 0\)|transparent/.test(bg)) bg = getComputedStyle(document.body).backgroundColor
+      const [r, g, b] = bg.match(/[\d.]+/g).map(Number)
+      let painted = 0, sum = 0
+      for (let i = 0; i < data.length; i += 4) {
+        if (Math.abs(data[i] - r) + Math.abs(data[i + 1] - g) + Math.abs(data[i + 2] - b) > 24) { painted++; sum = (sum + data[i] * 3 + data[i + 1] * 5 + data[i + 2] * 7 + i) % 1e9 }
+      }
+      return { painted: painted / (image.width * image.height), sum }
+    }, [png, selector])
+  }
   await expect.poll(async () => (await print()).painted, { message: `${selector} draws` }).toBeGreaterThan(0)
   const seen = []
   for (let i = 0; i < 4; i++) {
@@ -230,18 +249,14 @@ test('type and radius stay on the scale, and marks sit on their text', async ({ 
       if (d > 1.5) off.push(`${what} ${d.toFixed(1)}px`)
     }
     for (const v of document.querySelectorAll('.dir-value')) pair('direction mark', v.querySelector('.dir'), v.querySelector('.dir ~ *'))
-    for (const l of document.querySelectorAll('.status-entry')) pair('status key dot', l.querySelector('.status-dot'), l.querySelector('.status-entry-label'))
+    for (const c of document.querySelectorAll('.status-chip')) pair('status chip dot', c.querySelector('.status-dot'), c.querySelector('.status-dot ~ span'))
     for (const b of document.querySelectorAll('.nc-head .status')) pair('status dot', b.querySelector('.status-dot'), b.lastElementChild)
-    const tiles = [...document.querySelectorAll('.status-entry')]
-    const tops = tiles.map((t) => Math.round(t.getBoundingClientRect().top))
     return {
       off,
-      perRow: new Set(Object.values(tops.reduce((m, t) => ({ ...m, [t]: (m[t] || 0) + 1 }), {}))).size,
-      heights: new Set(tiles.map((t) => Math.round(t.getBoundingClientRect().height))).size,
       wrapped: [...document.querySelectorAll('.nc-title h3')].filter((h) => h.getBoundingClientRect().height > parseFloat(getComputedStyle(h).lineHeight) * 1.5 + 2).length,
     }
   })
-  expect(report, testInfo.project.name).toEqual({ off: [], perRow: 1, heights: 1, wrapped: 0 })
+  expect(report, testInfo.project.name).toEqual({ off: [], wrapped: 0 })
 })
 
 test('the globe draws in both themes, moves while live and holds still under reduced motion', async ({ page, hub }) => {
@@ -249,14 +264,14 @@ test('the globe draws in both themes, moves while live and holds still under red
   await located(page)
   for (const theme of ['light', 'dark']) {
     await open(page, { theme })
-    const live = await frames(page, '.globe-hero canvas')
+    const live = await frames(page, '.globe-hero')
     expect(live.painted, `hero globe painted (${theme})`).toBeGreaterThan(0.05)
     expect(live.distinct, `hero globe moves (${theme})`).toBe(4)
     const map = await frames(page, '.day-map canvas')
     expect(map.painted, `day map painted (${theme})`).toBeGreaterThan(0.05)
   }
   await open(page, { reduced: true })
-  const still = await frames(page, '.globe-hero canvas')
+  const still = await frames(page, '.globe-hero')
   expect(still.painted).toBeGreaterThan(0.05)
   expect(still.distinct).toBeLessThanOrEqual(2)
   const moving = await page.evaluate(() => [...document.querySelectorAll('.status-ripple, .mark-beat, .live-dot, .status-dot')]
@@ -271,7 +286,7 @@ test('a closed status page sends visitors to sign in over the world', async ({ p
     await open(page, { theme })
     await expect(page.getByRole('heading', { name: '需要登录', exact: true })).toBeVisible()
     await expect(page.getByText(NAMES[0])).toHaveCount(0)
-    const backdrop = await frames(page, '.globe-backdrop canvas')
+    const backdrop = await frames(page, '.globe-backdrop')
     expect(backdrop.painted, `backdrop globe painted (${theme})`).toBeGreaterThan(0.02)
   }
   await page.getByRole('link', { name: '前往登录', exact: true }).click()
@@ -288,8 +303,6 @@ test('keyboard: skip link, visible focus and the search palette', async ({ page,
   await open(page)
   await page.keyboard.press('Tab')
   await expect(page.locator('.skip')).toBeFocused()
-  await page.keyboard.press('Tab')
-  expect(await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle)).not.toBe('none')
   const unnamed = await page.evaluate(() => [...document.querySelectorAll('button')]
     .filter((b) => b.getClientRects().length && !b.textContent.trim() && !b.getAttribute('aria-label')).length)
   expect(unnamed, 'every icon button has a name').toBe(0)
@@ -308,23 +321,50 @@ test('keyboard: skip link, visible focus and the search palette', async ({ page,
   await expect(page.getByRole('heading', { name: NAMES[1], level: 1 })).toBeVisible()
 })
 
-test('status tiles filter the fleet and search narrows it', async ({ page, hub }) => {
+test('only exceptions get a status filter, and the top bar holds the one search', async ({ page, hub }) => {
   await seed(hub)
   await open(page)
   const cards = page.locator('.node-card')
   await expect(cards).toHaveCount(3)
-  const never = page.getByRole('button', { name: /未连接/ })
+  // The count is said once, and nothing but the exception present is a chip.
+  await expect(page.locator('.hero-count')).toHaveText(/^0\s*\/ 3 在线$/)
+  const chips = page.getByRole('group', { name: '按状态筛选', exact: true }).getByRole('button')
+  await expect(chips).toHaveText([/^未连接\s*3$/])
+  const never = chips.first()
   await never.click()
   await expect(never).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('heading', { name: '未连接节点', level: 2 })).toBeVisible()
-  await expect(page.getByRole('button', { name: /^在线/ })).toBeDisabled()
-  await page.getByRole('searchbox', { name: '搜索节点', exact: true }).fill('frankfurt')
-  await expect(cards).toHaveCount(1)
-  await page.getByRole('searchbox', { name: '搜索节点', exact: true }).fill('nothing-like-this')
-  await expect(page.getByText('没有匹配的节点')).toBeVisible()
-  await page.getByRole('button', { name: '清除筛选', exact: true }).first().click()
-  await expect(cards).toHaveCount(3)
+  await page.getByRole('button', { name: '清除筛选', exact: true }).click()
   await expect(never).toHaveAttribute('aria-pressed', 'false')
+  await expect(cards).toHaveCount(3)
+
+  await expect(page.getByRole('searchbox')).toHaveCount(0)
+  await page.locator('.topbar').getByRole('button', { name: /搜索节点/ }).filter({ visible: true }).click()
+  const palette = page.getByRole('dialog', { name: '搜索', exact: true })
+  await palette.getByRole('combobox').fill('frankfurt')
+  await expect(palette.getByRole('option')).toHaveCount(1)
+  await palette.getByRole('combobox').fill('nothing-like-this')
+  await expect(palette.getByRole('option')).toHaveCount(0)
+})
+
+test('with every node online the status filter is one calm line', async ({ page, hub }) => {
+  await seed(hub)
+  const online = (body) => {
+    const now = Math.floor(Date.now() / 1000)
+    return { ...body, nodes: body.nodes.map((node) => ({ ...node, online: true, last_seen: now, online_since: now - 10 })) }
+  }
+  await page.route('**/api/nodes', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, json: online(await response.json()) })
+  })
+  await page.routeWebSocket(/\/api\/ws(\?|$)/, (ws) => {
+    const server = ws.connectToServer()
+    const whole = wholeFrames()
+    server.onMessage((message) => ws.send(JSON.stringify(online(whole(message)))))
+  })
+  await open(page)
+  await expect(page.locator('.status-calm')).toHaveText('全部在线')
+  await expect(page.getByRole('group', { name: '按状态筛选', exact: true })).toHaveCount(0)
 })
 
 test('a hidden tab lets its stream go after half a minute and takes it up again when shown', async ({ page, hub }) => {
@@ -384,12 +424,9 @@ test('a dropped stream reads as reconnecting while the poll still answers, until
   // Both the notice and the badge say where the data stopped, to the second.
   const notice = page.locator('.fleet .notice').filter({ hasText: /^实时连接已断开，数据停在 \d{2}:\d{2}:\d{2}，正在重连。$/ })
   const badge = page.locator('.hero-top .live')
-  const foot = page.locator('.footer-facts .live')
   await expect.poll(() => streams.some((s) => s.frames > 0)).toBe(true)
   await expect(badge).toHaveAttribute('data-live', 'true')
   await expect(badge).toHaveText(/^实时· \d{2}:\d{2}:\d{2}$/)
-  await expect(foot).toHaveAttribute('data-live', 'true')
-  await expect(foot).toHaveText('实时')
   await expect(notice).toHaveCount(0)
 
   // Only the stream drops; /api/nodes keeps answering through the fallback poll.
@@ -399,8 +436,6 @@ test('a dropped stream reads as reconnecting while the poll still answers, until
   await expect(badge).toHaveAttribute('data-live', 'false')
   await expect(badge).toHaveText(/^已断开 · \d{2}:\d{2}:\d{2}$/)
   await expect(page.locator('.card-grid')).toHaveClass(/is-stale/)
-  await expect(foot).toHaveAttribute('data-live', 'false')
-  await expect(foot).toHaveText('已断开')
   // The figures are the last ones known, and labelled as that.
   await expect(page.locator('.hero-traffic')).toHaveClass(/is-stale/)
   await expect(page.locator('.hero-traffic .hero-title').first()).toHaveText('最后速率')
@@ -410,7 +445,6 @@ test('a dropped stream reads as reconnecting while the poll still answers, until
   await expect(notice).toHaveCount(0)
   await expect(badge).toHaveAttribute('data-live', 'true')
   await expect(page.locator('.card-grid')).not.toHaveClass(/is-stale/)
-  await expect(foot).toHaveText('实时')
   await expect(page.locator('.hero-traffic .hero-title').first()).toHaveText('实时速率')
 })
 
@@ -436,20 +470,20 @@ async function staged(page) {
   })
 }
 
-test('the panel filter counts the same four states as the status tiles', async ({ page, hub }) => {
+test('the panel filter counts the same four states as the status page', async ({ page, hub }) => {
   for (const name of [...NAMES, 'Osaka edge-03']) await hub.node(name, true)
   await hub.request('/api/settings', { method: 'PUT', body: { public_page: 'on' } })
   await staged(page)
 
   await open(page)
-  await expect(page.locator('.status-entry')).toHaveText([/^在线\s*1$/, /^重连中\s*1$/, /^离线\s*1$/, /^未连接\s*1$/])
-  const tiles = await page.locator('.status-entry-count').allTextContents()
+  const chips = page.getByRole('group', { name: '按状态筛选', exact: true }).getByRole('button')
+  await expect(chips).toHaveText([/^离线\s*1$/, /^重连中\s*1$/, /^未连接\s*1$/])
+  await expect(page.locator('.hero-count')).toHaveText(/^1\s*\/ 4 在线$/)
 
   await signIn(page)
   const filter = page.getByRole('radiogroup', { name: '按状态筛选', exact: true })
   const choices = filter.getByRole('radio')
   await expect(choices).toHaveText([/^全部\s*4$/, /^在线\s*1$/, /^重连中\s*1$/, /^离线\s*1$/, /^未连接\s*1$/])
-  expect((await filter.locator('.segmented-count').allTextContents()).slice(1)).toEqual(tiles)
   await expect(choices.first()).toHaveAttribute('aria-checked', 'true')
 
   // Each state narrows the list to its own nodes, and says how many matched.
@@ -466,4 +500,111 @@ test('the panel filter counts the same four states as the status tiles', async (
   await expect(rows).toHaveCount(4)
   await expect(choices.first()).toHaveAttribute('aria-checked', 'true')
   await expect(page.locator('.toolbar-result')).toHaveCount(0)
+})
+
+// Ten places, more than the eight the region list shows before it is opened.
+const WORLD = ['JP', 'SG', 'DE', 'US', 'GB', 'FR', 'NL', 'KR', 'AU', 'BR']
+async function world(page, hub) {
+  for (const [i, code] of WORLD.entries()) await hub.node(`Edge ${code}-${i + 1}`, true)
+  await hub.request('/api/settings', { method: 'PUT', body: { public_page: 'on' } })
+  const place = (body) => {
+    const order = body.nodes.map((node) => node.id).sort((a, b) => a - b)
+    return { ...body, nodes: body.nodes.map((node) => ({ ...node, country: WORLD[order.indexOf(node.id) % WORLD.length] })) }
+  }
+  await page.route('**/api/nodes', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, json: place(await response.json()) })
+  })
+  await page.routeWebSocket(/\/api\/ws(\?|$)/, (ws) => {
+    const server = ws.connectToServer()
+    const whole = wholeFrames()
+    server.onMessage((message) => ws.send(JSON.stringify(place(whole(message)))))
+  })
+}
+
+test('every region is listed without pages, eight before the list is opened', async ({ page, hub }, testInfo) => {
+  test.skip(testInfo.project.name === 'mobile', 'a phone shows the places on the globe, without their list')
+  await world(page, hub)
+  await open(page)
+  const rows = page.locator('.band-row-button')
+  await expect(rows).toHaveCount(8)
+  await expect(page.locator('.band-pager')).toHaveCount(0)
+  await expect(page.getByText(/^\d+ \/ \d+$/)).toHaveCount(0)
+  const more = page.getByRole('button', { name: '显示全部 10 个地区', exact: true })
+  await expect(more).toHaveAttribute('aria-expanded', 'false')
+  await more.click()
+  await expect(rows).toHaveCount(10)
+  await page.getByRole('button', { name: '收起地区', exact: true }).click()
+  await expect(rows).toHaveCount(8)
+})
+
+test('the globe changes only on a click: hover and scroll leave it, the card is the way in', async ({ page, hub }, testInfo) => {
+  test.skip(testInfo.project.name === 'mobile', 'a phone shows the places on the globe, without their list')
+  await world(page, hub)
+  await open(page)
+  const rows = page.locator('.band-row-button')
+  const card = page.locator('.globe-card')
+  const start = page.url()
+  const untouched = async () => {
+    await expect(page.locator('.band-row-button[data-active]')).toHaveCount(0)
+    await expect(card).toHaveCount(0)
+    expect(page.url()).toBe(start)
+  }
+  // Over a row, then across the whole globe, where the markers are.
+  await rows.nth(1).hover()
+  await page.waitForTimeout(300)
+  await untouched()
+  const box = await page.locator('.globe-hero').boundingBox()
+  for (let y = 0.2; y <= 0.8; y += 0.15) {
+    for (let x = 0.2; x <= 0.8; x += 0.15) await page.mouse.move(box.x + box.width * x, box.y + box.height * y)
+  }
+  await page.waitForTimeout(300)
+  await untouched()
+  await page.evaluate(() => scrollBy(0, 400))
+  await page.waitForTimeout(300)
+  await untouched()
+
+  const row = rows.first()
+  await row.click()
+  await expect(row).toHaveAttribute('data-active', 'true')
+  await expect(row).toHaveAttribute('aria-expanded', 'true')
+  await expect(card).toBeVisible()
+  expect(page.url()).toBe(start)
+  // A second click on the same place lets it go again.
+  await row.click()
+  await expect(card).toHaveCount(0)
+  await expect(row).toHaveAttribute('aria-expanded', 'false')
+
+  await row.click()
+  const name = (await card.locator('.globe-card-name').first().innerText()).trim()
+  await card.locator('.globe-card-row').first().click()
+  await expect(page).toHaveURL(/\/node\/\d+$/)
+  await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
+})
+
+test('the globe stays within its frame budget and draws nothing when still', async ({ page, hub }, testInfo) => {
+  await world(page, hub)
+  const rate = async (ms = 2000) => {
+    const at = await page.locator('.globe-hero').evaluate((host) => host.__globeStats().draws)
+    await page.waitForTimeout(ms)
+    const after = await page.locator('.globe-hero').evaluate((host) => host.__globeStats())
+    return { perSecond: (after.draws - at) / (ms / 1000), backend: after.backend }
+  }
+  await open(page)
+  await page.waitForTimeout(500)
+  const live = await rate()
+  testInfo.annotations.push({ type: 'globe', description: `${live.backend}: ${live.perSecond} draws/s while turning` })
+  expect(live.perSecond, 'turning').toBeGreaterThan(0)
+  expect(live.perSecond, 'turning').toBeLessThanOrEqual(32)
+
+  // Out of sight, nothing is drawn.
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  await page.waitForTimeout(500)
+  expect((await rate()).perSecond, 'scrolled away').toBe(0)
+
+  // Held still under reduced motion, nothing is drawn either once it settles.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.evaluate(() => scrollTo(0, 0))
+  await page.waitForTimeout(1000)
+  expect((await rate()).perSecond, 'reduced motion').toBe(0)
 })

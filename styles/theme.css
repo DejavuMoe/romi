@@ -14,6 +14,16 @@
    - Motion: durations are --t-* tokens (120 ms to 2400 ms) and easings are
      --ease, --ease-out or --spring; no literal times or cubic-bezier values.
    - Colour: tokens only; hex and rgb() values live in the theme blocks.
+   - Surfaces by elevation, the same three levels in both themes:
+     L0 --bg is the canvas and every piece of chrome on it (top bar,
+     sidebar); L1 --surface is a card, band or panel, edged by
+     --shadow-card; L2 --surface-raised is what sits over a card or the page
+     (dialogs, menus, popovers, tooltips of content, the segmented thumb and
+     fields). --surface-2 is a hover or header inside a card; --surface-3 and
+     --surface-4 are sunken tracks, chips and wells. Navigation and list rows
+     do not become a card when chosen: hover is --fill-hover, the chosen one
+     --fill-selected. A tone never lifts a surface; it colours text, marks and
+     bars.
    - Traffic: download is --flow-down (blue) and upload is --flow-up (orange)
      in every chart, globe, card and list; direction is shown by the arrow only.
    - Icons are 12, 14, 16, 20 or 24 px.
@@ -79,15 +89,17 @@
 
 :root {
   color-scheme: light;
-  --bg: #f4f3ef;
-  --bg-raise: #efeee8;
-  --surface: #ffffff;
-  --surface-2: #f8f7f4;
-  --surface-3: #efede7;
-  --surface-4: #e6e3db;
-  --line: #e7e4dc;
-  --line-2: #dad6cb;
-  --line-3: #c3beb1;
+  --bg: #f4f4f2;
+  --surface: #fbfbfa;
+  --surface-raised: #ffffff;
+  --surface-2: #f6f6f4;
+  --surface-3: #ececea;
+  --surface-4: #e2e2de;
+  --line: #e5e4e0;
+  --line-2: #d8d7d2;
+  --line-3: #c1c0b9;
+  --fill-hover: color-mix(in srgb, var(--text) 5%, transparent);
+  --fill-selected: color-mix(in srgb, var(--accent) 9%, transparent);
   --text: #16171b;
   --text-2: #4d515b;
   --text-3: #646873;
@@ -113,6 +125,7 @@
   --focus: #5a44ee;
   --scrim: rgba(22, 20, 36, 0.42);
   --shadow-1: 0 1px 2px rgba(24, 22, 40, 0.05);
+  --shadow-card: 0 0 0 1px var(--line), 0 1px 2px rgba(20, 20, 28, 0.04);
   --shadow-2: 0 12px 32px -14px rgba(34, 28, 70, 0.24), 0 2px 6px -2px rgba(34, 28, 70, 0.08);
   --shadow-3: 0 28px 70px -20px rgba(34, 28, 70, 0.4), 0 8px 20px -8px rgba(34, 28, 70, 0.14);
 
@@ -155,12 +168,14 @@
 
 .dark {
   color-scheme: dark;
-  --bg: #07090d;
-  --bg-raise: #0b0e13;
-  --surface: #0f1218;
-  --surface-2: #13171e;
-  --surface-3: #1a1f28;
-  --surface-4: #232935;
+  --bg: #0a0c10;
+  --surface: #101319;
+  --surface-raised: #171b22;
+  --surface-2: #141820;
+  --surface-3: #1b2029;
+  --surface-4: #242a35;
+  --fill-hover: color-mix(in srgb, var(--text) 6%, transparent);
+  --fill-selected: color-mix(in srgb, var(--accent) 16%, transparent);
   --line: #1c212a;
   --line-2: #262c37;
   --line-3: #363d4a;
@@ -189,6 +204,7 @@
   --focus: #a193ff;
   --scrim: rgba(2, 3, 6, 0.66);
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-card: 0 0 0 1px var(--line), 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow-2: 0 18px 44px -16px rgba(0, 0, 0, 0.75), 0 2px 8px -2px rgba(0, 0, 0, 0.5);
   --shadow-3: 0 34px 90px -24px rgba(0, 0, 0, 0.9), 0 8px 24px -8px rgba(0, 0, 0, 0.6);
 
@@ -319,10 +335,10 @@ textarea:autofill,
 select:autofill {
   -webkit-text-fill-color: var(--text);
   caret-color: var(--accent);
-  box-shadow: inset 0 0 0 100px var(--surface);
+  box-shadow: inset 0 0 0 100px var(--surface-raised);
 }
 input:autofill:focus {
-  box-shadow: inset 0 0 0 100px var(--surface), var(--ring-focus);
+  box-shadow: inset 0 0 0 100px var(--surface-raised), var(--ring-focus);
 }
 input::-ms-reveal,
 input::-ms-clear,

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { T } from "../../shared/i18n.ts"
 import { Sidebar, MobileNavigation, SECTIONS } from "@/components/Navigation"
 import { Admin } from "@/components/Admin"
@@ -14,10 +14,14 @@ import { Empty, Notice, Skeleton, Toasts } from "../../web/src/components/ui/fee
 import { Icon } from "../../web/src/components/ui/icon"
 import { transition, useHotkey, useLocale, useTheme } from "../../web/src/lib/hooks"
 
-const NodeDetail = lazy(() => import("../../web/src/components/NodeDetail").then(m => ({ default: m.NodeDetail })))
 type Me = { authed: boolean; site_name: string; public_page: boolean; site: string; can_provision: boolean; distribution: { version: string; architecture: string } | null }
 
+// A node has no page of its own here. An old /admin/node/{id} link lands on the
+// list with that node's inspector open.
+const STALE_NODE = /^\/admin\/node\/(\d+)\/?$/
+const staleNode = Number(location.pathname.match(STALE_NODE)?.[1] || 0)
 function normalise(path: string) {
+  if (STALE_NODE.test(path)) return "/admin/nodes"
   return path === "/admin" || path === "/admin/" ? "/admin/nodes" : path.replace(/\/$/, "") || "/admin/nodes"
 }
 function usePath() {
@@ -55,7 +59,7 @@ export default function App() {
   const [notice, setNotice] = useState<LoginNotice>(takeNotice)
   const signedIn = useRef(false)
   const [palette, setPalette] = useState(false)
-  const [inspect, setInspect] = useState<{ id: number; tab: InspectTab } | null>(null)
+  const [inspect, setInspect] = useState<{ id: number; tab: InspectTab } | null>(() => staleNode ? { id: staleNode, tab: "overview" } : null)
   const [adding, setAdding] = useState(false)
   const [registering, setRegistering] = useState(false)
   const { nodes, admin, error, tick, updated, connected, refresh } = useNodes()
@@ -100,11 +104,8 @@ export default function App() {
   const canProvision = me.can_provision && !!provisioningSite(location.origin) && !!provisioningSite(site)
   const distributionAvailable = !!me.distribution
   const access = { site, canProvision, distributionAvailable }
-  const detailId = Number(path.match(/^\/admin\/node\/(\d+)$/)?.[1] || 0)
-  const detail = sorted.find(n => n.id === detailId)
   const section = SECTIONS.find(item => item.path === path) ?? SECTIONS[0]
   const managed = sorted.find(n => n.id === inspect?.id)
-  const open = (node: Node) => { setInspect(null); go("/admin/node/" + node.id) }
   const manage = (node: Node) => setInspect({ id: node.id, tab: "overview" })
   const navigate = (next: string, animate = true) => { setInspect(null); setAdding(false); setRegistering(false); go(next, animate) }
   async function signOut() {
@@ -114,16 +115,13 @@ export default function App() {
   const navigation = { path, go: navigate, siteName, account: String(reg.settings?.admin_username || T("管理员")),
     count: sorted.length, connected, updated, tone, beat: tick, onLogout: signOut }
   const items: PaletteItem[] = [
-    ...nodeItems(sorted, open),
+    ...nodeItems(sorted, manage),
     ...SECTIONS.map(item => ({ id: item.path, group: T("页面"), label: T(item.label), icon: item.icon, run: () => navigate(item.path, false) })),
     ...(canProvision ? [{ id: "add", group: T("操作"), label: T("添加节点"), icon: "plus" as const, run: () => setAdding(true) }] : []),
     ...(canProvision && distributionAvailable ? [{ id: "register", group: T("操作"), label: T("批量注册"), icon: "ticket" as const, run: () => setRegistering(true) }] : []),
     { id: "theme", group: T("操作"), label: theme === "dark" ? T("切换浅色主题") : T("切换深色主题"), icon: theme === "dark" ? "sun" : "moon", run: toggleTheme },
     { id: "logout", group: T("操作"), label: T("退出登录"), icon: "log-out", run: signOut },
   ]
-  // The bar names the section on every route. A node's page carries its own
-  // h1, so there the section name is not a second one.
-  const Title = detail ? "p" : "h1"
   return <>
     <a className="skip" href="#main" onClick={e => { e.preventDefault(); document.getElementById("main")?.focus() }}>{T("跳到主要内容")}</a>
     <div className="admin">
@@ -131,7 +129,7 @@ export default function App() {
       <div className="admin-main">
         <header className="admin-top">
           <MobileNavigation {...navigation} />
-          <div className="admin-title"><Title className="admin-title-text">{T(section.title)}</Title>
+          <div className="admin-title"><h1 className="admin-title-text">{T(section.title)}</h1>
             {section.path === "/admin/nodes" && <span className="count-badge num">{nodes ? sorted.length : "—"}</span>}
           </div>
           <div className="topbar-actions">
@@ -144,17 +142,14 @@ export default function App() {
         <main id="main" tabIndex={-1} className="admin-content">
           {error && nodes && <Notice tone="warn">{T(error)}</Notice>}
           {!nodes ? (error ? <Empty error title={T("暂时无法加载节点")} detail={T(error)} action={T("重试")} onAction={refresh} /> :
-            !detailId && section.path === "/admin/nodes" ? <NodesSkeleton /> : <Skeleton label={T("正在加载")} className="hero-skeleton" />) :
-            detailId ? (detail ? <Suspense fallback={<Skeleton label={T("正在加载")} className="hero-skeleton" />}>
-              <NodeDetail node={detail} beat={tick} admin theme={theme} backHref="/admin/nodes" onBack={() => navigate("/admin/nodes")} onManage={manage} threshold={Number(reg.settings?.notify_traffic) || 80} />
-            </Suspense> : <Empty title={T("节点不存在")} action={T("返回全部节点")} onAction={() => navigate("/admin/nodes")} />) :
-            section.path === "/admin/nodes" ? <Nodes nodes={sorted} beat={tick} updated={updated} connected={connected} settings={reg.settings} settingsError={reg.error} onRetrySettings={reg.retry} onInspect={manage} onOpen={open} onAdd={() => setAdding(true)} onRegister={() => setRegistering(true)} {...access} /> :
+            section.path === "/admin/nodes" ? <NodesSkeleton /> : <Skeleton label={T("正在加载")} className="hero-skeleton" />) :
+            section.path === "/admin/nodes" ? <Nodes nodes={sorted} updated={updated} connected={connected} settings={reg.settings} settingsError={reg.error} onRetrySettings={reg.retry} onInspect={manage} onAdd={() => setAdding(true)} onRegister={() => setRegistering(true)} {...access} /> :
             <Admin path={path} nodes={sorted} refresh={refresh} />}
         </main>
       </div>
     </div>
-    {managed && inspect && <NodeInspector key={managed.id} threshold={Number(reg.settings?.notify_traffic) || 80} node={managed} beat={tick} initialTab={inspect.tab} onClose={() => setInspect(null)} onOpen={open} onSaved={refresh} onDeleted={() => { setInspect(null); if (detailId === managed.id) navigate("/admin/nodes"); refresh() }} {...access} />}
-    {adding && <CreateNode nodes={sorted} beat={tick} onClose={() => setAdding(false)} onOpen={open} onSaved={refresh} {...access} />}
+    {managed && inspect && <NodeInspector key={managed.id} threshold={Number(reg.settings?.notify_traffic) || 80} node={managed} beat={tick} initialTab={inspect.tab} onClose={() => setInspect(null)} onSaved={refresh} onDeleted={() => { setInspect(null); refresh() }} {...access} />}
+    {adding && <CreateNode nodes={sorted} onClose={() => setAdding(false)} onInspect={manage} onSaved={refresh} {...access} />}
     {registering && <RegisterDialog nodes={sorted} beat={tick} reg={reg} onClose={() => setRegistering(false)} {...access} />}
     {palette && <Palette items={items} placeholder={T("搜索节点、页面或操作")} onClose={() => setPalette(false)} />}
     <Toasts />

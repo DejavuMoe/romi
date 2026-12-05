@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 
-import { place } from "../../../shared/geo.ts"
 import { T } from "../../../shared/i18n.ts"
-import { api, spark, type Node, type Spark } from "../lib/api"
+import { api, spark, type Node } from "../lib/api"
 import { bandwidth, bytes, continuousUptime, date, dateTime, expiry, MODES, osName, pair, price, probeStep, rateParts, tone, uptime } from "../lib/format"
 import { cx, plainClick, useNow } from "../lib/hooks"
-import { HistoryChart, HistoryTable, QuotaBar, Ring, Sparkline, type ChartKind, type ChartSeries, type ColumnKind } from "./charts"
+import { HistoryChart, HistoryTable, QuotaBar, Sparkline, type ChartKind, type ChartSeries, type ColumnKind } from "./charts"
 import { nodeFacts, outage } from "./Fleet"
-import { Globe } from "./Globe"
-import { Button, Segmented, Switch, Tabs } from "./ui/controls"
+import { Button, Segmented, Select, Switch, Tabs } from "./ui/controls"
 import { CopyValue, Empty, Notice, Skeleton } from "./ui/feedback"
 import { Icon, type IconName } from "./ui/icon"
 import { AnimatedNumber, Fact, LocalSky, Meter, Region, StatusBadge } from "./ui/status"
@@ -151,7 +149,18 @@ function useHistory(id: number, hours: number, series: "metrics" | "ping") {
   return { data: current || related ? state.data : null, error: current ? state.error : "", busy: !current || state.busy, retry: () => again.current() }
 }
 
-const CYCLE_DAYS: Record<string, number> = { monthly: 30, quarterly: 91, semiannual: 182, yearly: 365, biennial: 730, triennial: 1095 }
+function useNarrow() {
+  const query = "(max-width: 767px)"
+  const [narrow, setNarrow] = useState(() => matchMedia(query).matches)
+  useEffect(() => {
+    const mq = matchMedia(query)
+    const sync = () => setNarrow(mq.matches)
+    sync()
+    mq.addEventListener("change", sync)
+    return () => mq.removeEventListener("change", sync)
+  }, [])
+  return narrow
+}
 
 /**
  * Swap on disk, apart from ZRAM. The kernel's swap total counts ZRAM devices
@@ -166,167 +175,189 @@ function diskSwap(node: Node) {
 }
 
 /**
- * One reading on one line: what it is, its value now, how it stands (a meter
- * for a share of a whole, the last three minutes for what moves) and what it
- * is made of. The rows of a group share their columns, so values, graphs and
- * details line up. `off` names a value that does not exist on this node; it
+ * One live figure in its own tile: what it is, its value now, how it stands and
+ * what it is made of. `off` names a value that does not exist on this node; it
  * reads as a dash.
  */
-function Reading({ label, dir, value, unit, digits = 0, tone: t, detail, meter, trend, get, beat, color, off }: {
+function Reading({ label, value, unit = "%", digits = 0, tone: t, detail, graph, off }: {
   label: ReactNode
-  dir?: "down" | "up"
-  value: number | null
+  value: ReactNode | number | null
   unit?: string
   digits?: number
   tone?: string
   detail: ReactNode | (string | false | null | undefined)[]
-  meter?: number | null
-  trend?: Spark[]
-  get?: (p: Spark) => number | null | undefined
-  beat?: number
-  color?: string
+  graph: ReactNode
   off?: string | null
 }) {
   const parts = Array.isArray(detail) ? detail.filter(Boolean).join(" · ") : detail
   return (
     <div className="reading" data-tone={t}>
-      <span className="reading-label">
-        {dir && <span className="band-arrow" data-dir={dir} aria-hidden="true">{dir === "down" ? "↓" : "↑"}</span>}
-        {label}
-      </span>
+      <span className="reading-label">{label}</span>
       <span className="reading-value num">
         {value == null ? (
           <>—{off && <span className="sr-only">{off}</span>}</>
-        ) : (
+        ) : typeof value === "number" ? (
           <>
-            <AnimatedNumber key={unit} value={value} format={(v) => v.toFixed(digits)} />
-            {unit && <span className="unit">{unit}</span>}
+            <AnimatedNumber value={value} format={(v) => v.toFixed(digits)} />
+            <span className="unit">{unit}</span>
           </>
-        )}
+        ) : value}
       </span>
-      <span className="reading-graph">
-        {trend && get ? <Sparkline points={trend} get={get} beat={beat} height={28} color={color} /> : <Meter value={meter ?? null} />}
-      </span>
+      <span className="reading-graph">{graph}</span>
       <span className="reading-detail num">{parts}</span>
     </div>
   )
 }
 
+/** A rate with its arrow, its figure and its unit, as a tile shows it. */
+function Rate({ dir, value }: { dir: "down" | "up"; value: number | null }) {
+  const p = value == null ? null : rateParts(value)
+  return (
+    <span className="reading-rate" data-dir={dir}>
+      <span className="band-arrow" data-dir={dir} aria-hidden="true">{dir === "down" ? "↓" : "↑"}</span>
+      <span className="sr-only">{dir === "down" ? T("下载") : T("上传")} </span>
+      {p ? <>{p.value}<span className="unit">{p.unit}</span></> : "—"}
+    </span>
+  )
+}
+
 /**
- * What the node is doing now. Levels on the left, each a share of its whole;
- * what moves on the right, each with its last three minutes. Swap is on disk:
- * a row of its own, not part of the memory.
+ * What the node is doing now: three levels, each a share of its whole, and the
+ * network with its last three minutes. Connections and processes are counts
+ * without a whole, so they are one quiet line under the tiles.
  */
-function ReadingsPanel({ node, beat }: { node: Node; beat?: number }) {
+function ReadingsPanel({ node }: { node: Node }) {
   const f = nodeFacts(node)
   const m = f.m
   const never = f.status === "never"
   const pending = T("待上报")
   const trend = spark(node.id)
   const swap = diskSwap(node)
-  const swapOn = swap.total > 0
-  const rate = (v: number | null) => {
-    if (v == null) return { value: null }
-    const p = rateParts(v)
-    return { value: Number(p.value), unit: p.unit, digits: p.value.includes(".") ? 1 : 0 }
-  }
-  const rx = rate(m ? m.net_rx : null), tx = rate(m ? m.net_tx : null)
-  // The highest value in the live buffer, which holds the last three minutes.
-  const high = (key: "procs") => {
-    const values = trend.map((p) => p[key]).filter((v): v is number => v != null)
-    return values.length ? T("3 分钟最高 {n}", { n: Math.max(...values) }) : never ? pending : "—"
-  }
+  // Download and upload share one scale, so the two traces compare.
+  const top = Math.max(10, ...trend.flatMap((p) => [p.rx, p.tx]).filter((v): v is number => v != null).map((v) => v * 1.35))
+  const procs = trend.map((p) => p.procs).filter((v): v is number => v != null)
   return (
-    <section className="panel readings" aria-label={T("实时读数")}>
-      <div className="readings-group">
-        <Reading label="CPU" value={f.cpu} unit="%" tone={tone(f.cpu)} meter={f.cpu} detail={m ? T("负载 {load}", { load: m.load.map((v) => v.toFixed(2)).join(" · ") }) : never ? pending : "—"} />
-        <Reading label={T("内存")} value={f.mem} unit="%" tone={tone(f.mem)} meter={f.mem} detail={m ? [pair(m.mem_used, m.mem_total), (m.zram_total ?? 0) > 0 && `ZRAM ${bytes(m.zram_used ?? 0)}`] : node.mem_total ? bytes(node.mem_total) : pending} />
-        <Reading label="Swap" value={swapOn ? swap.pct : null} unit="%" tone={swapOn ? tone(swap.pct) : "muted"} meter={swap.pct} off={!swapOn && !never ? T("未启用") : null} detail={swapOn ? (swap.used != null ? pair(swap.used, swap.total) : bytes(swap.total)) : never ? pending : ""} />
-        <Reading label={T("磁盘")} value={f.disk} unit="%" tone={tone(f.disk)} meter={f.disk} detail={m ? pair(m.disk_used, m.disk_total) : node.disk_total ? bytes(node.disk_total) : pending} />
+    <section className="detail-live" aria-label={T("实时读数")}>
+      <div className="readings">
+        <Reading label="CPU" value={f.cpu} tone={tone(f.cpu)} graph={<Meter value={f.cpu} />} detail={m ? T("负载 {load}", { load: m.load.map((v) => v.toFixed(2)).join(" · ") }) : never ? pending : "—"} />
+        <Reading
+          label={T("内存")}
+          value={f.mem}
+          tone={tone(f.mem)}
+          graph={<Meter value={f.mem} />}
+          detail={m
+            ? [pair(m.mem_used, m.mem_total), (m.zram_total ?? 0) > 0 && `ZRAM ${bytes(m.zram_used ?? 0)}`, swap.total > 0 && swap.pct != null && `Swap ${swap.pct.toFixed(0)}%`]
+            : node.mem_total ? bytes(node.mem_total) : pending}
+        />
+        <Reading label={T("磁盘")} value={f.disk} tone={tone(f.disk)} graph={<Meter value={f.disk} />} detail={m ? pair(m.disk_used, m.disk_total) : node.disk_total ? bytes(node.disk_total) : pending} />
+        <Reading
+          label={T("网络")}
+          value={m ? <span className="reading-rates"><Rate dir="down" value={m.net_rx} /><Rate dir="up" value={m.net_tx} /></span> : null}
+          graph={
+            <span className="reading-flow">
+              <Sparkline points={trend} get={(p) => p.rx} max={top} fixed height={32} color="var(--flow-down)" />
+              <Sparkline points={trend} get={(p) => p.tx} max={top} fixed height={32} color="var(--flow-up)" />
+            </span>
+          }
+          detail={never ? pending : `${T("今日")} ↓ ${bytes(node.day_rx)} · ↑ ${bytes(node.day_tx)}`}
+        />
       </div>
-      <div className="readings-group">
-        <Reading dir="down" label={T("下载")} value={rx.value} unit={rx.unit} digits={rx.digits} trend={trend} get={(p) => p.rx} beat={beat} color="var(--flow-down)" detail={never ? pending : T("今日 {size}", { size: bytes(node.day_rx) })} />
-        <Reading dir="up" label={T("上传")} value={tx.value} unit={tx.unit} digits={tx.digits} trend={trend} get={(p) => p.tx} beat={beat} color="var(--flow-up)" detail={never ? pending : T("今日 {size}", { size: bytes(node.day_tx) })} />
-        <Reading label={T("连接")} value={m ? m.tcp + m.udp : null} trend={trend} get={(p) => p.tcp} beat={beat} color="var(--trend)" detail={m ? `TCP ${m.tcp} · UDP ${m.udp}` : never ? pending : "—"} />
-        <Reading label={T("进程")} value={m ? m.procs : null} trend={trend} get={(p) => p.procs} beat={beat} color="var(--trend)" detail={high("procs")} />
-      </div>
+      {m && (
+        <p className="readings-strip num">
+          <span>TCP <b>{m.tcp}</b></span>
+          <span className="strip-sep" aria-hidden="true">·</span>
+          <span>UDP <b>{m.udp}</b></span>
+          <span className="strip-sep" aria-hidden="true">·</span>
+          <span>{T("进程")} <b>{m.procs}</b></span>
+          {procs.length > 0 && (
+            <>
+              <span className="strip-sep" aria-hidden="true">·</span>
+              <span>{T("3 分钟最高 {n}", { n: Math.max(...procs) })}</span>
+            </>
+          )}
+        </p>
+      )}
     </section>
   )
 }
 
-/** What the machine is, by kind. Sizes are read with their use in the readings. */
-function NodeSpecs({ node }: { node: Node }) {
-  const pending = T("待上报")
-  const join = (...xs: (string | false | 0 | undefined)[]) => xs.filter(Boolean).join(" · ")
+/** What the machine is, on one line: system, processor, shape and link. */
+function specLine(node: Node) {
+  const bw = node.bandwidth_down && node.bandwidth_up
+    ? `↓ ${bandwidth(node.bandwidth_down)} / ↑ ${bandwidth(node.bandwidth_up)}`
+    : node.bandwidth_down
+      ? `↓ ${bandwidth(node.bandwidth_down)}`
+      : node.bandwidth_up
+        ? `↑ ${bandwidth(node.bandwidth_up)}`
+        : ""
+  const machine = [node.os && osName(node.os), node.cpu_name, node.cpu_cores && `${node.cpu_cores} vCPU`, node.arch, node.virt && node.virt.toUpperCase()].filter(Boolean)
+  return [...(machine.length ? machine : [T("等待首次上报")]), bw].filter(Boolean).join(" · ")
+}
+
+/**
+ * What the node costs and what it has moved, as three equal cells: the bill,
+ * this period's allowance, and the total with how it is counted.
+ */
+function BillingTrafficPanel({ node }: { node: Node }) {
+  const exp = expiry(node)
   return (
-    <dl className="detail-specs">
-      <div className="spec">
-        <dt>{T("系统")}</dt>
-        <dd>{node.os ? osName(node.os) : pending}</dd>
-        <dd className="spec-sub">{join(node.kernel, node.virt && node.virt.toUpperCase()) || "—"}</dd>
+    <section className="panel billing" aria-labelledby="billing-title">
+      <h2 id="billing-title" className="panel-title"><Icon name="wallet" size={16} />{T("账单与流量")}</h2>
+      <div className="billing-grid">
+        <div className="billing-cell">
+          <span className="billing-label">{T("账单")}</span>
+          <strong className="billing-value num">{price(node)}</strong>
+          <span className="billing-sub num">
+            <span className="tag" data-tone={exp.tone === "muted" ? undefined : exp.tone}>{exp.text}</span>
+            {node.expires_at && <span>{T("{date} 到期", { date: date(node.expires_at) })}</span>}
+          </span>
+        </div>
+        <div className="billing-cell billing-quota"><QuotaBar node={node} /></div>
+        <div className="billing-cell">
+          <span className="billing-label">{T("累计")}</span>
+          <strong className="billing-value billing-totals num">
+            <span className="billing-flow">
+              <span className="band-arrow" data-dir="down" aria-hidden="true">↓</span>
+              <span className="sr-only">{T("下载")} </span>
+              {bytes(node.total_rx)}
+            </span>
+            <span className="billing-sep" aria-hidden="true">·</span>
+            <span className="billing-flow">
+              <span className="band-arrow" data-dir="up" aria-hidden="true">↑</span>
+              <span className="sr-only">{T("上传")} </span>
+              {bytes(node.total_tx)}
+            </span>
+          </strong>
+          <span className="billing-sub">{T("流量计算方式")} · {T(MODES[node.traffic_mode] ?? MODES.sum)}</span>
+        </div>
       </div>
-      <div className="spec">
-        <dt>{T("处理器")}</dt>
-        <dd>{node.cpu_name || pending}</dd>
-        <dd className="spec-sub num">{join(node.cpu_cores && `${node.cpu_cores} vCPU`, node.arch) || "—"}</dd>
-      </div>
-      <div className="spec">
-        <dt>{T("带宽")}</dt>
-        <dd className="num">↓ {bandwidth(node.bandwidth_down)}</dd>
-        <dd className="num">↑ {bandwidth(node.bandwidth_up)}</dd>
-      </div>
-    </dl>
+    </section>
   )
 }
 
 /**
- * What the node costs and what it has moved this period, across one row: the
- * bill, the period's allowance, then how traffic is counted and its total.
- * Today's traffic is with the rates; the reset day is under the allowance.
+ * Addresses, the access id, the Agent's release and the note, for the signed-in
+ * only. A reference, not a reading: folded away on a phone.
  */
-function BillingTrafficPanel({ node, threshold }: { node: Node; threshold: number }) {
-  const exp = expiry(node)
-  const days = CYCLE_DAYS[node.billing_cycle] || 30
-  const left = exp.days == null ? null : Math.max(0, exp.days)
-  return (
-    <section className="panel billing-panel" aria-labelledby="billing-title">
-      <h2 id="billing-title" className="panel-title"><Icon name="wallet" size={16} />{T("账单与流量")}</h2>
-      <div className="billing-grid">
-        <div className="billing-main">
-          <Ring value={left ?? days} max={days} size={56} stroke={5} tone={exp.tone === "bad" ? "bad" : exp.tone === "warn" ? "warn" : exp.days == null ? "muted" : "accent"}>
-            {exp.days == null ? "∞" : exp.days < 0 ? "!" : <>{exp.days}<span className="ring-unit">{T("天")}</span></>}
-          </Ring>
-          <div className="billing-text">
-            <strong className="num">{price(node)}</strong>
-            <span className={`ink-${exp.tone}`}>{exp.text}</span>
-            {node.expires_at && <span className="muted num">{T("{date} 到期", { date: date(node.expires_at) })}</span>}
-          </div>
-        </div>
-        <div className="billing-quota"><QuotaBar node={node} threshold={threshold} /></div>
-        <dl className="facts billing-facts">
-          <Fact label={T("流量计算方式")}>{T(MODES[node.traffic_mode] ?? MODES.sum)}</Fact>
-          <Fact label={T("累计")}><span className="num">↓ {bytes(node.total_rx)} · ↑ {bytes(node.total_tx)}</span></Fact>
-        </dl>
-      </div>
-    </section>
-  )
-}
-
-/** Addresses, the Agent's release, the access id and the note: the panel's alone. */
-function AccessPanel({ node }: { node: Node }) {
+function AccessDisclosure({ node }: { node: Node }) {
   // The address the Agent connected from stands in for a family it did not report.
   const v6 = node.ip?.includes(":")
+  const [open, setOpen] = useState(() => matchMedia("(min-width: 768px)").matches)
   return (
-    <section className="panel" aria-labelledby="access-title">
-      <h2 id="access-title" className="panel-title"><Icon name="key-round" size={16} />{T("接入")}</h2>
-      <dl className="facts facts-4">
+    <details className="access" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary className="access-summary">
+        <Icon name="key-round" size={14} />
+        <span>{T("接入信息")}</span>
+        <Icon name="chevron-down" size={14} className="access-chevron" />
+      </summary>
+      <dl className="access-list">
         <Fact label="IPv4"><CopyValue value={node.ipv4 || (v6 ? undefined : node.ip)} label=" IPv4" /></Fact>
         <Fact label="IPv6"><CopyValue value={node.ipv6 || (v6 ? node.ip : undefined)} label=" IPv6" /></Fact>
         <Fact label={T("接入标识")}><CopyValue value={`node-${node.id}`} label={T("接入标识")} /></Fact>
         <Fact label={T("Agent 版本")} mono>{node.agent_version || T("未上报")}</Fact>
         {node.remark && <Fact wide label={T("备注")}>{node.remark}</Fact>}
       </dl>
-    </section>
+    </details>
   )
 }
 
@@ -338,7 +369,9 @@ function HistorySection({ node, admin }: { node: Node; admin: boolean }) {
   const [hover, setHover] = useState<number | null>(null)
   const [asTable, setAsTable] = useState(false)
   const [smooth, setSmooth] = useState(false)
-  const hours = ranges[tab]
+  const available = tab === "latency" ? LATENCY_RANGES : admin ? ADMIN_RANGES : RANGES
+  const hours = available.some((r) => r.hours === ranges[tab]) ? ranges[tab] : available[Math.min(2, available.length - 1)].hours
+  const narrow = useNarrow()
   const { data, error, busy, retry } = useHistory(node.id, hours, tab === "latency" ? "ping" : "metrics")
   // Held as times rather than sample positions, so the minute refresh leaves it
   // on the same moments. It belongs to one tab and range.
@@ -346,7 +379,6 @@ function HistorySection({ node, admin }: { node: Node; admin: boolean }) {
   const [zoomAt, setZoomAt] = useState<{ view: string; range: [number, number] } | null>(null)
   const zoom = zoomAt?.view === view ? zoomAt.range : null
   const setZoom = (range: [number, number] | null) => setZoomAt(range ? { view, range } : null)
-  const available = tab === "latency" ? LATENCY_RANGES : admin ? ADMIN_RANGES : RANGES
 
   const metrics = data?.metrics ?? []
   const ping = data?.ping ?? []
@@ -548,13 +580,25 @@ function HistorySection({ node, admin }: { node: Node; admin: boolean }) {
         <h2 id="history-title" className="section-title">{T("历史")}</h2>
         <Tabs tabs={tabs} value={tab} onChange={setTab} label={T("历史类型")} idPrefix="history" />
         <div className="history-tools">
-          <Segmented
-            size="sm"
-            label={T("时间范围")}
-            value={String(hours)}
-            onChange={(v) => setRanges({ ...ranges, [tab]: Number(v) })}
-            options={available.map((r) => ({ value: String(r.hours), label: T(r.label) }))}
-          />
+          {narrow ? (
+            <Select
+              className="history-range-select"
+              aria-label={T("时间范围")}
+              value={String(hours)}
+              onChange={(e) => setRanges({ ...ranges, [tab]: Number(e.target.value) })}
+            >
+              {available.map((r) => <option key={r.hours} value={String(r.hours)}>{T(r.label)}</option>)}
+            </Select>
+          ) : (
+            <Segmented
+              size="sm"
+              scroll={available.length > 4}
+              label={T("时间范围")}
+              value={String(hours)}
+              onChange={(v) => setRanges({ ...ranges, [tab]: Number(v) })}
+              options={available.map((r) => ({ value: String(r.hours), label: T(r.label) }))}
+            />
+          )}
           {tab === "latency" && <Switch checked={smooth} onChange={setSmooth} label={T("平滑")} />}
           <Segmented
             size="sm"
@@ -588,58 +632,55 @@ function HistorySection({ node, admin }: { node: Node; admin: boolean }) {
 
 /**
  * One node: what it is, what it is doing now, the billing period and its
- * history. The panel passes `admin` for the long ranges and the fields only it
- * receives.
+ * history. `admin` enables the long ranges and the access disclosure.
  */
-export function NodeDetail({ node, beat, theme, admin = false, onBack, backLabel, backHref = "/", onManage, threshold = 80 }: {
+export function NodeDetail({ node, admin = false, onBack }: {
   node: Node
-  beat?: number
-  theme?: string
   admin?: boolean
   onBack: () => void
-  backLabel?: string
-  backHref?: string
-  onManage?: (node: Node) => void
-  threshold?: number
 }) {
   const f = nodeFacts(node)
-  const at = place(node.country)
   const down = outage(node)
   const m = f.m
   return (
     <article className="detail" data-status={f.status}>
-      <a className="back-link" href={backHref} onClick={(e) => { if (!plainClick(e)) return; e.preventDefault(); onBack() }}>
+      <a className="back-link" href="/" onClick={(e) => { if (!plainClick(e)) return; e.preventDefault(); onBack() }}>
         <Icon name="arrow-left" size={16} />
-        {backLabel ?? T("全部节点")}
+        {T("全部节点")}
       </a>
       <header className="detail-head">
         <div className="detail-id">
-          <div className="detail-where">
+          <div className="detail-title-row">
             {node.country ? <Region code={node.country} full /> : <span className="muted">{T("未定位")}</span>}
+            <h1 className="detail-name">{node.name}</h1>
+            <StatusBadge node={node} />
             <LocalSky code={node.country} text />
             {admin && !node.public && <span className="tag"><Icon name="lock" size={12} />{T("私有")}</span>}
           </div>
-          <h1 className="detail-name">{node.name}</h1>
-          <p className="detail-line num">
-            <StatusBadge node={node} beat={beat} />
-            <span>{T("连续在线")} <b>{continuousUptime(node)}</b></span>
-            <span>{T("本次启动")} <b>{m ? uptime(m.uptime) : "—"}</b></span>
-            {!node.online && node.last_seen > 0 && <span>{T("最后上报")} <b>{dateTime(node.last_seen * 1000)}</b></span>}
-          </p>
-          {onManage && (
-            <div className="detail-actions">
-              <Button kind="primary" icon="sliders-horizontal" onClick={() => onManage(node)}>{T("管理节点")}</Button>
+          <p className="detail-specs num">{specLine(node)}</p>
+        </div>
+        <dl className="detail-kpis num">
+          <div className="detail-kpi">
+            <dt>{T("连续在线")}</dt>
+            <dd>{continuousUptime(node)}</dd>
+          </div>
+          <div className="detail-kpi">
+            <dt>{T("本次启动")}</dt>
+            <dd>{m ? uptime(m.uptime) : "—"}</dd>
+          </div>
+          {!node.online && node.last_seen > 0 && (
+            <div className="detail-kpi">
+              <dt>{T("最后上报")}</dt>
+              <dd>{dateTime(node.last_seen * 1000)}</dd>
             </div>
           )}
-        </div>
-        <NodeSpecs node={node} />
-        {at && <Globe variant="detail" nodes={[node]} lon={at[0]} lat={at[1]} size={136} theme={theme} beat={beat} />}
+        </dl>
       </header>
       {down && <Notice tone={down.tone} icon={down.tone === "bad" ? "wifi-off" : "loader-circle"}>{T("{text}。历史数据仍可查看。", { text: down.text })}</Notice>}
       {f.status === "never" && <Notice icon="clock">{T("此节点还没有上报。安装 Agent 后，实时数据和历史会显示在这里。")}</Notice>}
-      <ReadingsPanel node={node} beat={beat} />
-      <BillingTrafficPanel node={node} threshold={threshold} />
-      {admin && <AccessPanel node={node} />}
+      <ReadingsPanel node={node} />
+      <BillingTrafficPanel node={node} />
+      {admin && <AccessDisclosure node={node} />}
       <HistorySection key={node.id} node={node} admin={admin} />
     </article>
   )

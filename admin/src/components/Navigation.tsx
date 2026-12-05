@@ -32,7 +32,7 @@ type NavigationProps = {
 function Links({ path, go, count }: Pick<NavigationProps, "path" | "go" | "count">) {
   return <nav className="side-nav" aria-label={T("后台导航")}>
     {SECTIONS.map(section => <a key={section.path} href={section.path}
-      aria-current={path === section.path || (section.path === "/admin/nodes" && path.startsWith("/admin/node/")) ? "page" : undefined}
+      aria-current={path === section.path ? "page" : undefined}
       onClick={e => { if (!plainClick(e)) return; e.preventDefault(); go(section.path, location.pathname !== section.path) }}>
       <Icon name={section.icon} /><span>{T(section.label)}</span>
       {section.path === "/admin/nodes" && <span className="nav-count num">{count}</span>}

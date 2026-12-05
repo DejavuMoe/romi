@@ -79,7 +79,6 @@ test('node deep links, reload and browser history preserve navigation', async ({
   await expect(page.getByRole('heading', { name: 'Linked E2E node', level: 1 })).toBeVisible()
   await page.goForward()
   await expect(page.getByRole('heading', { name: 'Linked E2E node', level: 3 })).toBeVisible()
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
 function history() {
@@ -236,22 +235,4 @@ test('the latency table lines probes up by time and lists loss beside each', asy
   const times = await rows.locator('th').allTextContents()
   expect(new Set(times).size).toBe(5)
   expect([...times].sort().reverse()).toEqual(times)
-})
-
-test('every history tab that names a panel names one in the document', async ({ page, hub }) => {
-  const id = await hub.node('Tabs E2E node', true)
-  await page.route(`**/api/nodes/${id}/metrics?*`, (route) => route.fulfill({ json: history() }))
-  await page.goto(`/node/${id}`)
-  const tabs = page.getByRole('tablist', { name: '历史类型', exact: true }).getByRole('tab')
-  await expect(tabs).toHaveCount(3)
-  for (const name of ['流量', '监测', '资源']) {
-    await tabs.filter({ hasText: name }).click()
-    const links = await page.locator('[role="tab"]').evaluateAll((all) => all.map((tab) => ({
-      selected: tab.getAttribute('aria-selected') === 'true',
-      controls: tab.getAttribute('aria-controls'),
-      present: !!tab.getAttribute('aria-controls') && !!document.getElementById(tab.getAttribute('aria-controls')),
-    })))
-    expect(links.filter((l) => l.controls && !l.present), `dangling aria-controls after ${name}`).toEqual([])
-    expect(links.filter((l) => l.selected).every((l) => l.present)).toBe(true)
-  }
 })

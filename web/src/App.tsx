@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 
 import { T } from "../../shared/i18n.ts"
 import { FleetView } from "@/components/Fleet"
@@ -29,17 +29,15 @@ function useNodeRoute() {
     addEventListener("popstate", sync)
     return () => removeEventListener("popstate", sync)
   }, [])
-  return [
-    id,
-    (next: number | null) =>
-      transition(() => {
-        const to = next === null ? "/" : `/node/${next}`
-        // The page already shown is not a new entry to go back through.
-        if (to !== location.pathname) history.pushState({}, "", to)
-        setId(next)
-        scrollTo({ top: 0 })
-      }),
-  ] as const
+  const go = useCallback((next: number | null) =>
+    transition(() => {
+      const to = next === null ? "/" : `/node/${next}`
+      // The page already shown is not a new entry to go back through.
+      if (to !== location.pathname) history.pushState({}, "", to)
+      setId(next)
+      scrollTo({ top: 0 })
+    }), [])
+  return [id, go] as const
 }
 
 export default function App() {
@@ -72,11 +70,15 @@ export default function App() {
     void loadMe()
   }, [closed, loadMe])
 
-  const sorted = [...(nodes ?? [])].sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0) || a.sort - b.sort || a.id - b.id)
+  const sorted = useMemo(
+    () => [...(nodes ?? [])].sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0) || a.sort - b.sort || a.id - b.id),
+    [nodes],
+  )
   const selected = sorted.find((n) => n.id === open)
   const tone = fleetTone(nodes && sorted, connected)
   useFavicon(tone)
-  const openNode = (n: Node) => go(n.id)
+  const openNode = useCallback((n: Node) => go(n.id), [go])
+  const back = useCallback(() => go(null), [go])
   useHotkey((e, typing) => !typing && (e.key === "/" || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k")), () => setPalette(true))
 
   // `/node/{id}` is a page people bookmark and share, so the tab needs the node's
@@ -122,9 +124,9 @@ export default function App() {
     ) : selected ? (
       // Signed in, the page shows what the panel's detail shows: the long
       // ranges and the addresses, which the hub sends only to a session.
-      <NodeDetail node={selected} beat={tick} theme={theme} admin={me.authed} onBack={() => go(null)} />
+      <NodeDetail node={selected} admin={me.authed} onBack={back} />
     ) : (
-      <Empty icon="map-pin" title={T("节点不存在")} detail={T("它可能未公开或已被删除。")} action={T("返回全部节点")} onAction={() => go(null)} />
+      <Empty icon="map-pin" title={T("节点不存在")} detail={T("它可能未公开或已被删除。")} action={T("返回全部节点")} onAction={back} />
     )
   } else {
     content = (
@@ -170,7 +172,7 @@ export default function App() {
       <main id="main" className="page" tabIndex={-1}>
         {content}
       </main>
-      <Footer nodes={nodes && sorted} connected={connected} updated={updated} theme={theme} tone={tone} />
+      <Footer nodes={nodes && sorted} theme={theme} tone={tone} />
       {palette && <Palette items={nodeItems(sorted, openNode)} onClose={() => setPalette(false)} />}
       <Toasts />
     </>
