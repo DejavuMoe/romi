@@ -143,8 +143,8 @@ test('v7 node settings, card navigation and maintenance persist through real API
   expect(saved.priority).toBe(123);expect(saved.bandwidth_up).toBe(500);expect(saved.bandwidth_down).toBe(500)
   await page.getByRole('link',{name:'V7 settings',exact:true}).click()
   await expect(page.locator('main').getByRole('heading',{name:'V7 settings',exact:true})).toBeVisible()
-  await expect(page.locator('.vital')).toHaveCount(6)
-  await expect(page.locator('.vitals').getByText('待上报',{exact:true})).toHaveCount(5)
+  await expect(page.locator('.readings .reading')).toHaveCount(8)
+  await expect(page.locator('.readings').getByText('待上报',{exact:true})).toHaveCount(8)
   const controls=()=>page.locator('.history-bar').evaluate(el=>({y:el.getBoundingClientRect().top+scrollY,height:el.getBoundingClientRect().height,range:el.querySelector('[aria-label="时间范围"]').getBoundingClientRect().x}))
   const before=await controls()
   for (const name of ['监测','流量','资源']) {await page.getByRole('tab',{name,exact:true}).click();expect(await controls()).toEqual(before)}

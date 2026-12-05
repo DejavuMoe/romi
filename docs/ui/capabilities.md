@@ -9,7 +9,7 @@
 | Surface ID | 生产入口 | 操作 | 证据 |
 | --- | --- | --- | --- |
 | public | `/` | 概览与按状态筛选、按名称/地区/系统搜索、卡片/列表切换、站点默认视图、节点搜索面板（`/`、⌘K 或 Ctrl+K）、中英文与明暗切换、地球与昼夜图、进入详情/登录；状态页未公开时显示登录提示 | `web/src/App.tsx`、`Fleet.tsx`、`Globe.tsx`、`DayMap.tsx`、`Palette.tsx`、`Shell.tsx` |
-| node-detail | `/node/{id}`、`/admin/node/{id}` | 资源（CPU、RAM/ZRAM/Swap、磁盘、进程、TCP/UDP）、监测（逐任务延迟、范围与丢包，可削峰）与流量（上传/下载）三个页签，各自时间窗；图表/表格、同步十字线与拖选缩放；实时指标与系统信息；登录后显示地址与备注；返回/深链 | `web/src/components/NodeDetail.tsx` |
+| node-detail | `/node/{id}`、`/admin/node/{id}` | 资源（CPU、RAM/ZRAM/Swap、磁盘、进程、TCP/UDP）、监测（逐任务延迟、范围与丢包，可削峰）与流量（上传/下载）三个页签，各自时间窗；图表/表格、同步十字线与拖选缩放；实时读数（CPU、内存、磁盘、Swap 四项占比与下载、上传、连接、进程四项近三分钟走势；Swap 只计磁盘交换，未启用时显示“—”）、按类别的系统/处理器/带宽信息、账单与流量；登录后显示地址、接入标识、Agent 版本与备注；返回/深链 | `web/src/components/NodeDetail.tsx` |
 | login | `/admin/` 未登录态 | 账号密码（唯一登录方式）、错误提示、密码显示开关、语言与主题 | `admin/src/components/Login.tsx`、`auth.rs` |
 | nodes | `/admin/nodes` | 关注节点、按名称/地区/系统/IP/接入标识搜索、与公开页一致的四种状态筛选、每行的详情入口、资源/网络管理列表、双栈 IP 复制、Agent 版本、优先级；四页签检查器、新建/编辑/删除、带宽/协议、安装、轮换、流量修正与账单；三步添加等待首次上报 | `sections/nodes.tsx`、`sections/node-forms.tsx` |
 | registration | 后台弹窗 | 开启/关闭注册窗口、复制短期命令、倒计时、窗口开启后新增节点列表；说明新节点默认公开、名称为随机的 `node-xxxxxx`、可在节点设置中修改 | `useRegisterWindow`、`RegisterDialog` |

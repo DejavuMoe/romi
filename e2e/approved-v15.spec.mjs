@@ -92,15 +92,15 @@ test('the status page reads in either language and keeps the panel out', async (
 test('the language follows the browser until the visitor picks one, which survives a reload', async ({ page, hub }) => {
   await seed(hub)
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('节点状态')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('节点')
   await page.getByRole('button', { name: 'English', exact: true }).click()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Node status')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nodes')
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await page.reload()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Node status')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nodes')
   await expect(page.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible()
   await page.getByRole('button', { name: '中文', exact: true }).click()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('节点状态')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('节点')
   await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN')
 })
 
@@ -230,9 +230,9 @@ test('type and radius stay on the scale, and marks sit on their text', async ({ 
       if (d > 1.5) off.push(`${what} ${d.toFixed(1)}px`)
     }
     for (const v of document.querySelectorAll('.dir-value')) pair('direction mark', v.querySelector('.dir'), v.querySelector('.dir ~ *'))
-    for (const l of document.querySelectorAll('.status-tile-label')) pair('tile dot', l.querySelector('.status-dot'), l.lastElementChild)
+    for (const l of document.querySelectorAll('.status-entry')) pair('status key dot', l.querySelector('.status-dot'), l.querySelector('.status-entry-label'))
     for (const b of document.querySelectorAll('.nc-head .status')) pair('status dot', b.querySelector('.status-dot'), b.lastElementChild)
-    const tiles = [...document.querySelectorAll('.status-tile')]
+    const tiles = [...document.querySelectorAll('.status-entry')]
     const tops = tiles.map((t) => Math.round(t.getBoundingClientRect().top))
     return {
       off,
@@ -402,8 +402,8 @@ test('a dropped stream reads as reconnecting while the poll still answers, until
   await expect(foot).toHaveAttribute('data-live', 'false')
   await expect(foot).toHaveText('已断开')
   // The figures are the last ones known, and labelled as that.
-  await expect(page.locator('.hero-stats')).toHaveClass(/is-stale/)
-  await expect(page.locator('.hero-stat dt').first()).toHaveText('最后速率')
+  await expect(page.locator('.hero-traffic')).toHaveClass(/is-stale/)
+  await expect(page.locator('.hero-traffic .hero-title').first()).toHaveText('最后速率')
 
   // The page reconnects on its own five seconds later.
   await expect.poll(() => streams.slice(dropped).some((s) => s.frames > 0), { timeout: 15_000 }).toBe(true)
@@ -411,7 +411,7 @@ test('a dropped stream reads as reconnecting while the poll still answers, until
   await expect(badge).toHaveAttribute('data-live', 'true')
   await expect(page.locator('.card-grid')).not.toHaveClass(/is-stale/)
   await expect(foot).toHaveText('实时')
-  await expect(page.locator('.hero-stat dt').first()).toHaveText('实时速率')
+  await expect(page.locator('.hero-traffic .hero-title').first()).toHaveText('实时速率')
 })
 
 // One node in each connection state, in the browser-only snapshots: nothing in
@@ -442,8 +442,8 @@ test('the panel filter counts the same four states as the status tiles', async (
   await staged(page)
 
   await open(page)
-  await expect(page.locator('.status-tile')).toHaveText([/^在线\s*1$/, /^重连中\s*1$/, /^离线\s*1$/, /^未连接\s*1$/])
-  const tiles = await page.locator('.status-tile-count').allTextContents()
+  await expect(page.locator('.status-entry')).toHaveText([/^在线\s*1$/, /^重连中\s*1$/, /^离线\s*1$/, /^未连接\s*1$/])
+  const tiles = await page.locator('.status-entry-count').allTextContents()
 
   await signIn(page)
   const filter = page.getByRole('radiogroup', { name: '按状态筛选', exact: true })

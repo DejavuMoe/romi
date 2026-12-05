@@ -624,8 +624,17 @@
 .tabs [role="tab"]:focus-visible {
   outline-offset: -2px;
 }
-.tabs [role="tab"]:not([aria-selected="true"]):hover {
-  background: var(--surface-3);
+/* Hover previews the selection in a quiet colour: the same underline, never
+   a fill, so a hovered tab never looks like a different kind of control. */
+.tabs [role="tab"]:not([aria-selected="true"]):hover::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 2px;
+  border-radius: var(--r-full);
+  background: var(--line-3);
 }
 .tabs [role="tab"][aria-selected="true"] {
   color: var(--text);

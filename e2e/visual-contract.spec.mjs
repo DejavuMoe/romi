@@ -87,7 +87,7 @@ test('solid light/dark surfaces and operational copy hold across navigation', as
     expect(await page.getByRole('dialog').evaluate(el => getComputedStyle(el).backgroundColor)).not.toMatch(/rgba/)
     await page.getByRole('dialog').press('Escape')
     await page.goto('/')
-    await expect(page.getByRole('heading', { name: '节点状态', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '节点', exact: true })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await visualReference(page, `${theme}-public`)
   }

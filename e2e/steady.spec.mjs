@@ -22,11 +22,7 @@ async function settled(page) {
   await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))))
 }
 
-test('the status page loads without shifting', async ({ page, hub }, testInfo) => {
-  // On a wide screen the hero's placeholder is taller than the hero, so the
-  // list below moves up when the nodes arrive. Placeholders the size of what
-  // they stand for come with the redesigned hero.
-  test.fail(testInfo.project.name === 'desktop', 'the hero placeholder is not the size of the hero yet')
+test('the status page loads without shifting', async ({ page, hub }) => {
   await fleet(hub)
   await page.goto('/')
   await expect(page.getByRole('link', { name: 'Tokyo', exact: true })).toBeVisible()

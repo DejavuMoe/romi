@@ -180,7 +180,7 @@ test('a node page in the panel has one h1, reached from the row and left by the 
   await expect(page.locator('h1')).toHaveText(['节点'])
 })
 
-test('the admin detail records live pushes into its five sparklines', async ({ page, hub }) => {
+test('the admin detail records live pushes into its four sparklines', async ({ page, hub }) => {
   const id = await hub.node('实时详情', true)
   await signIn(page)
   const m = { uptime: 100, cpu: 25, load: [0.1, 0.2, 0.3], mem_total: 1024, mem_used: 512,
@@ -202,10 +202,11 @@ test('the admin detail records live pushes into its five sparklines', async ({ p
     })
   })
   await page.goto(`/admin/node/${id}`)
-  // CPU, memory, network, connections and processes; the disk tile is a meter.
-  await expect(page.locator('.vitals .vital')).toHaveCount(6)
-  await expect(page.locator('.vitals .spark .spark-line')).toHaveCount(5)
-  await expect(page.locator('.vitals .spark.is-idle')).toHaveCount(0)
+  // Four levels with meters; download, upload, connections and processes
+  // with their last three minutes.
+  await expect(page.locator('.readings .reading')).toHaveCount(8)
+  await expect(page.locator('.readings .spark .spark-line')).toHaveCount(4)
+  await expect(page.locator('.readings .spark.is-idle')).toHaveCount(0)
 })
 
 test('a blocked stream with the poll still answering reads as refreshing, not disconnected', async ({ page, hub }) => {

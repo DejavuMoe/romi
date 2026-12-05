@@ -2,16 +2,16 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 
 import { place } from "../../../shared/geo.ts"
 import { T } from "../../../shared/i18n.ts"
-import { api, spark, type Node } from "../lib/api"
-import { bandwidth, bytes, continuousUptime, date, dateTime, expiry, MODES, osName, pair, price, probeStep, tone, uptime } from "../lib/format"
+import { api, spark, type Node, type Spark } from "../lib/api"
+import { bandwidth, bytes, continuousUptime, date, dateTime, expiry, MODES, osName, pair, price, probeStep, rateParts, tone, uptime } from "../lib/format"
 import { cx, plainClick, useNow } from "../lib/hooks"
-import { HistoryChart, HistoryTable, QuotaBar, Ring, type ChartKind, type ChartSeries, type ColumnKind } from "./charts"
-import { nodeFacts, outage, systemLine } from "./Fleet"
+import { HistoryChart, HistoryTable, QuotaBar, Ring, Sparkline, type ChartKind, type ChartSeries, type ColumnKind } from "./charts"
+import { nodeFacts, outage } from "./Fleet"
 import { Globe } from "./Globe"
 import { Button, Segmented, Switch, Tabs } from "./ui/controls"
 import { CopyValue, Empty, Notice, Skeleton } from "./ui/feedback"
 import { Icon, type IconName } from "./ui/icon"
-import { Fact, FlowValue, LocalSky, Region, StatusBadge, VitalTile } from "./ui/status"
+import { AnimatedNumber, Fact, LocalSky, Meter, Region, StatusBadge } from "./ui/status"
 
 type Point = {
   ts: number
@@ -153,71 +153,179 @@ function useHistory(id: number, hours: number, series: "metrics" | "ping") {
 
 const CYCLE_DAYS: Record<string, number> = { monthly: 30, quarterly: 91, semiannual: 182, yearly: 365, biennial: 730, triennial: 1095 }
 
-function BillingPanel({ node }: { node: Node }) {
+/**
+ * Swap on disk, apart from ZRAM. The kernel's swap total counts ZRAM devices
+ * too; an Agent that reports the disk part on its own is read for that, an
+ * older one for the whole.
+ */
+function diskSwap(node: Node) {
+  const m = node.online ? node.metrics : null
+  const total = m ? (m.swap_disk_total ?? m.swap_total) : node.swap_total
+  const used = m ? (m.swap_disk_used ?? m.swap_used) : null
+  return { total, used, pct: used != null && total > 0 ? (used / total) * 100 : null }
+}
+
+/**
+ * One reading on one line: what it is, its value now, how it stands (a meter
+ * for a share of a whole, the last three minutes for what moves) and what it
+ * is made of. The rows of a group share their columns, so values, graphs and
+ * details line up. `off` names a value that does not exist on this node; it
+ * reads as a dash.
+ */
+function Reading({ label, dir, value, unit, digits = 0, tone: t, detail, meter, trend, get, beat, color, off }: {
+  label: ReactNode
+  dir?: "down" | "up"
+  value: number | null
+  unit?: string
+  digits?: number
+  tone?: string
+  detail: ReactNode | (string | false | null | undefined)[]
+  meter?: number | null
+  trend?: Spark[]
+  get?: (p: Spark) => number | null | undefined
+  beat?: number
+  color?: string
+  off?: string | null
+}) {
+  const parts = Array.isArray(detail) ? detail.filter(Boolean).join(" · ") : detail
+  return (
+    <div className="reading" data-tone={t}>
+      <span className="reading-label">
+        {dir && <span className="band-arrow" data-dir={dir} aria-hidden="true">{dir === "down" ? "↓" : "↑"}</span>}
+        {label}
+      </span>
+      <span className="reading-value num">
+        {value == null ? (
+          <>—{off && <span className="sr-only">{off}</span>}</>
+        ) : (
+          <>
+            <AnimatedNumber key={unit} value={value} format={(v) => v.toFixed(digits)} />
+            {unit && <span className="unit">{unit}</span>}
+          </>
+        )}
+      </span>
+      <span className="reading-graph">
+        {trend && get ? <Sparkline points={trend} get={get} beat={beat} height={28} color={color} /> : <Meter value={meter ?? null} />}
+      </span>
+      <span className="reading-detail num">{parts}</span>
+    </div>
+  )
+}
+
+/**
+ * What the node is doing now. Levels on the left, each a share of its whole;
+ * what moves on the right, each with its last three minutes. Swap is on disk:
+ * a row of its own, not part of the memory.
+ */
+function ReadingsPanel({ node, beat }: { node: Node; beat?: number }) {
+  const f = nodeFacts(node)
+  const m = f.m
+  const never = f.status === "never"
+  const pending = T("待上报")
+  const trend = spark(node.id)
+  const swap = diskSwap(node)
+  const swapOn = swap.total > 0
+  const rate = (v: number | null) => {
+    if (v == null) return { value: null }
+    const p = rateParts(v)
+    return { value: Number(p.value), unit: p.unit, digits: p.value.includes(".") ? 1 : 0 }
+  }
+  const rx = rate(m ? m.net_rx : null), tx = rate(m ? m.net_tx : null)
+  // The highest value in the live buffer, which holds the last three minutes.
+  const high = (key: "procs") => {
+    const values = trend.map((p) => p[key]).filter((v): v is number => v != null)
+    return values.length ? T("3 分钟最高 {n}", { n: Math.max(...values) }) : never ? pending : "—"
+  }
+  return (
+    <section className="panel readings" aria-label={T("实时读数")}>
+      <div className="readings-group">
+        <Reading label="CPU" value={f.cpu} unit="%" tone={tone(f.cpu)} meter={f.cpu} detail={m ? T("负载 {load}", { load: m.load.map((v) => v.toFixed(2)).join(" · ") }) : never ? pending : "—"} />
+        <Reading label={T("内存")} value={f.mem} unit="%" tone={tone(f.mem)} meter={f.mem} detail={m ? [pair(m.mem_used, m.mem_total), (m.zram_total ?? 0) > 0 && `ZRAM ${bytes(m.zram_used ?? 0)}`] : node.mem_total ? bytes(node.mem_total) : pending} />
+        <Reading label="Swap" value={swapOn ? swap.pct : null} unit="%" tone={swapOn ? tone(swap.pct) : "muted"} meter={swap.pct} off={!swapOn && !never ? T("未启用") : null} detail={swapOn ? (swap.used != null ? pair(swap.used, swap.total) : bytes(swap.total)) : never ? pending : ""} />
+        <Reading label={T("磁盘")} value={f.disk} unit="%" tone={tone(f.disk)} meter={f.disk} detail={m ? pair(m.disk_used, m.disk_total) : node.disk_total ? bytes(node.disk_total) : pending} />
+      </div>
+      <div className="readings-group">
+        <Reading dir="down" label={T("下载")} value={rx.value} unit={rx.unit} digits={rx.digits} trend={trend} get={(p) => p.rx} beat={beat} color="var(--flow-down)" detail={never ? pending : T("今日 {size}", { size: bytes(node.day_rx) })} />
+        <Reading dir="up" label={T("上传")} value={tx.value} unit={tx.unit} digits={tx.digits} trend={trend} get={(p) => p.tx} beat={beat} color="var(--flow-up)" detail={never ? pending : T("今日 {size}", { size: bytes(node.day_tx) })} />
+        <Reading label={T("连接")} value={m ? m.tcp + m.udp : null} trend={trend} get={(p) => p.tcp} beat={beat} color="var(--trend)" detail={m ? `TCP ${m.tcp} · UDP ${m.udp}` : never ? pending : "—"} />
+        <Reading label={T("进程")} value={m ? m.procs : null} trend={trend} get={(p) => p.procs} beat={beat} color="var(--trend)" detail={high("procs")} />
+      </div>
+    </section>
+  )
+}
+
+/** What the machine is, by kind. Sizes are read with their use in the readings. */
+function NodeSpecs({ node }: { node: Node }) {
+  const pending = T("待上报")
+  const join = (...xs: (string | false | 0 | undefined)[]) => xs.filter(Boolean).join(" · ")
+  return (
+    <dl className="detail-specs">
+      <div className="spec">
+        <dt>{T("系统")}</dt>
+        <dd>{node.os ? osName(node.os) : pending}</dd>
+        <dd className="spec-sub">{join(node.kernel, node.virt && node.virt.toUpperCase()) || "—"}</dd>
+      </div>
+      <div className="spec">
+        <dt>{T("处理器")}</dt>
+        <dd>{node.cpu_name || pending}</dd>
+        <dd className="spec-sub num">{join(node.cpu_cores && `${node.cpu_cores} vCPU`, node.arch) || "—"}</dd>
+      </div>
+      <div className="spec">
+        <dt>{T("带宽")}</dt>
+        <dd className="num">↓ {bandwidth(node.bandwidth_down)}</dd>
+        <dd className="num">↑ {bandwidth(node.bandwidth_up)}</dd>
+      </div>
+    </dl>
+  )
+}
+
+/**
+ * What the node costs and what it has moved this period, across one row: the
+ * bill, the period's allowance, then how traffic is counted and its total.
+ * Today's traffic is with the rates; the reset day is under the allowance.
+ */
+function BillingTrafficPanel({ node, threshold }: { node: Node; threshold: number }) {
   const exp = expiry(node)
   const days = CYCLE_DAYS[node.billing_cycle] || 30
   const left = exp.days == null ? null : Math.max(0, exp.days)
   return (
-    <section className="panel panel-billing" aria-labelledby="billing-title">
-      <h2 id="billing-title" className="panel-title"><Icon name="wallet" size={16} />{T("账单")}</h2>
-      <div className="billing-main">
-        <Ring value={left ?? days} max={days} size={64} stroke={5} tone={exp.tone === "bad" ? "bad" : exp.tone === "warn" ? "warn" : exp.days == null ? "muted" : "accent"}>
-          {exp.days == null ? "∞" : exp.days < 0 ? "!" : <>{exp.days}<span className="ring-unit">{T("天")}</span></>}
-        </Ring>
-        <div className="billing-text">
-          <strong className="num">{price(node)}</strong>
-          <span className={`ink-${exp.tone}`}>{exp.text}</span>
+    <section className="panel billing-panel" aria-labelledby="billing-title">
+      <h2 id="billing-title" className="panel-title"><Icon name="wallet" size={16} />{T("账单与流量")}</h2>
+      <div className="billing-grid">
+        <div className="billing-main">
+          <Ring value={left ?? days} max={days} size={56} stroke={5} tone={exp.tone === "bad" ? "bad" : exp.tone === "warn" ? "warn" : exp.days == null ? "muted" : "accent"}>
+            {exp.days == null ? "∞" : exp.days < 0 ? "!" : <>{exp.days}<span className="ring-unit">{T("天")}</span></>}
+          </Ring>
+          <div className="billing-text">
+            <strong className="num">{price(node)}</strong>
+            <span className={`ink-${exp.tone}`}>{exp.text}</span>
+            {node.expires_at && <span className="muted num">{T("{date} 到期", { date: date(node.expires_at) })}</span>}
+          </div>
         </div>
-      </div>
-      {node.expires_at && (
+        <div className="billing-quota"><QuotaBar node={node} threshold={threshold} /></div>
         <dl className="facts billing-facts">
-          <Fact label={T("到期日期")}>{date(node.expires_at)}</Fact>
+          <Fact label={T("流量计算方式")}>{T(MODES[node.traffic_mode] ?? MODES.sum)}</Fact>
+          <Fact label={T("累计")}><span className="num">↓ {bytes(node.total_rx)} · ↑ {bytes(node.total_tx)}</span></Fact>
         </dl>
-      )}
+      </div>
     </section>
   )
 }
 
-function TrafficPanel({ node, threshold }: { node: Node; threshold: number }) {
-  return (
-    <section className="panel" aria-labelledby="traffic-title">
-      <h2 id="traffic-title" className="panel-title"><Icon name="arrow-down-up" size={16} />{T("流量")}</h2>
-      <QuotaBar node={node} threshold={threshold} />
-      <dl className="facts facts-2">
-        <Fact label={T("流量计算方式")}>{T(MODES[node.traffic_mode] ?? MODES.sum)}</Fact>
-        <Fact label={T("每月重置日")}>{T("{n} 日", { n: node.traffic_reset_day || 1 })}</Fact>
-        <Fact label={T("今日下载 / 上传")}><span className="num">{bytes(node.day_rx)} / {bytes(node.day_tx)}</span></Fact>
-        <Fact wide label={T("累计下载 / 上传")}><span className="num">{bytes(node.total_rx)} / {bytes(node.total_tx)}</span></Fact>
-        <Fact wide label={T("可用带宽 · 下载 / 上传")}>{`${bandwidth(node.bandwidth_down)} / ${bandwidth(node.bandwidth_up)}`}</Fact>
-      </dl>
-    </section>
-  )
-}
-
-function SystemPanel({ node, admin }: { node: Node; admin: boolean }) {
+/** Addresses, the Agent's release, the access id and the note: the panel's alone. */
+function AccessPanel({ node }: { node: Node }) {
   // The address the Agent connected from stands in for a family it did not report.
   const v6 = node.ip?.includes(":")
   return (
-    <section className="panel" aria-labelledby="system-title">
-      <h2 id="system-title" className="panel-title"><Icon name="server" size={16} />{T("系统")}</h2>
-      <dl className="facts facts-2">
-        <Fact label={T("系统")}>{node.os ? osName(node.os) : T("待上报")}</Fact>
-        <Fact label={T("内核")} mono>{node.kernel || "—"}</Fact>
-        <Fact label={T("架构")} mono>{node.arch || "—"}</Fact>
-        <Fact label={T("虚拟化")}>{node.virt ? node.virt.toUpperCase() : "—"}</Fact>
-        <Fact wide label="CPU">{node.cpu_name ? `${node.cpu_name} · ${node.cpu_cores} vCPU` : T("待上报")}</Fact>
-        <Fact label={T("内存 / Swap")}><span className="num">{node.mem_total ? bytes(node.mem_total) : "—"} / {node.swap_total ? bytes(node.swap_total) : T("未启用")}</span></Fact>
-        <Fact label={T("磁盘")}><span className="num">{node.disk_total ? bytes(node.disk_total) : "—"}</span></Fact>
+    <section className="panel" aria-labelledby="access-title">
+      <h2 id="access-title" className="panel-title"><Icon name="key-round" size={16} />{T("接入")}</h2>
+      <dl className="facts facts-4">
+        <Fact label="IPv4"><CopyValue value={node.ipv4 || (v6 ? undefined : node.ip)} label=" IPv4" /></Fact>
+        <Fact label="IPv6"><CopyValue value={node.ipv6 || (v6 ? node.ip : undefined)} label=" IPv6" /></Fact>
+        <Fact label={T("接入标识")}><CopyValue value={`node-${node.id}`} label={T("接入标识")} /></Fact>
         <Fact label={T("Agent 版本")} mono>{node.agent_version || T("未上报")}</Fact>
+        {node.remark && <Fact wide label={T("备注")}>{node.remark}</Fact>}
       </dl>
-      {admin && (
-        <dl className="facts facts-2 facts-admin">
-          <Fact label="IPv4"><CopyValue value={node.ipv4 || (v6 ? undefined : node.ip)} label=" IPv4" /></Fact>
-          <Fact label="IPv6"><CopyValue value={node.ipv6 || (v6 ? node.ip : undefined)} label=" IPv6" /></Fact>
-          <Fact label={T("接入标识")}><CopyValue value={`node-${node.id}`} label={T("接入标识")} /></Fact>
-          <Fact label={T("备注")}>{node.remark || "—"}</Fact>
-        </dl>
-      )}
     </section>
   )
 }
@@ -250,22 +358,33 @@ function HistorySection({ node, admin }: { node: Node; admin: boolean }) {
   const ts = metrics.map((p) => p.ts)
   const step = metrics[0]?.step ?? stepOf(ts)
   const m = node.online ? node.metrics : null
-  const off = (enabled: boolean | undefined) => (enabled === false ? T("未启用") : null)
-  const charts: { title: string; kind: ChartKind; wide?: boolean; max?: number; series: ChartSeries[] }[] =
+  const off = (enabled: boolean | undefined) => (enabled === false ? "—" : null)
+  const swap = diskSwap(node)
+  const charts: { title: string; kind: ChartKind; wide?: boolean; max?: number; summary?: string; series: ChartSeries[] }[] =
     tab === "resources"
       ? [
           { title: "CPU", kind: "percent", series: [{ key: "cpu", label: "CPU", color: "var(--trend)", values: metrics.map((p) => p.cpu) }] },
           {
             title: T("内存"),
             kind: "bytes",
-            // Swap can outgrow the physical memory it backs.
-            max: Math.max(node.mem_total, m?.swap_disk_total ?? 0) || undefined,
+            max: node.mem_total || undefined,
+            summary: T("物理内存 {size}", { size: bytes(node.mem_total) }),
             series: [
               { key: "ram", label: "RAM", color: "var(--trend)", values: metrics.map((p) => p.mem_used) },
               { key: "zram", label: "ZRAM", color: "var(--series-3)", dash: "5 3", area: false, values: metrics.map((p) => p.zram_used), status: off(m ? m.zram_devices !== 0 : undefined) },
-              { key: "swap", label: "Swap", color: "var(--series-4)", dash: "2 3", area: false, values: metrics.map((p) => p.swap_disk_used), status: off(m ? m.swap_disk_total !== 0 : undefined) },
             ],
           },
+          // Swap lives on disk, not in memory: its own chart, against its own
+          // size, and none on a node without swap space.
+          ...(swap.total > 0
+            ? [{
+                title: "Swap",
+                kind: "bytes" as ChartKind,
+                max: swap.total,
+                summary: T("总量 {size}", { size: bytes(swap.total) }),
+                series: [{ key: "swap", label: "Swap", color: "var(--trend)", values: metrics.map((p) => p.swap_disk_used) }],
+              }]
+            : []),
           { title: T("磁盘"), kind: "percent", series: [{ key: "disk", label: T("磁盘"), color: "var(--trend)", values: metrics.map((p) => (p.disk_used == null || !node.disk_total ? null : (p.disk_used / node.disk_total) * 100)) }] },
           { title: T("进程数"), kind: "count", series: [{ key: "procs", label: T("进程"), color: "var(--trend)", values: metrics.map((p) => p.procs) }] },
           {
@@ -312,13 +431,11 @@ function HistorySection({ node, admin }: { node: Node; admin: boolean }) {
   // the whole row and the rest pair up.
   const lead = (count: number, i: number) => count % 2 === 1 && i === 0
   const summary = (c: (typeof charts)[number]) =>
-    c.kind === "percent"
+    c.summary ?? (c.kind === "percent"
       ? T("峰值 {pct}%", { pct: peak(c.series[0].values).toFixed(0) })
       : c.kind === "rate"
         ? T("此时段 ↓ {down} · ↑ {up}", { down: bytes(moved("net_rx")), up: bytes(moved("net_tx")) })
-        : c.kind === "bytes"
-          ? T("物理内存 {size}", { size: bytes(node.mem_total) })
-          : T("峰值 {value}", { value: peak(c.series[0].values) })
+        : T("峰值 {value}", { value: peak(c.series[0].values) }))
 
   const nothing = tab === "latency" ? !probes.length : !metrics.length
   const tabs: { value: Tab; label: string; icon: IconName }[] = [
@@ -326,7 +443,7 @@ function HistorySection({ node, admin }: { node: Node; admin: boolean }) {
     { value: "traffic", label: T("流量"), icon: "arrow-down-up" },
     { value: "latency", label: T("监测"), icon: "radar" },
   ]
-  const skeletons = tab === "resources" ? 5 : 1
+  const skeletons = tab === "resources" ? (swap.total > 0 ? 6 : 5) : 1
   // Probes report at their own times, so the latency table lists every time any
   // of them has and looks each one up by time, never by position. It reads the
   // same figures the charts draw, smoothed when they are.
@@ -417,7 +534,7 @@ function HistorySection({ node, admin }: { node: Node; admin: boolean }) {
             hover={hover}
             onHover={setHover}
             onZoom={setZoom}
-            height={c.wide ? 260 : lead(charts.length, i) ? 208 : 176}
+            height={c.wide ? 260 : lead(charts.length, i) ? 208 : 192}
             max={c.max}
             series={c.series}
           />
@@ -441,10 +558,11 @@ function HistorySection({ node, admin }: { node: Node; admin: boolean }) {
           {tab === "latency" && <Switch checked={smooth} onChange={setSmooth} label={T("平滑")} />}
           <Segmented
             size="sm"
+            className="history-view"
             label={T("历史显示方式")}
             value={asTable ? "table" : "chart"}
             onChange={(v) => setAsTable(v === "table")}
-            options={[{ value: "chart", label: T("图表") }, { value: "table", label: T("表格") }]}
+            options={[{ value: "chart", label: T("图表"), icon: "activity" }, { value: "table", label: T("表格"), icon: "list" }]}
           />
         </div>
       </div>
@@ -469,8 +587,9 @@ function HistorySection({ node, admin }: { node: Node; admin: boolean }) {
 }
 
 /**
- * One node: vitals now, the billing period, the machine, and its history. The
- * panel passes `admin` for the long ranges and the fields only it receives.
+ * One node: what it is, what it is doing now, the billing period and its
+ * history. The panel passes `admin` for the long ranges and the fields only it
+ * receives.
  */
 export function NodeDetail({ node, beat, theme, admin = false, onBack, backLabel, backHref = "/", onManage, threshold = 80 }: {
   node: Node
@@ -486,13 +605,7 @@ export function NodeDetail({ node, beat, theme, admin = false, onBack, backLabel
   const f = nodeFacts(node)
   const at = place(node.country)
   const down = outage(node)
-  const trend = spark(node.id)
   const m = f.m
-  // The highest value in the live buffer, which holds the last three minutes.
-  const high = (key: "tcp" | "procs") => {
-    const values = trend.map((p) => p[key]).filter((v): v is number => v != null)
-    return values.length ? T("3 分钟最高 {n}", { n: Math.max(...values) }) : f.status === "never" ? T("待上报") : "—"
-  }
   return (
     <article className="detail" data-status={f.status}>
       <a className="back-link" href={backHref} onClick={(e) => { if (!plainClick(e)) return; e.preventDefault(); onBack() }}>
@@ -507,11 +620,8 @@ export function NodeDetail({ node, beat, theme, admin = false, onBack, backLabel
             {admin && !node.public && <span className="tag"><Icon name="lock" size={12} />{T("私有")}</span>}
           </div>
           <h1 className="detail-name">{node.name}</h1>
-          <div className="detail-line">
+          <p className="detail-line num">
             <StatusBadge node={node} beat={beat} />
-            <span className="detail-meta">{systemLine(node)}</span>
-          </div>
-          <p className="detail-uptime num">
             <span>{T("连续在线")} <b>{continuousUptime(node)}</b></span>
             <span>{T("本次启动")} <b>{m ? uptime(m.uptime) : "—"}</b></span>
             {!node.online && node.last_seen > 0 && <span>{T("最后上报")} <b>{dateTime(node.last_seen * 1000)}</b></span>}
@@ -522,25 +632,14 @@ export function NodeDetail({ node, beat, theme, admin = false, onBack, backLabel
             </div>
           )}
         </div>
-        {at && <Globe variant="detail" nodes={[node]} lon={at[0]} lat={at[1]} size={216} theme={theme} beat={beat} />}
+        <NodeSpecs node={node} />
+        {at && <Globe variant="detail" nodes={[node]} lon={at[0]} lat={at[1]} size={136} theme={theme} beat={beat} />}
       </header>
       {down && <Notice tone={down.tone} icon={down.tone === "bad" ? "wifi-off" : "loader-circle"}>{T("{text}。历史数据仍可查看。", { text: down.text })}</Notice>}
       {f.status === "never" && <Notice icon="clock">{T("此节点还没有上报。安装 Agent 后，实时数据和历史会显示在这里。")}</Notice>}
-      <div className="vitals">
-        <VitalTile icon="cpu" label="CPU" value={f.cpu} unit="%" tone={tone(f.cpu)} sub={m ? T("负载 {load}", { load: m.load.map((v) => v.toFixed(2)).join(" · ") }) : node.cpu_cores ? `${node.cpu_cores} vCPU` : T("待上报")} trend={trend} get={(p) => p.cpu} max={100} beat={beat} color="var(--trend)" />
-        <VitalTile icon="memory-stick" label={T("内存")} value={f.mem} unit="%" tone={tone(f.mem)} sub={m ? [pair(m.mem_used, m.mem_total), (m.zram_total ?? 0) > 0 && `ZRAM ${bytes(m.zram_used ?? 0)}`, m.swap_total > 0 && `Swap ${bytes(m.swap_used)}`] : node.mem_total ? bytes(node.mem_total) : T("待上报")} trend={trend} get={(p) => p.mem} max={100} beat={beat} color="var(--trend)" />
-        <VitalTile icon="hard-drive" label={T("磁盘")} value={f.disk} unit="%" tone={tone(f.disk)} sub={m ? pair(m.disk_used, m.disk_total) : node.disk_total ? bytes(node.disk_total) : T("待上报")} meter={f.disk} />
-        <VitalTile icon="arrow-down-up" label={T("网络")} value={m ? <span className="vital-rates"><FlowValue dir="down" value={m.net_rx} /><FlowValue dir="up" value={m.net_tx} /></span> : null} sub={T("带宽 {bandwidth}", { bandwidth: bandwidth(node.bandwidth_down) })} trend={trend} get={(p) => p.rx} beat={beat} color="var(--flow-down)" />
-        <VitalTile icon="network" label={T("连接")} value={m ? <span className="vital-pair"><span>TCP <b>{m.tcp}</b></span><span>UDP <b>{m.udp}</b></span></span> : null} sub={high("tcp")} trend={trend} get={(p) => p.tcp} beat={beat} color="var(--trend)" />
-        <VitalTile icon="activity" label={T("进程")} value={m ? m.procs : null} sub={high("procs")} trend={trend} get={(p) => p.procs} beat={beat} color="var(--trend)" />
-      </div>
-      <div className="panels">
-        <div className="panel-stack">
-          <BillingPanel node={node} />
-          <TrafficPanel node={node} threshold={threshold} />
-        </div>
-        <SystemPanel node={node} admin={admin} />
-      </div>
+      <ReadingsPanel node={node} beat={beat} />
+      <BillingTrafficPanel node={node} threshold={threshold} />
+      {admin && <AccessPanel node={node} />}
       <HistorySection key={node.id} node={node} admin={admin} />
     </article>
   )

@@ -62,7 +62,7 @@ test('public cards keep their resource meters and fill the grid at responsive wi
     await page.keyboard.press('Enter')
     await expect(page.getByRole('heading', { name: 'Tokyo', level: 1 })).toBeVisible()
     await page.getByRole('link', { name: '全部节点', exact: true }).click()
-    await expect(page.getByRole('heading', { name: '节点状态', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '节点', exact: true })).toBeVisible()
   }
 })
 
@@ -161,7 +161,8 @@ test('the history table says what it lists and shows 120 more rows on request', 
   const caption = page.locator('.history-caption')
   const rows = table.locator('tbody tr')
   const more = page.getByRole('button', { name: '再显示 120 行', exact: true })
-  await expect(table.locator('thead th')).toHaveCount(9)
+  // The node reports no swap, so the table has no Swap column.
+  await expect(table.locator('thead th')).toHaveCount(8)
   await expect(table.locator('thead th').first()).toHaveText('时间')
   await expect(table.locator('thead th').nth(1)).toHaveText('CPU')
   await expect(caption).toHaveText(/^\S.*–.*\S · 每行为 1 分钟 均值 · 共 300 行，显示最新 120 行$/)

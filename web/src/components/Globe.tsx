@@ -6,7 +6,8 @@ import { CONNECTION, connection, connectionLabel } from "../../../shared/nodes.t
 import { spark, type Node } from "../lib/api"
 import { createGlobe, fleetCentre, placeGroups, STATUS_RANK, type GlobeEngine, type Group, type Variant } from "../lib/globe"
 import { cx } from "../lib/hooks"
-import { FlowValue, Region, StatusDot } from "./ui/status"
+import { Icon } from "./ui/icon"
+import { FlowCells, FlowValue, Region, StatusDot } from "./ui/status"
 
 /**
  * The canvas and its loop. `hero` carries the fleet and its traffic; `detail`
@@ -148,6 +149,8 @@ function GlobeCard({ group, onOpen, pinned, onClose, cardRef, onEnter, onLeave }
 
 // A node's mean rate, both directions, over the last minute of pushes.
 const REGION_SORT_MS = 30000
+// Three places a page, as many rows as the traffic table beside them.
+const REGION_PAGE = 3
 function minuteRate(id: number) {
   const recent = spark(id).slice(-30)
   return recent.length ? recent.reduce((t, p) => t + (p.rx || 0) + (p.tx || 0), 0) / recent.length : 0
@@ -179,6 +182,11 @@ export function FleetGlobe({ nodes, beat, theme, connected, onOpen }: { nodes: N
   const known = order.codes.filter((c) => byCode.has(c))
   // A place that has just appeared goes to the end until the next ordering.
   const ordered = [...known, ...groups.map((g) => g.code).filter((c) => !known.includes(c))].map((c) => byCode.get(c)!)
+  // The pages turn by hand, so a row is never scrolled out of reach.
+  const [page, setPage] = useState(0)
+  const pages = Math.max(1, Math.ceil(ordered.length / REGION_PAGE))
+  const at = Math.min(page, pages - 1)
+  const shown = ordered.slice(at * REGION_PAGE, at * REGION_PAGE + REGION_PAGE)
   useEffect(() => {
     const frozen = !!pinned || listHover.current || !!list.current?.contains(document.activeElement)
     setOrder((prev) => {
@@ -245,56 +253,62 @@ export function FleetGlobe({ nodes, beat, theme, connected, onOpen }: { nodes: N
           <span data-dir="up"><i></i>{T("上传")}</span>
         </div>
       </div>
-      <ul
-        ref={list}
-        className="region-list"
-        aria-label={T("节点分布")}
-        onPointerEnter={(e) => { if (e.pointerType === "mouse") listHover.current = true }}
-        onPointerLeave={() => { listHover.current = false }}
-      >
-        {ordered.map((g) => (
-          <li key={g.code}>
-            <button
-              type="button"
-              className="region-row"
-              data-code={g.code}
-              data-status={g.status}
-              data-active={code === g.code ? "true" : undefined}
-              aria-haspopup={g.nodes.length > 1 ? "dialog" : undefined}
-              aria-expanded={g.nodes.length > 1 ? pinned?.code === g.code : undefined}
-              onPointerEnter={(e) => e.pointerType === "mouse" && setFocus(g.code)}
-              onPointerLeave={(e) => e.pointerType === "mouse" && setFocus(null)}
-              onFocus={() => setFocus(g.code)}
-              onBlur={() => setFocus(null)}
-              onClick={(e) => {
-                if (g.nodes.length === 1) return onOpen(g.nodes[0])
-                setPinned({ code: g.code, by: e.detail === 0 ? "keyboard" : "pointer", follow: true })
-              }}
-            >
-              <StatusDot status={g.status} />
-              {/* The name a screen reader gets is the row as it reads: the place,
-                  then the node and its status or the count, then the rates.
-                  A row that is not online already shows its status. */}
-              <span className="region-row-name">{countryName(g.code)}</span>
-              {g.nodes.length > 1 ? (
-                <span className="region-row-count num">{g.nodes.length}<span className="sr-only"> {T("个节点", { n: g.nodes.length })}</span></span>
-              ) : (
-                <span className="sr-only">{g.online ? T("{name}，{status}", { name: g.nodes[0].name, status: connectionLabel(g.nodes[0]) }) : g.nodes[0].name}</span>
-              )}
-              <span className="region-row-rates">
-                {g.online ? (
-                  <>
-                    <FlowValue dir="down" value={g.rx} />
-                    <FlowValue dir="up" value={g.tx} />
-                  </>
-                ) : (
-                  <span className="muted">{T(CONNECTION[g.status])}</span>
-                )}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <div className="region-block">
+        <div className="hero-sub">
+          <h2 id="region-title">{T("地区")}</h2>
+          <span className="count-badge num">{groups.length}</span>
+          {pages > 1 && (
+            <div className="band-pager">
+              <span className="num" aria-live="polite">{T("{page} / {pages}", { page: at + 1, pages })}</span>
+              <button type="button" className="band-page" aria-label={T("上一页地区")} disabled={at === 0} onClick={() => setPage(at - 1)}><Icon name="chevron-left" size={14} /></button>
+              <button type="button" className="band-page" aria-label={T("下一页地区")} disabled={at === pages - 1} onClick={() => setPage(at + 1)}><Icon name="chevron-right" size={14} /></button>
+            </div>
+          )}
+        </div>
+        <ul
+          ref={list}
+          className="band-table"
+          aria-labelledby="region-title"
+          onPointerEnter={(e) => { if (e.pointerType === "mouse") listHover.current = true }}
+          onPointerLeave={() => { listHover.current = false }}
+        >
+          {shown.map((g) => (
+            <li key={g.code} className="band-row">
+              <button
+                type="button"
+                className="band-row-button"
+                data-code={g.code}
+                data-status={g.status}
+                data-active={code === g.code ? "true" : undefined}
+                aria-haspopup={g.nodes.length > 1 ? "dialog" : undefined}
+                aria-expanded={g.nodes.length > 1 ? pinned?.code === g.code : undefined}
+                onPointerEnter={(e) => e.pointerType === "mouse" && setFocus(g.code)}
+                onPointerLeave={(e) => e.pointerType === "mouse" && setFocus(null)}
+                onFocus={() => setFocus(g.code)}
+                onBlur={() => setFocus(null)}
+                onClick={(e) => {
+                  if (g.nodes.length === 1) return onOpen(g.nodes[0])
+                  setPinned({ code: g.code, by: e.detail === 0 ? "keyboard" : "pointer", follow: true })
+                }}
+              >
+                {/* The name a screen reader gets is the row as it reads: the
+                    place, then the node and its status or the count, then the
+                    rates. A row that is not online says its status instead. */}
+                <span className="band-name">
+                  <StatusDot status={g.status} />
+                  <span className="band-name-text">{countryName(g.code)}</span>
+                  {g.nodes.length > 1 ? (
+                    <span className="band-count num">{g.nodes.length}<span className="sr-only"> {T("个节点", { n: g.nodes.length })}</span></span>
+                  ) : (
+                    <span className="sr-only">{g.online ? T("{name}，{status}", { name: g.nodes[0].name, status: connectionLabel(g.nodes[0]) }) : g.nodes[0].name}</span>
+                  )}
+                </span>
+                {g.online ? <FlowCells rx={g.rx} tx={g.tx} /> : <span className="band-cell band-state">{T(CONNECTION[g.status])}</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   )
 }

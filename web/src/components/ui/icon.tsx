@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react"
 import {
   Activity, ArrowDown, ArrowDownUp, ArrowLeft, ArrowUp, ArrowUpRight, Bell, Calendar, Check, ChevronDown,
-  ChevronRight, CircleAlert, CircleCheck, Clock, Copy, Cpu, Database, Download, Eye, EyeOff, FileArchive, Globe,
+  ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Clock, Copy, Cpu, Database, Download, Eye, EyeOff, FileArchive, Globe,
   HardDrive, History, Info, KeyRound, Keyboard, Laptop, LayoutGrid, List, LoaderCircle, Lock, LogOut, MapPin,
   MemoryStick, Menu, Monitor, Moon, Network, Pencil, Play, Plus, Radar, RefreshCw, Search, Send, Server, Settings,
   Shield, SlidersHorizontal, SquareTerminal, Sun, Sunrise, Sunset, Tag, Ticket, Timer, Trash2, TriangleAlert, Upload,
@@ -14,7 +14,7 @@ import { cx } from "../../lib/hooks"
 const ICONS = {
   activity: Activity, "arrow-down": ArrowDown, "arrow-down-up": ArrowDownUp, "arrow-left": ArrowLeft,
   "arrow-up": ArrowUp, "arrow-up-right": ArrowUpRight, bell: Bell, calendar: Calendar, check: Check,
-  "chevron-down": ChevronDown, "chevron-right": ChevronRight, "circle-alert": CircleAlert,
+  "chevron-down": ChevronDown, "chevron-left": ChevronLeft, "chevron-right": ChevronRight, "circle-alert": CircleAlert,
   "circle-check": CircleCheck, clock: Clock, copy: Copy, cpu: Cpu, database: Database, download: Download, eye: Eye,
   "eye-off": EyeOff, "file-archive": FileArchive, globe: Globe, "hard-drive": HardDrive, history: History, info: Info,
   "key-round": KeyRound, keyboard: Keyboard, laptop: Laptop, "layout-grid": LayoutGrid, list: List,

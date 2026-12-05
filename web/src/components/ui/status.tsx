@@ -4,7 +4,7 @@ import { countryName, sky as skyAt, type Sky } from "../../../../shared/geo.ts"
 import { T } from "../../../../shared/i18n.ts"
 import { CONNECTION, connection, type Connection } from "../../../../shared/nodes.ts"
 import { usePolling, type Node, type Spark } from "../../lib/api"
-import { clock, rateParts, tone as toneOf } from "../../lib/format"
+import { bytesParts, clock, rateParts, tone as toneOf } from "../../lib/format"
 import { cx, reduceMotion, useNow } from "../../lib/hooks"
 import { Icon, type IconName } from "./icon"
 import { Sparkline } from "../charts"
@@ -42,6 +42,21 @@ export function DirMark({ dir }: { dir: "down" | "up" }) {
  * 900 KB/s becoming 1.2 MB/s is not a figure falling from 900 to 1.2, and
  * counting through that under the new unit would show 600 MB/s on the way.
  */
+/** A download and an upload as two cells of a band table. */
+export function FlowCells({ rx, tx, bytes: asBytes }: { rx: number | null; tx: number | null; bytes?: boolean }) {
+  const cell = (dir: "down" | "up", v: number | null) => {
+    const p = v == null ? null : asBytes ? bytesParts(v) : rateParts(v)
+    return (
+      <span className="band-cell num" data-dir={dir}>
+        <span className="band-arrow" aria-hidden="true">{dir === "down" ? "↓" : "↑"}</span>
+        <span className="sr-only">{dir === "down" ? T("下载") : T("上传")} </span>
+        {p ? <>{p.value}<span className="unit">{p.unit}</span></> : "—"}
+      </span>
+    )
+  }
+  return <>{cell("down", rx)}{cell("up", tx)}</>
+}
+
 export function DirValue({ dir, value, unit, digits = 1 }: { dir: "down" | "up"; value: number | string | null | undefined; unit?: string; digits?: number }) {
   return (
     <span className="dir-value" data-dir={dir}>
