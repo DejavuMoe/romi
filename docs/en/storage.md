@@ -21,11 +21,12 @@ The sections below describe the implementation details.
 
 Minute detail is kept for 30 days by default (configurable from 1 to 3650 days in the admin panel). Older complete hours move into `metric_hour` / `ping_hour`,
 and hourly data is kept for a fixed 365 days. Summarizing and deleting the same span of minute detail happen in the same transaction. Each transaction handles at most one day of minute detail; a backlog of several days is committed day by day. Repeated maintenance does not count anything twice, and if a run fails midway the days already committed are kept and the rest are left for the next cleanup.
+When routine cleanup deletes rows, it immediately runs `CHECKPOINT` to return the deleted row groups to reusable space instead of waiting for the 16 MiB automatic WAL checkpoint.
 Summaries cover only the most recent year: when the retention is longer than 365 days, older minute detail is deleted directly once it expires, and before that it is already outside the history query window.
 Cumulative traffic is stored independently and does not decrease as history expires.
 
-Metrics store the sample count and the weighted sum, so an hour with missing samples is not averaged as if it were complete. Integer sums use `DECIMAL(38,0)`,
-because DuckDB's `HUGEINT` becomes DOUBLE when exported to Parquet and cannot be used for an exact backup round trip.
+Metrics store the sample count and the weighted sum, so an hour with missing samples is not averaged as if it were complete. Integer sums use `BIGINT` (an hour has at most a few dozen samples, and sums saturate rather than overflow), which Parquet preserves exactly so backup round trips lose no precision.
+Hourly tables store additive partial aggregates: reads always group and sum by hour, so two rows for the same hour read identically to one merged row, and rollups only append without merging.
 For TCP, each hour stores a count distribution of integer latencies; queries compute the median, range and loss rate from the counts, and never compute a "median of medians".
 Minute and hourly data are combined at query time. The maximum window is one year for administrators and seven days for public queries.
 
@@ -36,8 +37,10 @@ DuckDB's memory parameters limit only the engine budget; they are not an RSS lim
 
 ## Schema {#schema}
 
-Table definitions follow the DDL in `server/src/db/schema.rs`: ten application tables, plus two metadata tables, `romi_schema` (the schema version and the engine that wrote it) and `romi_id` (ID allocation); the composite primary keys of history tables such as `metric` and `ping_record` remove duplicates.
-The current schema is 4. A node stores its priority, bidirectional available bandwidth, IP protocol availability, the input unit of its quota, the start of its continuous online period, and the renewal anchor of its expiry date.
+Table definitions follow the DDL in `server/src/db/schema.rs`: ten application tables, plus two metadata tables, `romi_schema` (the schema version and the engine that wrote it) and `romi_id` (ID allocation); the four history tables (`metric`, `ping_record`, `metric_hour`, `ping_hour`) have no primary keys (DuckDB primary keys are ART indexes that take roughly 80 bytes of memory per row once loaded, larger than the compressed columns they protect).
+Deduplication of minute detail and probe results is handled by the single writer: it tracks the latest timestamp per key and deletes any existing row before rewriting the same minute, and restore rejects archives with duplicate keys. History reads scan by `ts`; rows arrive in time order, so zone maps are enough to prune ranges.
+The current schema is 5. Schema 5 drops primary keys from the four history tables and changes hourly integer sums to `BIGINT`: a schema 4 database is copied table by table into the new shape and swapped inside the migration transaction on open (leaving schema 4 untouched if interrupted), saturating any legacy sums above `BIGINT` max; backups of schema 4 and earlier are loaded into the current shape on restore.
+A node stores its priority, bidirectional available bandwidth, IP protocol availability, the input unit of its quota, the start of its continuous online period, and the renewal anchor of its expiry date.
 Schema 4 adds the renewal anchor: a schema 3 database (including one written by v0.2.0) is migrated when opened, and a backup of schema 3 or earlier is filled in when restored; both set the anchor to the expiry date at that time. Dates already truncated by earlier versions through successive renewals (for example 01-31 becoming 02-28 and then 03-28) cannot be recovered from the data and still renew on the truncated day of the month; the administrator can restore the intended day by entering the expiry date once more. The new column does not change the backup members or the manifest structure, so the backup format is still 3; a schema 4 backup cannot be restored on a schema 3 Hub.
 In minute history only four fields can be null: ZRAM, regular Swap, Swapfile and swap partition. They stay null when they cannot be read; other minute metrics that are missing are stored as 0.
 Hourly history is weighted by the valid sample count of each field and includes the process count and the TCP/UDP connection counts. The reading side uses the returned bucket width to break missing intervals, and does not fill in zeros or connect lines across null values.
@@ -67,16 +70,14 @@ When opening, the engine turns off extension auto-install and auto-load as well 
 | `--db-threads` | The smaller of the machine's core count and 8; configurable from 1 to 64 |
 | `--db-temp` (spill directory) | `<db>.tmp`, limited to 2GB |
 
-DuckDB 2.0 also has an asynchronous I/O thread pool (`async_threads`), which defaults to 4 times the host's core count; the Hub uses 4 times `--db-threads` instead,
-which is the same as the default on hosts with 8 cores or fewer and no longer grows with the core count on larger hosts.
+DuckDB 2.0 also has an asynchronous I/O thread pool (`async_threads`) aimed at remote object storage, which defaults to 4 times the host's core count; measurements on local database files show it is neither faster nor slower, so the Hub caps it at 2 (and no more than `--db-threads`).
+On Linux glibc, the Hub caps malloc arenas at 2 on startup and returns free heap pages to the OS (`malloc_trim`) after pruning, compaction and restore.
 
 The Parquet backup format is statically compiled into the binary, so no network access to fetch extensions is needed at runtime.
 
 When DuckDB 2.0 meets a fatal error (for example running out of memory at commit), the whole database instance is invalidated and all later reads and writes report
 `database has been invalidated`; 1.5.5 terminates the process directly on the same kind of error. The Hub exits with code 70 when it finds the database invalidated,
 and systemd (`Restart=on-failure`) restarts it; committed transactions are in the database file or the WAL and are available as usual after the restart.
-So that memory is not exhausted at commit, maintenance compaction estimates the memory it needs before copying, from the number of history rows that have primary keys (`metric`, `ping_record`, `metric_hour`, `ping_hour`),
-see [Maintenance](#maintenance).
 
 ### Engine upgrade and file format {#engine-upgrade-and-file-format}
 
@@ -152,10 +153,6 @@ A restore also writes the current database's counters into the staging database 
 and the ids of nodes created after the backup exist only in this counter. A delete transaction clears the object's history at the same time,
 so a new object neither gets an old id nor inherits old history.
 
-Deleting a node has to remove all of its keys from the primary key indexes of the history tables, which loads those indexes into memory. The memory needed is estimated in the same way as for maintenance compaction (see [Maintenance](#maintenance)):
-when it exceeds `--db-memory`, `memory_limit` is raised temporarily before the delete and set back to the configured value after it. The loaded indexes stay in memory, and sometimes the configured value cannot be restored;
-the Hub then closes and reopens the database file, which returns both the limit and that memory. Reads wait briefly while it does, and queued writes run as usual. When the estimate exceeds the host's memory budget the delete is refused, and the node and its history stay as they were.
-
 DuckDB foreign keys do not support cascading deletes, and their check cannot see child-row deletions executed earlier in the same transaction.
 romi therefore maintains the relationships explicitly inside the application transaction: deleting a node clears that node's traffic, metric, metric_hour,
 ping_node, ping_record and ping_hour records and keeps the probe tasks themselves; deleting a probe task clears its assignments and history.
@@ -185,15 +182,11 @@ The account and password after a restore are those in the backup, so before acce
 chunks without a valid ticket are rejected before anything is written, and cannot start, truncate, resume or complete an upload.
 A ticket expires after 15 idle minutes; an upload file without a valid ticket is removed by the hourly housekeeping, which also clears one left behind when the Hub starts.
 
-A restore runs in the following order, placing the work that can fail before the old database is permanently discarded. The staging database is first created without the
-`metric`, `metric_hour`, `ping_record` and `ping_hour` primary keys and bulk loaded, and then the ART indexes are built through
-`ALTER TABLE ... ADD PRIMARY KEY`; this avoids DuckDB maintaining
-large indexes row by row and exceeding the memory limit of normal service. A restore temporarily raises the staging
-DuckDB memory limit according to the archive row counts, and returns an explicit error when the host's memory budget is insufficient, instead of letting the process be OOM killed. The budget is 3/4 of the usable memory less `--db-memory` (the instance in service keeps it throughout the restore), and never below `--db-memory`; usable memory is the smallest of physical memory, `MemTotal` in `/proc/meminfo`, and the memory limits of every cgroup the process is in:
+A restore runs in the following order, placing the work that can fail before the old database is permanently discarded. The staging database uses the same `--db-memory` as the live database and streams data in without preserving insertion order or temporarily raising the memory limit:
 
 1. Validate the archive (members, paths, count, expanded size, type, digests).
 2. Build the complete new database in a scratch file, importing table by table and checking the row counts, column names and types.
-3. Run the restore transformations in the same staging database: build the deferred primary keys (duplicate rows fail), clear the session table, remove settings of retired features, validate relationships, then raise the id allocator to the largest existing id and the current database's counters.
+3. Run the restore transformations in the same staging database: verify that history tables have no duplicate keys (duplicates fail), clear the session table, remove settings of retired features, validate relationships, then raise the id allocator to the largest existing id and the current database's counters.
 4. CHECKPOINT and close the staging database.
 5. Run `CHECKPOINT` on the current database to fold the WAL into the main file; if this fails the restore is aborted and the original database is unchanged.
 6. Activate inside the replace fence: close all connections to the old database, rename the original file together with `<db>.wal` to `.replaced` (`.replaced.wal`), and rename staging to the final path.
@@ -210,10 +203,7 @@ and every step that can fail is completed before `COMMIT`.
 1. First summarize expired minute detail into the hourly tables, then delete expired minute detail and hourly data older than 365 days (cumulative traffic is not touched).
 2. Run `CHECKPOINT` to fold the WAL into the main file.
 3. Read the reusable space from `pragma_database_size()`.
-4. Only when the reusable space is at least 4 MiB, copy to a new file and switch (Replace semantics). The copy rebuilds the primary key indexes of the history tables in the new file,
-   and the memory needed is estimated as 128 MiB plus 80 bytes per row (about 1.1 GiB for 100 nodes and 30 days, roughly 13 million rows). When the estimate exceeds `--db-memory`,
-   the `memory_limit` of the whole engine is raised temporarily to the estimate during the copy and restored to the configured value after the switch; the Hub process RSS rises correspondingly during this time.
-   When the estimate exceeds 3/4 of usable memory (measured as for the restore budget, and exceeds `--db-memory`) no copy is made and an error is returned stating the required and available memory; the cleanup and CHECKPOINT already done are kept and the database stays in use as usual.
+4. Only when the reusable space is at least 4 MiB, copy to a new file and switch (Replace semantics). Because history tables have no indexes to rebuild, the copy completes within `--db-memory` without temporarily raising the memory limit.
 5. Report the number of rows cleaned `pruned`, the measured `freed` (disk byte difference), `reusable`, `compacted` and the file size.
 
 ### Retention and periodic maintenance
@@ -228,9 +218,7 @@ Hourly history is always kept for 365 days. Neither cleanup nor maintenance rese
 
 ## History queries
 
-History queries (`Db::metrics` / `Db::ping_records`) filter on a single node id and then bucket by time.
-With DuckDB's default parameters (`index_scan_percentage = 0.001`, `index_scan_max_count = 2048`), when the number of matching rows exceeds
-the larger of 2048 and 0.1% of the table's rows, the ART index is not used; instead a sequential scan runs and the time range is pruned by the ts zone map.
+History queries (`Db::metrics` / `Db::ping_records`) filter on a single node id and then bucket by time, running a sequential scan pruned by the `ts` zone map; hourly tables group and sum by hour before bucketing.
 For the measurement method see [Capacity benchmark](../bench.md).
 
 ## Monitoring and shutdown

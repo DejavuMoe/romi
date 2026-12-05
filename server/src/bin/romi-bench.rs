@@ -19,6 +19,7 @@
 #[allow(dead_code)]
 #[path = "../clock.rs"]
 mod clock;
+#[allow(dead_code)]
 #[path = "../db/queries.rs"]
 mod queries;
 #[allow(dead_code)]

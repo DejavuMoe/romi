@@ -7,59 +7,110 @@ use duckdb::{params, Connection};
 
 use crate::clock;
 
-use super::{queries, Db, Kind, PRUNE_SLICE};
+use super::{queries, Db, Guard, Kind, PRUNE_SLICE};
+
+/// One `metric` row, read from a report the way the table stores it: a figure
+/// the report lacks is zero, except the four swap breakdowns, which stay absent.
+#[derive(Clone, Debug, Default)]
+pub struct MetricRow {
+    pub cpu: f64,
+    pub mem_used: i64,
+    pub swap_used: i64,
+    pub disk_used: i64,
+    pub net_rx: i64,
+    pub net_tx: i64,
+    pub tcp: i64,
+    pub udp: i64,
+    pub procs: i64,
+    pub zram_used: Option<i64>,
+    pub swap_disk_used: Option<i64>,
+    pub swapfile_used: Option<i64>,
+    pub swap_partition_used: Option<i64>,
+}
+
+impl MetricRow {
+    pub fn from_report(m: &serde_json::Value) -> Self {
+        let f = |k: &str| m.get(k).and_then(|v| v.as_f64()).unwrap_or(0.0);
+        let n = |k: &str| m.get(k).and_then(|v| v.as_i64()).unwrap_or(0);
+        let part = |k: &str| m.get(k).and_then(|v| v.as_i64()).filter(|n| *n >= 0);
+        Self {
+            cpu: f("cpu"),
+            mem_used: n("mem_used"),
+            swap_used: n("swap_used"),
+            disk_used: n("disk_used"),
+            net_rx: n("net_rx"),
+            net_tx: n("net_tx"),
+            tcp: n("tcp"),
+            udp: n("udp"),
+            procs: n("procs"),
+            zram_used: part("zram_used"),
+            swap_disk_used: part("swap_disk_used"),
+            swapfile_used: part("swapfile_used"),
+            swap_partition_used: part("swap_partition_used"),
+        }
+    }
+}
+
+/// Files one minute row on the writer's connection, inside the caller's
+/// transaction. `known` is the writer's [`Guard`].
+pub(super) fn insert_metric_on(
+    conn: &Connection,
+    known: &mut Guard,
+    node_id: i64,
+    ts: i64,
+    row: &MetricRow,
+) -> Result<()> {
+    // A report that was in flight when its node was deleted, or when a restore
+    // replaced the database, must not create a row for a node that is no longer
+    // there. `known` knows because every deletion went through this same thread.
+    if !known.nodes.contains(&node_id) {
+        return Ok(());
+    }
+    if known.minute_taken(node_id, ts) {
+        // This minute may already have a row: the agent reconnected inside it,
+        // or the hub's clock stepped back onto minutes it had already written.
+        // The row is replaced: the table has no key, and this is what keeps it
+        // to one row per node per minute. Anything newer than the newest stamp
+        // cannot collide and skips the delete.
+        conn.prepare_cached("DELETE FROM metric WHERE node_id=?1 AND ts=?2")?
+            .execute(params![node_id, ts])?;
+    }
+    conn.prepare_cached(
+        "INSERT INTO metric
+           (node_id, ts, cpu, mem_used, swap_used, disk_used, net_rx, net_tx, tcp, udp, procs, zram_used, swap_disk_used, swapfile_used, swap_partition_used)
+         VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15)",
+    )?
+    .execute(params![
+        node_id,
+        ts,
+        row.cpu,
+        row.mem_used,
+        row.swap_used,
+        row.disk_used,
+        row.net_rx,
+        row.net_tx,
+        row.tcp,
+        row.udp,
+        row.procs,
+        row.zram_used,
+        row.swap_disk_used,
+        row.swapfile_used,
+        row.swap_partition_used
+    ])?;
+    let newest = known.minutes.entry(node_id).or_insert(ts);
+    *newest = (*newest).max(ts);
+    Ok(())
+}
 
 impl Db {
     // ---- metrics ----
 
     pub fn insert_metric(&self, node_id: i64, ts: i64, m: &serde_json::Value) -> Result<()> {
-        let f = |k: &str| m.get(k).and_then(|v| v.as_f64()).unwrap_or(0.0);
-        let n = |k: &str| m.get(k).and_then(|v| v.as_i64()).unwrap_or(0);
-        let row = (
-            f("cpu"),
-            n("mem_used"),
-            n("swap_used"),
-            n("disk_used"),
-            n("net_rx"),
-            n("net_tx"),
-            n("tcp"),
-            n("udp"),
-            n("procs"),
-        );
-        let extra = [
-            m.get("zram_used").and_then(|v| v.as_i64()).filter(|n| *n >= 0),
-            m.get("swap_disk_used").and_then(|v| v.as_i64()).filter(|n| *n >= 0),
-            m.get("swapfile_used").and_then(|v| v.as_i64()).filter(|n| *n >= 0),
-            m.get("swap_partition_used").and_then(|v| v.as_i64()).filter(|n| *n >= 0),
-        ];
+        let row = MetricRow::from_report(m);
         let guard = self.guard();
         self.write_batch(move |conn| {
             let mut known = guard.lock().unwrap_or_else(|e| e.into_inner());
-            // A report that was in flight when its node was deleted, or when a
-            // restore replaced the database, must not create a row for a node
-            // that is no longer there. `guard` knows because every deletion went
-            // through this same thread.
-            if !known.nodes.contains(&node_id) {
-                return Ok(());
-            }
-            if known.minutes.get(&node_id).is_some_and(|newest| *newest >= ts) {
-                // This minute may already have a row: the agent reconnected inside
-                // it, or the hub's clock stepped back onto minutes it had already
-                // written. The row is replaced -- the primary key makes that the
-                // only legal way to write it twice. Anything newer than the newest
-                // stamp cannot collide and skips the delete.
-                conn.prepare("DELETE FROM metric WHERE node_id=?1 AND ts=?2")?
-                    .execute(params![node_id, ts])?;
-            }
-            conn.prepare(
-                "INSERT INTO metric
-                   (node_id, ts, cpu, mem_used, swap_used, disk_used, net_rx, net_tx, tcp, udp, procs, zram_used, swap_disk_used, swapfile_used, swap_partition_used)
-                 VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15)",
-            )?
-            .execute(params![node_id, ts, row.0, row.1, row.2, row.3, row.4, row.5, row.6, row.7, row.8, extra[0],extra[1],extra[2],extra[3]])?;
-            let newest = known.minutes.entry(node_id).or_insert(ts);
-            *newest = (*newest).max(ts);
-            Ok(())
+            insert_metric_on(conn, &mut known, node_id, ts, &row)
         })
     }
 
@@ -159,12 +210,14 @@ impl Db {
                 return Ok(());
             }
             let key = (node_id, task_id);
-            if known.stamps.get(&key).is_some_and(|newest| *newest >= ts) {
-                conn.prepare("DELETE FROM ping_record WHERE node_id=?1 AND ts=?2 AND task_id=?3")?
+            if known.stamp_taken(key, ts) {
+                conn.prepare_cached("DELETE FROM ping_record WHERE node_id=?1 AND ts=?2 AND task_id=?3")?
                     .execute(params![node_id, ts, task_id])?;
             }
-            conn.prepare("INSERT INTO ping_record (node_id, task_id, ts, latency) VALUES (?1,?2,?3,?4)")?
-                .execute(params![node_id, task_id, ts, latency])?;
+            conn.prepare_cached(
+                "INSERT INTO ping_record (node_id, task_id, ts, latency) VALUES (?1,?2,?3,?4)",
+            )?
+            .execute(params![node_id, task_id, ts, latency])?;
             let newest = known.stamps.entry(key).or_insert(ts);
             *newest = (*newest).max(ts);
             Ok(())

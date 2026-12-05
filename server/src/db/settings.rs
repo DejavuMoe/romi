@@ -1,5 +1,7 @@
 //! Key-value settings.
 
+use std::sync::atomic::Ordering;
+
 use anyhow::Result;
 use duckdb::{params, OptionalExt};
 
@@ -9,22 +11,30 @@ impl Db {
     // ---- settings ----
 
     pub fn get(&self, key: &str) -> Option<String> {
-        self.read_short(|conn| {
-            let mut stmt = conn.prepare("SELECT value FROM setting WHERE key = ?1")?;
-            Ok(stmt.query_row([key], |r| r.get::<_, String>(0)).optional()?)
-        })
-        .ok()
-        .flatten()
+        if self.0.closed.load(Ordering::SeqCst) {
+            return None;
+        }
+        self.0.settings.read().unwrap_or_else(|e| e.into_inner()).get(key).cloned()
+    }
+
+    /// Reconnect grace in seconds, read from the in-memory settings cache so
+    /// `touch_seen` needs no correlated subquery.
+    pub(super) fn online_grace_secs(&self) -> i64 {
+        self.get("online_grace_minutes")
+            .and_then(|v| v.parse::<i64>().ok())
+            .map_or(300, |m| m.saturating_mul(60))
     }
 
     pub fn set(&self, key: &str, value: &str) -> Result<()> {
         let (key, value) = (key.to_owned(), value.to_owned());
+        let cache = self.0.settings.clone();
         self.write(Kind::Solo, move |conn| {
             conn.prepare(
                 "INSERT INTO setting (key, value) VALUES (?1, ?2)
                  ON CONFLICT (key) DO UPDATE SET value = excluded.value",
             )?
             .execute(params![key, value])?;
+            cache.write().unwrap_or_else(|e| e.into_inner()).insert(key, value);
             Ok(())
         })
     }
@@ -41,6 +51,8 @@ impl Db {
     /// at `now`. The same value leaves the schedule alone: saving the form again
     /// is not choosing the period again.
     pub fn set_all(&self, entries: Vec<(String, String)>, end_sessions: bool, now: i64) -> Result<()> {
+        let settings_cache = self.0.settings.clone();
+        let sessions_cache = self.0.sessions.clone();
         self.write(Kind::Solo, move |conn| {
             let tx = conn.unchecked_transaction()?;
             let put = |key: &str, value: &str| -> Result<()> {
@@ -51,6 +63,7 @@ impl Db {
                 .execute(params![key, value])?;
                 Ok(())
             };
+            let mut applied = Vec::with_capacity(entries.len() + 1);
             for (key, value) in &entries {
                 if key == "maintenance_days" {
                     let stored: Option<String> = tx
@@ -59,15 +72,26 @@ impl Db {
                         })
                         .optional()?;
                     if stored.as_deref().unwrap_or("0") != value {
-                        put("maintenance_last", &now.to_string())?;
+                        let stamp = now.to_string();
+                        put("maintenance_last", &stamp)?;
+                        applied.push(("maintenance_last".to_owned(), stamp));
                     }
                 }
                 put(key, value)?;
+                applied.push((key.clone(), value.clone()));
             }
             if end_sessions {
                 tx.execute("DELETE FROM session", [])?;
             }
             tx.commit()?;
+            let mut cache = settings_cache.write().unwrap_or_else(|e| e.into_inner());
+            for (k, v) in applied {
+                cache.insert(k, v);
+            }
+            drop(cache);
+            if end_sessions {
+                sessions_cache.write().unwrap_or_else(|e| e.into_inner()).clear();
+            }
             Ok(())
         })
     }

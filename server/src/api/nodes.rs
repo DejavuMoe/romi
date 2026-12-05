@@ -122,12 +122,11 @@ fn node_view(node: &Node, current: Option<&Agent>, traffic: &Traffic, full: bool
         "day_tx": traffic.day_tx,
     });
     // An allowlist rather than a denylist: the agent ships from its own
-    // repository, so a field added there would otherwise reach anonymous visitors
-    // the day it is released. No address, hostname or note may ever do so.
-    if !full {
-        if let Some(m) = view["metrics"].as_object_mut() {
-            m.retain(|k, _| PUBLIC_METRICS.contains(&k.as_str()));
-        }
+    // repository, so a field added there would otherwise reach visitors the day
+    // it is released, and wire-protocol fields (`boot_id`, raw kernel byte
+    // counters) never belong in browser frames or deltas for either audience.
+    if let Some(m) = view["metrics"].as_object_mut() {
+        m.retain(|k, _| PUBLIC_METRICS.contains(&k.as_str()));
     }
     // Private fields stay in the panel; credentials are absent from both views.
     if full {
@@ -150,9 +149,9 @@ pub(super) fn visible_nodes(app: &App, full: bool) -> Result<Vec<Value>, anyhow:
     // Clone the handles under the map lock and release it before taking any
     // per-session report lock: report state and map mutation must never wait in
     // opposite orders.
-    let connected: Vec<(i64, std::sync::Arc<Agent>)> = {
+    let connected: std::collections::HashMap<i64, std::sync::Arc<Agent>> = {
         let agents = app.agents.read().unwrap_or_else(|e| e.into_inner());
-        agents.iter().map(|(id, agent)| (*id, agent.clone())).collect()
+        agents.iter().map(|(&id, agent)| (id, agent.clone())).collect()
     };
     let none = Traffic::default();
     // One setting for every row: read once, not once per node.
@@ -161,7 +160,7 @@ pub(super) fn visible_nodes(app: &App, full: bool) -> Result<Vec<Value>, anyhow:
         .iter()
         .filter(|n| full || n.public)
         .map(|n| {
-            let current = connected.iter().find(|(id, _)| *id == n.id).map(|(_, agent)| agent.as_ref());
+            let current = connected.get(&n.id).map(std::sync::Arc::as_ref);
             let mut view = node_view(n, current, traffic.get(&n.id).unwrap_or(&none), full);
             view["online_grace_minutes"] = json!(grace);
             view

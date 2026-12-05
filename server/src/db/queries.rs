@@ -43,18 +43,42 @@ pub const PING_ROWS_SQL: &str = "WITH history AS (
  WHERE task_id IN (SELECT task_id FROM ping_node WHERE node_id=?1)
  GROUP BY 1,2,3 ORDER BY 1,2,3";
 
-/// Hourly aggregation used by maintenance and the controlled storage experiment.
-pub const ROLL_METRICS_SQL: &str = "INSERT INTO metric_hour
-                 SELECT node_id, ts//3600*3600, COUNT(*), SUM(cpu), SUM(mem_used),
-                        SUM(disk_used), SUM(net_rx), SUM(net_tx), SUM(tcp), COUNT(tcp), SUM(udp), COUNT(udp), SUM(procs), COUNT(procs), SUM(zram_used), COUNT(zram_used), SUM(swap_disk_used), COUNT(swap_disk_used), SUM(swapfile_used), COUNT(swapfile_used), SUM(swap_partition_used), COUNT(swap_partition_used)
-                 FROM metric WHERE ts < ?1 AND ts >= ?2 GROUP BY node_id, ts//3600
-                 ON CONFLICT (node_id,ts) DO UPDATE SET
-                   samples=metric_hour.samples+excluded.samples, cpu_sum=metric_hour.cpu_sum+excluded.cpu_sum,
-                   mem_sum=metric_hour.mem_sum+excluded.mem_sum, disk_sum=metric_hour.disk_sum+excluded.disk_sum,
-                   rx_sum=metric_hour.rx_sum+excluded.rx_sum, tx_sum=metric_hour.tx_sum+excluded.tx_sum, tcp_sum=COALESCE(metric_hour.tcp_sum,0)+COALESCE(excluded.tcp_sum,0), tcp_samples=metric_hour.tcp_samples+excluded.tcp_samples, udp_sum=COALESCE(metric_hour.udp_sum,0)+COALESCE(excluded.udp_sum,0), udp_samples=metric_hour.udp_samples+excluded.udp_samples, procs_sum=COALESCE(metric_hour.procs_sum,0)+COALESCE(excluded.procs_sum,0), procs_samples=metric_hour.procs_samples+excluded.procs_samples, zram_used_sum=COALESCE(metric_hour.zram_used_sum,0)+COALESCE(excluded.zram_used_sum,0), zram_used_samples=metric_hour.zram_used_samples+excluded.zram_used_samples, swap_disk_used_sum=COALESCE(metric_hour.swap_disk_used_sum,0)+COALESCE(excluded.swap_disk_used_sum,0), swap_disk_used_samples=metric_hour.swap_disk_used_samples+excluded.swap_disk_used_samples, swapfile_used_sum=COALESCE(metric_hour.swapfile_used_sum,0)+COALESCE(excluded.swapfile_used_sum,0), swapfile_used_samples=metric_hour.swapfile_used_samples+excluded.swapfile_used_samples, swap_partition_used_sum=COALESCE(metric_hour.swap_partition_used_sum,0)+COALESCE(excluded.swap_partition_used_sum,0), swap_partition_used_samples=metric_hour.swap_partition_used_samples+excluded.swap_partition_used_samples";
+/// Hourly aggregation of the minute rows in `[?2, ?1)`, appended to
+/// `metric_hour`.
+///
+/// Appended, not merged: an hour that already has a row -- a minute that
+/// arrived after its hour was rolled -- gains a second one, and every reader
+/// sums them. Each sum saturates at the `BIGINT` ceiling instead of failing the
+/// prune on a reading no machine produces (`SUM` over `BIGINT` is computed
+/// wider); a `NULL` sum of an absent figure stays `NULL`.
+pub const ROLL_METRICS_SQL: &str = "INSERT INTO metric_hour (node_id, ts, samples, cpu_sum, mem_sum, disk_sum, rx_sum, tx_sum,
+   tcp_sum, tcp_samples, udp_sum, udp_samples, procs_sum, procs_samples, zram_used_sum, zram_used_samples,
+   swap_disk_used_sum, swap_disk_used_samples, swapfile_used_sum, swapfile_used_samples,
+   swap_partition_used_sum, swap_partition_used_samples)
+ SELECT node_id, hour, samples, cpu,
+   CAST(CASE WHEN mem > 9223372036854775807 THEN 9223372036854775807 ELSE mem END AS BIGINT),
+   CAST(CASE WHEN disk > 9223372036854775807 THEN 9223372036854775807 ELSE disk END AS BIGINT),
+   CAST(CASE WHEN rx > 9223372036854775807 THEN 9223372036854775807 ELSE rx END AS BIGINT),
+   CAST(CASE WHEN tx > 9223372036854775807 THEN 9223372036854775807 ELSE tx END AS BIGINT),
+   CAST(CASE WHEN tcp > 9223372036854775807 THEN 9223372036854775807 ELSE tcp END AS BIGINT), tcp_n,
+   CAST(CASE WHEN udp > 9223372036854775807 THEN 9223372036854775807 ELSE udp END AS BIGINT), udp_n,
+   CAST(CASE WHEN procs > 9223372036854775807 THEN 9223372036854775807 ELSE procs END AS BIGINT), procs_n,
+   CAST(CASE WHEN zram > 9223372036854775807 THEN 9223372036854775807 ELSE zram END AS BIGINT), zram_n,
+   CAST(CASE WHEN swap_disk > 9223372036854775807 THEN 9223372036854775807 ELSE swap_disk END AS BIGINT), swap_disk_n,
+   CAST(CASE WHEN swapfile > 9223372036854775807 THEN 9223372036854775807 ELSE swapfile END AS BIGINT), swapfile_n,
+   CAST(CASE WHEN swap_partition > 9223372036854775807 THEN 9223372036854775807 ELSE swap_partition END AS BIGINT), swap_partition_n
+ FROM (SELECT node_id, ts//3600*3600 AS hour, COUNT(*) AS samples, SUM(cpu) AS cpu,
+         SUM(mem_used) AS mem, SUM(disk_used) AS disk, SUM(net_rx) AS rx, SUM(net_tx) AS tx,
+         SUM(tcp) AS tcp, COUNT(tcp) AS tcp_n, SUM(udp) AS udp, COUNT(udp) AS udp_n,
+         SUM(procs) AS procs, COUNT(procs) AS procs_n, SUM(zram_used) AS zram, COUNT(zram_used) AS zram_n,
+         SUM(swap_disk_used) AS swap_disk, COUNT(swap_disk_used) AS swap_disk_n,
+         SUM(swapfile_used) AS swapfile, COUNT(swapfile_used) AS swapfile_n,
+         SUM(swap_partition_used) AS swap_partition, COUNT(swap_partition_used) AS swap_partition_n
+       FROM metric WHERE ts < ?1 AND ts >= ?2 GROUP BY node_id, ts//3600)";
 
-/// Hourly aggregation used by maintenance and the controlled storage experiment.
-pub const ROLL_PINGS_SQL: &str = "INSERT INTO ping_hour
+/// Hourly latency histogram of the probe rows in `[?2, ?1)`, appended to
+/// `ping_hour`. Counts add up across rows of the same hour, as for
+/// [`ROLL_METRICS_SQL`].
+pub const ROLL_PINGS_SQL: &str = "INSERT INTO ping_hour (node_id, ts, task_id, latency, samples)
                  SELECT node_id, ts//3600*3600, task_id, latency, COUNT(*)
-                 FROM ping_record WHERE ts < ?1 AND ts >= ?2 GROUP BY node_id, ts//3600, task_id, latency
-                 ON CONFLICT (node_id,ts,task_id,latency) DO UPDATE SET samples=ping_hour.samples+excluded.samples";
+                 FROM ping_record WHERE ts < ?1 AND ts >= ?2 GROUP BY node_id, ts//3600, task_id, latency";

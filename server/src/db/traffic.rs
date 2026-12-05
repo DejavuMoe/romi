@@ -8,7 +8,34 @@ use tracing::{info, warn};
 
 use crate::clock::{self, Date};
 
+use super::history::{insert_metric_on, MetricRow};
+use super::nodes::{persist_seen_on, touch_seen_on};
 use super::{Db, Kind, Traffic, TrafficPatch};
+
+/// When a report's time reaches `node.last_seen`. In between, the live session
+/// holds it; the session's end writes it too (`agent_ws::release`).
+#[derive(Clone, Copy, Debug)]
+pub enum Seen {
+    /// The first report of a session, which also decides whether the node's
+    /// continuous-online span restarts (see [`Db::touch_seen`]).
+    Arrived(i64),
+    /// A report that opens a minute within a running session.
+    Minute(i64),
+    /// Any other report.
+    Later,
+}
+
+/// The minute row a report closes, and what finishing it inside the report's
+/// transaction needs.
+#[derive(Clone, Debug)]
+pub struct MinuteRow {
+    pub ts: i64,
+    pub row: MetricRow,
+    /// `(seconds since the previous row, rx, tx the counters had moved since
+    /// then before this report)`. The row's network rate adds what this report
+    /// moves; without a mark it keeps the rate the agent reported.
+    pub mark: Option<(i64, i64, i64)>,
+}
 
 impl Db {
     // ---- traffic ----
@@ -112,6 +139,48 @@ impl Db {
         folded.ok_or_else(|| anyhow!("节点 {node_id} 已不存在，这次上报没有计入"))
     }
 
+    /// Everything one report stores, in one writer job and therefore one
+    /// commit: its counters folded into the totals, the minute row it closes,
+    /// and its time when that is due (see [`Seen`]). Returns the totals as
+    /// [`Db::accumulate`] does.
+    pub fn record_report(
+        &self,
+        node_id: i64,
+        boot_id: &str,
+        counters: Option<(i64, i64)>,
+        minute: Option<MinuteRow>,
+        seen: Seen,
+    ) -> Result<Traffic> {
+        let boot_id = boot_id.to_owned();
+        let guard = self.guard();
+        let grace = self.online_grace_secs();
+        let folded = self.write_batch(move |conn| {
+            let mut known = guard.lock().unwrap_or_else(|e| e.into_inner());
+            // Refused to the caller rather than failed in the transaction, as in
+            // `accumulate`.
+            if !known.nodes.contains(&node_id) {
+                return Ok(None);
+            }
+            let traffic = accumulate_on(conn, node_id, &boot_id, counters)?;
+            if let Some(minute) = &minute {
+                let mut row = minute.row.clone();
+                if let Some((elapsed, rx, tx)) = minute.mark {
+                    let elapsed = elapsed.max(1);
+                    row.net_rx = rx.saturating_add(traffic.moved_rx) / elapsed;
+                    row.net_tx = tx.saturating_add(traffic.moved_tx) / elapsed;
+                }
+                insert_metric_on(conn, &mut known, node_id, minute.ts, &row)?;
+            }
+            match seen {
+                Seen::Arrived(ts) => touch_seen_on(conn, node_id, ts, grace)?,
+                Seen::Minute(ts) => persist_seen_on(conn, node_id, ts)?,
+                Seen::Later => {}
+            }
+            Ok(Some(traffic))
+        })?;
+        folded.ok_or_else(|| anyhow!("节点 {node_id} 已不存在，这次上报没有计入"))
+    }
+
     /// Allows the panel to correct a total, for example after moving a node to
     /// new hardware.
     ///
@@ -162,7 +231,7 @@ fn accumulate_on(
         day_start,
         reset_day,
     ) = conn
-        .prepare(
+        .prepare_cached(
             "SELECT t.boot_id, t.last_rx, t.last_tx, t.total_rx, t.total_tx, t.month_rx, t.month_tx,
                     t.month_start, t.day_rx, t.day_tx, t.day_start, n.traffic_reset_day
              FROM traffic t JOIN node n ON n.id = t.node_id WHERE t.node_id=?1",
@@ -237,7 +306,7 @@ fn accumulate_on(
     }
 
     if let Some((rx, tx)) = counters {
-        conn.prepare(
+        conn.prepare_cached(
             "UPDATE traffic SET boot_id=?2, last_rx=?3, last_tx=?4, total_rx=?5, total_tx=?6,
                             month_rx=?7, month_tx=?8, month_start=?9, day_rx=?10, day_tx=?11,
                             day_start=?12 WHERE node_id=?1",

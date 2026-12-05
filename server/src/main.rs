@@ -400,8 +400,39 @@ fn parse_args() -> Result<Args> {
     })
 }
 
-#[tokio::main]
-async fn main() -> Result<()> {
+/// Bounds glibc's per-thread malloc arenas before Tokio or DuckDB spawns
+/// worker threads. Without this, glibc creates up to 8*cores arenas and retains
+/// fragmented pages outside DuckDB's `memory_limit`.
+fn tune_allocator() {
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    unsafe {
+        // M_ARENA_MAX = -8 in glibc <malloc.h>.
+        const M_ARENA_MAX: libc::c_int = -8;
+        extern "C" {
+            fn mallopt(param: libc::c_int, value: libc::c_int) -> libc::c_int;
+        }
+        mallopt(M_ARENA_MAX, 2);
+    }
+}
+
+/// Asks glibc to return unused heap pages to the OS after large operations
+/// (prune, compaction, restore). No-op on other allocators and platforms.
+pub(crate) fn trim_allocator() {
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    unsafe {
+        extern "C" {
+            fn malloc_trim(pad: libc::size_t) -> libc::c_int;
+        }
+        malloc_trim(0);
+    }
+}
+
+fn main() -> Result<()> {
+    tune_allocator();
+    tokio::runtime::Builder::new_multi_thread().enable_all().build()?.block_on(run())
+}
+
+async fn run() -> Result<()> {
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_env("ROMI_LOG")
@@ -502,10 +533,12 @@ async fn main() -> Result<()> {
     axum::serve(listener, router.into_make_service_with_connect_info::<SocketAddr>())
         .with_graceful_shutdown(shutdown())
         .await?;
-    // Everything already accepted is committed before the process leaves, so a
+    // Flush any in-memory `last_seen` timestamps before closing the database,
+    // then commit everything already accepted before the process leaves so a
     // restart does not silently drop the last reports. A failure here is
     // reported rather than swallowed: an operator shutting the hub down is
     // entitled to know that a write did not land.
+    agent_ws::flush_seen(&app);
     if let Err(e) = app.db.close() {
         warn!("closing the database cleanly failed: {e:#}");
     }
@@ -753,15 +786,28 @@ fn automatic_maintenance_with(app: &App, now: i64, run: impl FnOnce(&App) -> Res
 }
 
 async fn housekeeping(app: Shared) {
-    let mut ticker = tokio::time::interval(std::time::Duration::from_secs(3_600));
+    // Delay the first tick so startup is not contending with every agent
+    // reconnecting at once.
+    let delay = std::time::Duration::from_secs(300);
+    let period = std::time::Duration::from_secs(3_600);
+    let mut ticker = tokio::time::interval_at(tokio::time::Instant::now() + delay, period);
     ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     loop {
         ticker.tick().await;
         let app = app.clone();
         if let Err(e) = tokio::task::spawn_blocking(move || {
             let keep = app.db.retention_days();
-            if let Err(e) = app.db.prune(keep) {
-                warn!("pruning history failed: {e:#}");
+            match app.db.prune(keep) {
+                Ok(pruned) if pruned > 0 => {
+                    // Fold deleted row groups back into the reusable block pool
+                    // instead of waiting for the 16 MiB WAL auto-checkpoint.
+                    if let Err(e) = app.db.checkpoint() {
+                        warn!("checkpointing after prune failed: {e:#}");
+                    }
+                    trim_allocator();
+                }
+                Ok(_) => {}
+                Err(e) => warn!("pruning history failed: {e:#}"),
             }
             if let Err(e) = automatic_maintenance(&app, clock::now()) {
                 warn!("automatic maintenance failed: {e:#}");

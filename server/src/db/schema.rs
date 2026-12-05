@@ -19,7 +19,7 @@ use duckdb::Connection;
 ///
 /// Increment it and add a `migrate_to_N` step when a database already in service
 /// has to change shape.
-pub const SCHEMA_VERSION: i64 = 4;
+pub const SCHEMA_VERSION: i64 = 5;
 
 /// Every application table, including runtime state. Used by diagnostics and
 /// schema initialization.
@@ -73,8 +73,8 @@ pub const ID_SOURCES: [&str; 2] = ["node", "ping_task"];
 ///   averaged `metric.cpu`).
 /// * `BOOLEAN` for `node.public` and `node.notify`, so the API reads a real
 ///   boolean instead of converting an integer on the way out.
-/// * A `PRIMARY KEY` becomes an ART index, which is what makes `metric` and
-///   `ping_record` reject duplicates.
+/// * A `PRIMARY KEY` becomes an ART index. The small tables keep theirs; the
+///   four history tables have none, see [`HISTORY`].
 /// * No `ON DELETE CASCADE`: DuckDB's parser rejects it outright, and its
 ///   foreign-key check does not observe child deletes made earlier in the same
 ///   transaction. Relationships are therefore enforced by the application inside
@@ -159,20 +159,6 @@ CREATE TABLE IF NOT EXISTS traffic (
   day_start VARCHAR NOT NULL DEFAULT ''
 );
 
--- One row per node per minute. The primary key is the deduplication rule the
--- ingest path relies on: a report landing on a minute already written replaces
--- that minute instead of adding a second row.
-CREATE TABLE IF NOT EXISTS metric (
-  node_id BIGINT NOT NULL,
-  ts      BIGINT NOT NULL,
-  cpu     DOUBLE NOT NULL,
-  mem_used BIGINT NOT NULL, swap_used BIGINT NOT NULL, disk_used BIGINT NOT NULL,
-  net_rx BIGINT NOT NULL, net_tx BIGINT NOT NULL,
-  tcp BIGINT NOT NULL, udp BIGINT NOT NULL, procs BIGINT NOT NULL,
-  zram_used BIGINT, swap_disk_used BIGINT, swapfile_used BIGINT, swap_partition_used BIGINT,
-  PRIMARY KEY (node_id, ts)
-);
-
 CREATE TABLE IF NOT EXISTS ping_task (
   id       BIGINT PRIMARY KEY,
   name     VARCHAR NOT NULL,
@@ -186,45 +172,9 @@ CREATE TABLE IF NOT EXISTS ping_node (
   PRIMARY KEY (task_id, node_id)
 );
 
--- Key order follows the only query there is: one node, one time window, every
--- probe. Launching the key at `node_id` lets the chart seek to the node and then
--- read its window in time order, which is what allows the fold in
--- `Db::ping_records` to hold one bucket at a time.
-CREATE TABLE IF NOT EXISTS ping_record (
-  node_id BIGINT NOT NULL, task_id BIGINT NOT NULL,
-  ts BIGINT NOT NULL, latency BIGINT NOT NULL,
-  PRIMARY KEY (node_id, ts, task_id)
-);
-
 CREATE TABLE IF NOT EXISTS session (
   token_hash VARCHAR PRIMARY KEY,
   expires_at BIGINT NOT NULL
-);
-
--- Weighted aggregates preserve the contribution of partially populated hours.
-CREATE TABLE IF NOT EXISTS metric_hour (
-  node_id BIGINT NOT NULL, ts BIGINT NOT NULL,
-  samples BIGINT NOT NULL CHECK (samples > 0),
-  cpu_sum DOUBLE NOT NULL,
-  -- Parquet preserves DECIMAL(38,0) exactly; HUGEINT would export as DOUBLE.
-  mem_sum DECIMAL(38,0) NOT NULL, disk_sum DECIMAL(38,0) NOT NULL,
-  rx_sum DECIMAL(38,0) NOT NULL, tx_sum DECIMAL(38,0) NOT NULL,
-  tcp_sum DECIMAL(38,0), tcp_samples BIGINT NOT NULL DEFAULT 0,
-  udp_sum DECIMAL(38,0), udp_samples BIGINT NOT NULL DEFAULT 0,
-  procs_sum DECIMAL(38,0), procs_samples BIGINT NOT NULL DEFAULT 0,
-  zram_used_sum DECIMAL(38,0), zram_used_samples BIGINT NOT NULL DEFAULT 0,
-  swap_disk_used_sum DECIMAL(38,0), swap_disk_used_samples BIGINT NOT NULL DEFAULT 0,
-  swapfile_used_sum DECIMAL(38,0), swapfile_used_samples BIGINT NOT NULL DEFAULT 0,
-  swap_partition_used_sum DECIMAL(38,0), swap_partition_used_samples BIGINT NOT NULL DEFAULT 0,
-  PRIMARY KEY (node_id, ts)
-);
-
--- Exact integer-latency histogram per hour. Keeping counts, rather than a
--- median of medians, preserves medians, min/max and weighted loss after rollup.
-CREATE TABLE IF NOT EXISTS ping_hour (
-  node_id BIGINT NOT NULL, ts BIGINT NOT NULL, task_id BIGINT NOT NULL,
-  latency BIGINT NOT NULL, samples BIGINT NOT NULL CHECK (samples > 0),
-  PRIMARY KEY (node_id, ts, task_id, latency)
 );
 
 -- Application schema metadata, one row. Separate from the DuckDB engine version
@@ -237,6 +187,76 @@ CREATE TABLE IF NOT EXISTS romi_schema (
   updated_at BIGINT NOT NULL
 );
 "#;
+
+/// The four history tables and their columns.
+///
+/// None of them has a primary key. A key is an ART index, and in DuckDB that
+/// costs about 80 bytes of memory per row once it is touched -- more than the
+/// compressed columns it guards -- which made deleting a node or compacting a
+/// 100-node, 30-day history need 768 MB to 896 MB. The rows do not need one:
+///
+/// * `metric` and `ping_record` hold one row per node per minute and one per
+///   probe stamp. Every write goes through the writer thread, whose `Guard`
+///   knows the newest stamp per key and deletes the row it is about to replace
+///   (`Db::insert_metric`, `Db::insert_ping`); a restore refuses an archive that
+///   repeats a key (`backup::verify_history_keys`).
+/// * `metric_hour` and `ping_hour` hold additive partial aggregates: sample
+///   counts and sums, and latency histogram counts. Every reader groups and
+///   sums them, so two rows for the same hour read exactly like one, and the
+///   rollup appends instead of merging.
+///
+/// History reads scan by `ts`, whose zone maps prune row groups because rows
+/// arrive in time order; the index was not consulted for them anyway past
+/// DuckDB's `index_scan_max_count`.
+///
+/// The hourly sums are `BIGINT`: an hour holds at most a few dozen samples of a
+/// figure that fits `BIGINT` itself, and the rollup saturates rather than
+/// overflowing on a value no machine reports (`queries::ROLL_METRICS_SQL`).
+/// Parquet keeps `BIGINT` exact, as it kept the `DECIMAL(38,0)` schema 4 used.
+pub const HISTORY: [(&str, &str); 4] = [
+    (
+        "metric",
+        "node_id BIGINT NOT NULL, ts BIGINT NOT NULL, cpu DOUBLE NOT NULL,
+  mem_used BIGINT NOT NULL, swap_used BIGINT NOT NULL, disk_used BIGINT NOT NULL,
+  net_rx BIGINT NOT NULL, net_tx BIGINT NOT NULL,
+  tcp BIGINT NOT NULL, udp BIGINT NOT NULL, procs BIGINT NOT NULL,
+  zram_used BIGINT, swap_disk_used BIGINT, swapfile_used BIGINT, swap_partition_used BIGINT",
+    ),
+    (
+        "ping_record",
+        "node_id BIGINT NOT NULL, task_id BIGINT NOT NULL, ts BIGINT NOT NULL, latency BIGINT NOT NULL",
+    ),
+    (
+        "metric_hour",
+        "node_id BIGINT NOT NULL, ts BIGINT NOT NULL,
+  samples BIGINT NOT NULL CHECK (samples > 0),
+  cpu_sum DOUBLE NOT NULL,
+  mem_sum BIGINT NOT NULL, disk_sum BIGINT NOT NULL, rx_sum BIGINT NOT NULL, tx_sum BIGINT NOT NULL,
+  tcp_sum BIGINT, tcp_samples BIGINT NOT NULL DEFAULT 0,
+  udp_sum BIGINT, udp_samples BIGINT NOT NULL DEFAULT 0,
+  procs_sum BIGINT, procs_samples BIGINT NOT NULL DEFAULT 0,
+  zram_used_sum BIGINT, zram_used_samples BIGINT NOT NULL DEFAULT 0,
+  swap_disk_used_sum BIGINT, swap_disk_used_samples BIGINT NOT NULL DEFAULT 0,
+  swapfile_used_sum BIGINT, swapfile_used_samples BIGINT NOT NULL DEFAULT 0,
+  swap_partition_used_sum BIGINT, swap_partition_used_samples BIGINT NOT NULL DEFAULT 0",
+    ),
+    // An exact integer-latency histogram per hour. Counts rather than a median
+    // of medians keep medians, min/max and weighted loss intact after rollup.
+    (
+        "ping_hour",
+        "node_id BIGINT NOT NULL, ts BIGINT NOT NULL, task_id BIGINT NOT NULL,
+  latency BIGINT NOT NULL, samples BIGINT NOT NULL CHECK (samples > 0)",
+    ),
+];
+
+/// [`DDL`] followed by the [`HISTORY`] tables.
+fn ddl() -> String {
+    let mut ddl = DDL.to_owned();
+    for (table, columns) in HISTORY {
+        ddl.push_str(&format!("CREATE TABLE IF NOT EXISTS {table} (\n  {columns}\n);\n"));
+    }
+    ddl
+}
 
 /// True when `table` exists in the main schema of the attached database.
 pub fn table_exists(conn: &Connection, table: &str) -> Result<bool> {
@@ -286,48 +306,6 @@ pub fn engine_version(conn: &Connection) -> Result<String> {
 /// brand-new file receives the current schema directly rather than the history of
 /// how it was reached.
 pub fn initialize(conn: &mut Connection, fresh: bool, written_by: &str) -> Result<()> {
-    initialize_with_ddl(conn, fresh, written_by, DDL)
-}
-
-/// Creates the same schema as [`initialize`], but leaves the primary keys off
-/// `metric`, `metric_hour`, `ping_record` and `ping_hour`.
-///
-/// Restore uses this because DuckDB maintains a primary-key ART index
-/// incrementally during `INSERT`; on a medium/large history that index
-/// maintenance exceeded a 512 MB `memory_limit` before the row count was even
-/// validated. Loading the bulk tables first and adding their keys with
-/// [`add_large_table_keys`] afterwards keeps the staging build bounded while
-/// producing the same final schema.
-pub fn initialize_staging(conn: &mut Connection, written_by: &str) -> Result<()> {
-    let ddl = DDL
-        .replace(",\n  PRIMARY KEY (node_id, ts)", "")
-        .replace(",\n  PRIMARY KEY (node_id, ts, task_id)", "")
-        .replace(",\n  PRIMARY KEY (node_id, ts, task_id, latency)", "");
-    anyhow::ensure!(
-        !ddl.contains("PRIMARY KEY (node_id, ts)") && !ddl.contains("PRIMARY KEY (node_id, ts, task_id)"),
-        "staging DDL did not defer the large-table primary keys"
-    );
-    initialize_with_ddl(conn, true, written_by, &ddl)
-}
-
-/// Adds the keys [`initialize_staging`] deferred, after the bulk rows exist.
-///
-/// DuckDB supports `ALTER TABLE ... ADD PRIMARY KEY` and builds the ART index
-/// after the load. A duplicate row in an archive makes this fail, which is the
-/// correct outcome: a backup that cannot satisfy the product's own uniqueness
-/// rules must not become the live database.
-pub fn add_large_table_keys(conn: &Connection) -> Result<()> {
-    conn.execute_batch(
-        "ALTER TABLE metric ADD PRIMARY KEY (node_id, ts);
-         ALTER TABLE metric_hour ADD PRIMARY KEY (node_id, ts);
-         ALTER TABLE ping_record ADD PRIMARY KEY (node_id, ts, task_id);
-         ALTER TABLE ping_hour ADD PRIMARY KEY (node_id, ts, task_id, latency);",
-    )
-    .context("adding the large history primary keys to the staging database")?;
-    Ok(())
-}
-
-fn initialize_with_ddl(conn: &mut Connection, fresh: bool, written_by: &str, ddl: &str) -> Result<()> {
     let from = stored_version(conn)?;
     if let Some(v) = from {
         anyhow::ensure!(
@@ -345,7 +323,7 @@ fn initialize_with_ddl(conn: &mut Connection, fresh: bool, written_by: &str, ddl
         );
     }
     let tx = conn.transaction()?;
-    tx.execute_batch(ddl).context("creating the romi DuckDB schema")?;
+    tx.execute_batch(&ddl()).context("creating the romi DuckDB schema")?;
     for name in ID_SOURCES {
         // 1 is the first id this build hands out; an import or a restore moves it.
         tx.execute("INSERT INTO romi_id (name, next) VALUES (?1, 1) ON CONFLICT (name) DO NOTHING", [name])?;
@@ -391,17 +369,72 @@ ALTER TABLE metric ADD COLUMN IF NOT EXISTS zram_used BIGINT;
 ALTER TABLE metric ADD COLUMN IF NOT EXISTS swap_disk_used BIGINT;
 ALTER TABLE metric ADD COLUMN IF NOT EXISTS swapfile_used BIGINT;
 ALTER TABLE metric ADD COLUMN IF NOT EXISTS swap_partition_used BIGINT;
-ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS tcp_sum DECIMAL(38,0); ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS tcp_samples BIGINT DEFAULT 0;
-ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS udp_sum DECIMAL(38,0); ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS udp_samples BIGINT DEFAULT 0;
-ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS procs_sum DECIMAL(38,0); ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS procs_samples BIGINT DEFAULT 0;
-ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS zram_used_sum DECIMAL(38,0); ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS zram_used_samples BIGINT DEFAULT 0;
-ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS swap_disk_used_sum DECIMAL(38,0); ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS swap_disk_used_samples BIGINT DEFAULT 0;
-ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS swapfile_used_sum DECIMAL(38,0); ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS swapfile_used_samples BIGINT DEFAULT 0;
-ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS swap_partition_used_sum DECIMAL(38,0); ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS swap_partition_used_samples BIGINT DEFAULT 0;")?;
+ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS tcp_sum BIGINT; ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS tcp_samples BIGINT DEFAULT 0;
+ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS udp_sum BIGINT; ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS udp_samples BIGINT DEFAULT 0;
+ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS procs_sum BIGINT; ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS procs_samples BIGINT DEFAULT 0;
+ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS zram_used_sum BIGINT; ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS zram_used_samples BIGINT DEFAULT 0;
+ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS swap_disk_used_sum BIGINT; ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS swap_disk_used_samples BIGINT DEFAULT 0;
+ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS swapfile_used_sum BIGINT; ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS swapfile_used_samples BIGINT DEFAULT 0;
+ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS swap_partition_used_sum BIGINT; ALTER TABLE metric_hour ADD COLUMN IF NOT EXISTS swap_partition_used_samples BIGINT DEFAULT 0;")?;
     }
     if from < 4 {
         conn.execute_batch("ALTER TABLE node ADD COLUMN IF NOT EXISTS expiry_anchor VARCHAR")?;
         anchor_expiry_dates(conn)?;
+    }
+    if from < 5 {
+        rebuild_history(conn)?;
+    }
+    Ok(())
+}
+
+/// The largest `BIGINT`, the ceiling an hourly sum saturates at.
+pub const BIGINT_MAX: &str = "9223372036854775807";
+
+/// `column` as a `BIGINT`, saturated at [`BIGINT_MAX`] when it is a wider type.
+/// NULL stays NULL, which `LEAST` would not guarantee.
+pub fn saturated(column: &str) -> String {
+    format!("CAST(CASE WHEN {column} > {BIGINT_MAX} THEN {BIGINT_MAX} ELSE {column} END AS BIGINT)")
+}
+
+/// The names and types of `table`'s columns, in declaration order.
+pub fn columns(conn: &Connection, table: &str) -> Result<Vec<(String, String)>> {
+    let mut stmt = conn.prepare(&format!("DESCRIBE SELECT * FROM {table}"))?;
+    let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
+    Ok(rows.collect::<duckdb::Result<Vec<_>>>()?)
+}
+
+/// Schema 5: the [`HISTORY`] tables lose their primary keys and the hourly sums
+/// become `BIGINT`.
+///
+/// DuckDB cannot drop a primary key in place, so each table is copied into its
+/// new shape and swapped for the old one, inside the migration's transaction:
+/// an interrupted upgrade leaves the schema 4 tables as they were. The copy
+/// keeps the rows' order, which is the time order the `ts` zone maps prune on.
+/// A schema 4 sum beyond `BIGINT` -- which only a nonsensical reading could
+/// produce -- is saturated rather than refusing the upgrade.
+fn rebuild_history(conn: &Connection) -> Result<()> {
+    for (table, definition) in HISTORY {
+        let next = format!("{table}_v5");
+        conn.execute_batch(&format!("DROP TABLE IF EXISTS {next}; CREATE TABLE {next} ({definition})"))?;
+        let old = columns(conn, table)?;
+        let mut names = Vec::new();
+        let mut values = Vec::new();
+        for (name, kind) in columns(conn, &next)? {
+            let (_, was) = old
+                .iter()
+                .find(|(column, _)| *column == name)
+                .with_context(|| format!("{table}.{name} is missing before the schema 5 rebuild"))?;
+            values.push(if *was == kind { name.clone() } else { saturated(&name) });
+            names.push(name);
+        }
+        conn.execute_batch(&format!(
+            "INSERT INTO {next} ({}) SELECT {} FROM {table};
+             DROP TABLE {table};
+             ALTER TABLE {next} RENAME TO {table};",
+            names.join(", "),
+            values.join(", ")
+        ))
+        .with_context(|| format!("rebuilding {table} for schema 5"))?;
     }
     Ok(())
 }

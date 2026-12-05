@@ -131,8 +131,8 @@ fn the_engine_runs_with_the_configured_limits_and_no_autoloading() {
     assert_ne!(read("memory_limit"), default_limit.unwrap());
     assert!(read("memory_limit").ends_with("MiB"), "{}", read("memory_limit"));
     assert_eq!(read("threads"), "2");
-    // DuckDB 2.0's I/O pool follows the worker cap, not the host's cores.
-    assert_eq!(read("async_threads"), "8");
+    // DuckDB 2.0's I/O pool is capped at two for local files, never above `threads`.
+    assert_eq!(read("async_threads"), "2");
     assert_eq!(read("autoinstall_known_extensions"), "false");
     assert_eq!(read("autoload_known_extensions"), "false");
     assert_eq!(read("allow_community_extensions"), "false");
@@ -179,14 +179,13 @@ fn the_default_worker_cap_tracks_cores_up_to_eight() {
     assert!((1..=8).contains(&expected), "the cap stays inside DuckDB's supported range");
 }
 
-/// Restore builds its staging database with the large-table keys deferred, then
-/// adds them after the bulk load. The final schema must expose the same primary
-/// keys as a normally initialized database; otherwise a restore would publish a
-/// database with weaker uniqueness than the product's own schema.
+/// The history tables carry no primary key -- the writer and the restore keep
+/// their rows unique, see `schema::HISTORY` -- while the small tables keep the
+/// keys their upserts and lookups rely on.
 #[test]
-fn the_staging_schema_defers_and_then_restores_the_large_table_keys() {
+fn the_history_tables_have_no_index_and_the_small_tables_keep_their_keys() {
     let mut conn = open_connection(":memory:", &Options::default(), false).unwrap();
-    schema::initialize_staging(&mut conn, env!("CARGO_PKG_VERSION")).unwrap();
+    schema::initialize(&mut conn, true, env!("CARGO_PKG_VERSION")).unwrap();
     let primary_key = |conn: &Connection, table: &str| -> bool {
         conn.query_row(
             "SELECT COUNT(*) FROM duckdb_constraints()
@@ -197,18 +196,110 @@ fn the_staging_schema_defers_and_then_restores_the_large_table_keys() {
         .unwrap()
             > 0
     };
-    assert!(!primary_key(&conn, "metric"), "metric load must not pay index maintenance per row");
-    assert!(!primary_key(&conn, "ping_record"));
-    assert!(primary_key(&conn, "node"), "small tables keep their ordinary schema");
+    for (table, _) in schema::HISTORY {
+        assert!(!primary_key(&conn, table), "{table} must not pay for an ART index");
+    }
+    for table in ["node", "traffic", "setting", "session", "ping_task", "ping_node"] {
+        assert!(primary_key(&conn, table), "{table} keeps its key");
+    }
+    let indexes: i64 = conn.query_row("SELECT COUNT(*) FROM duckdb_indexes()", [], |r| r.get(0)).unwrap();
+    assert_eq!(indexes, 0, "no secondary index either");
+    let sum_type: String = conn
+        .query_row(
+            "SELECT data_type FROM information_schema.columns WHERE table_name='metric_hour' AND column_name='mem_sum'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(sum_type, "BIGINT");
+}
 
-    schema::add_large_table_keys(&conn).unwrap();
-    assert!(primary_key(&conn, "metric"));
-    assert!(primary_key(&conn, "ping_record"));
+/// A schema 4 database -- history keyed, hourly sums in DECIMAL(38,0) -- is
+/// rebuilt in place on open: every row and value survives, the keys are gone,
+/// the sums are BIGINT, and the writer still replaces a repeated minute.
+#[test]
+fn a_schema_4_database_loses_its_history_keys_and_keeps_every_row() {
+    let scratch = Scratch::new();
+    let (id, task, now) = {
+        let db = Db::open(&scratch.0).unwrap();
+        let id = node(&db, 1);
+        let task = probe(&db, vec![id]);
+        db.close().unwrap();
+        (id, task, clock::now() / 3600 * 3600)
+    };
+    // Turn the history back into schema 4's shape, rows included.
+    {
+        let conn = open_connection(&scratch.0, &Options::default(), false).unwrap();
+        conn.execute_batch(&format!(
+            "DROP TABLE metric; DROP TABLE ping_record; DROP TABLE metric_hour; DROP TABLE ping_hour;
+             CREATE TABLE metric (node_id BIGINT NOT NULL, ts BIGINT NOT NULL, cpu DOUBLE NOT NULL,
+               mem_used BIGINT NOT NULL, swap_used BIGINT NOT NULL, disk_used BIGINT NOT NULL,
+               net_rx BIGINT NOT NULL, net_tx BIGINT NOT NULL, tcp BIGINT NOT NULL, udp BIGINT NOT NULL,
+               procs BIGINT NOT NULL, zram_used BIGINT, swap_disk_used BIGINT, swapfile_used BIGINT,
+               swap_partition_used BIGINT, PRIMARY KEY (node_id, ts));
+             CREATE TABLE ping_record (node_id BIGINT NOT NULL, task_id BIGINT NOT NULL, ts BIGINT NOT NULL,
+               latency BIGINT NOT NULL, PRIMARY KEY (node_id, ts, task_id));
+             CREATE TABLE metric_hour (node_id BIGINT NOT NULL, ts BIGINT NOT NULL,
+               samples BIGINT NOT NULL CHECK (samples > 0), cpu_sum DOUBLE NOT NULL,
+               mem_sum DECIMAL(38,0) NOT NULL, disk_sum DECIMAL(38,0) NOT NULL,
+               rx_sum DECIMAL(38,0) NOT NULL, tx_sum DECIMAL(38,0) NOT NULL,
+               tcp_sum DECIMAL(38,0), tcp_samples BIGINT NOT NULL DEFAULT 0,
+               udp_sum DECIMAL(38,0), udp_samples BIGINT NOT NULL DEFAULT 0,
+               procs_sum DECIMAL(38,0), procs_samples BIGINT NOT NULL DEFAULT 0,
+               zram_used_sum DECIMAL(38,0), zram_used_samples BIGINT NOT NULL DEFAULT 0,
+               swap_disk_used_sum DECIMAL(38,0), swap_disk_used_samples BIGINT NOT NULL DEFAULT 0,
+               swapfile_used_sum DECIMAL(38,0), swapfile_used_samples BIGINT NOT NULL DEFAULT 0,
+               swap_partition_used_sum DECIMAL(38,0), swap_partition_used_samples BIGINT NOT NULL DEFAULT 0,
+               PRIMARY KEY (node_id, ts));
+             CREATE TABLE ping_hour (node_id BIGINT NOT NULL, ts BIGINT NOT NULL, task_id BIGINT NOT NULL,
+               latency BIGINT NOT NULL, samples BIGINT NOT NULL CHECK (samples > 0),
+               PRIMARY KEY (node_id, ts, task_id, latency));
+             INSERT INTO metric SELECT {id}, {now} - 600 + i * 60, i, 5000000001, 0, 7, 100, 200, 3, 2, 90,
+               CASE WHEN i % 2 = 0 THEN NULL ELSE 4 END, NULL, NULL, NULL FROM range(0, 10) r(i);
+             INSERT INTO ping_record SELECT {id}, {task}, {now} - 600 + i * 60, i FROM range(0, 10) r(i);
+             INSERT INTO metric_hour VALUES ({id}, {now} - 7200, 2, 30.0, 20000000000000000000, 14, 200, 400,
+               6, 2, NULL, 0, 180, 2, 4, 1, NULL, 0, NULL, 0, NULL, 0);
+             INSERT INTO ping_hour VALUES ({id}, {now} - 7200, {task}, 12, 3);
+             UPDATE romi_schema SET version = 4;
+             CHECKPOINT;"
+        ))
+        .unwrap();
+    }
+
+    let db = Db::open(&scratch.0).map_err(|e| format!("{e:#}")).unwrap();
+    assert_eq!(db.scalar("SELECT version FROM romi_schema WHERE id=1").unwrap(), schema::SCHEMA_VERSION);
     assert_eq!(
-        schema::stored_version(&conn).unwrap(),
-        Some(schema::SCHEMA_VERSION),
-        "the staging database still gets the normal version row"
+        db.scalar(
+            "SELECT COUNT(*) FROM duckdb_constraints() WHERE constraint_type='PRIMARY KEY'
+             AND table_name IN ('metric', 'ping_record', 'metric_hour', 'ping_hour')"
+        )
+        .unwrap(),
+        0
     );
+    for (table, rows) in [("metric", 10), ("ping_record", 10), ("metric_hour", 1), ("ping_hour", 1)] {
+        assert_eq!(db.scalar(&format!("SELECT COUNT(*) FROM {table}")).unwrap(), rows, "{table}");
+    }
+    assert_eq!(db.scalar("SELECT COUNT(*) FROM metric WHERE zram_used IS NULL").unwrap(), 5);
+    assert_eq!(db.scalar("SELECT disk_sum FROM metric_hour").unwrap(), 14);
+    assert_eq!(db.scalar("SELECT procs_sum FROM metric_hour").unwrap(), 180);
+    assert_eq!(db.scalar("SELECT COUNT(*) FROM metric_hour WHERE udp_sum IS NULL").unwrap(), 1);
+    // A sum beyond BIGINT is saturated rather than refusing the upgrade.
+    assert_eq!(db.scalar("SELECT mem_sum FROM metric_hour").unwrap(), i64::MAX);
+    let history = db.metrics(id, now - 7200, 60).unwrap();
+    assert_eq!(history.len(), 2, "one rolled hour, then this hour's minutes in one hourly bucket");
+    assert_eq!(history[1]["mem_used"], 5_000_000_001i64);
+    assert_eq!(history[0]["disk_used"], 7, "14 over 2 samples");
+    assert_eq!(db.ping_records(id, now - 7200, 60).unwrap().0.len(), 2);
+
+    // The writer still keeps a minute unique without the key.
+    db.insert_metric(id, now - 600, &serde_json::json!({"cpu": 50.0})).unwrap();
+    assert_eq!(db.scalar(&format!("SELECT COUNT(*) FROM metric WHERE ts = {now} - 600")).unwrap(), 1);
+    db.insert_ping(id, task, now - 600, 77).unwrap();
+    assert_eq!(db.scalar(&format!("SELECT latency FROM ping_record WHERE ts = {now} - 600")).unwrap(), 77);
+    db.close().unwrap();
+    drop(db);
+    let db = Db::open(&scratch.0).unwrap();
+    assert_eq!(db.scalar("SELECT COUNT(*) FROM metric").unwrap(), 10, "the upgrade is not repeated");
 }
 
 /// A fresh file, a second start on the same file, and a file carrying a schema
@@ -1384,89 +1475,73 @@ fn maintenance_reclaims_space_and_reports_only_what_it_measured() {
     assert_eq!(db.metrics(kept, 0, 60).unwrap().len(), 1);
 }
 
-/// Operations on the history indexes are sized before they start: within the
-/// configured ceiling nothing changes, above it the ceiling is raised as far as
-/// the host allows, and past the host budget the operation is refused instead
-/// of being left to exhaust memory mid-commit.
+/// Without primary keys on the history tables, compacting a large history
+/// streams through the copy without raising `memory_limit`.
 #[test]
-fn the_history_index_memory_is_estimated_raised_and_refused_before_the_work() {
-    let limit = |configured: &str, rows: i64, host: Option<u64>| {
-        backup::history_memory_limit(configured, rows, host, |needed, cap| anyhow!("refused {needed}/{cap}"))
-    };
-    // 3 M rows: 128 MiB + 80 B/row is about 357 MiB, under 512 MB.
-    assert_eq!(limit("512MB", 3_000_000, Some(8 << 30)).unwrap(), None);
-    // The 100-node, 30-day bench history after a 15-day prune: 10.8 M rows.
-    assert_eq!(limit("512MB", 10_800_000, Some(8 << 30)).unwrap().as_deref(), Some("952MiB"));
-    // A host of 1 GiB has a 768 MiB budget: refused with both figures.
-    assert_eq!(format!("{}", limit("512MB", 10_800_000, Some(1 << 30)).unwrap_err()), "refused 951/768");
-    // An operator who configured more than the host reports is not second-guessed.
-    assert_eq!(limit("2GB", 10_800_000, Some(1 << 30)).unwrap(), None);
-    // No host figure: the estimate alone decides.
-    assert!(limit("512MB", 13_000_000, None).unwrap().is_some());
-}
-
-/// A compaction the host cannot afford is refused while the database is
-/// untouched: the error comes back, the rows and the writer are still there.
-#[test]
-fn a_refused_compaction_leaves_the_database_usable() {
+fn a_large_history_compacts_within_a_small_memory_limit() {
     let scratch = Scratch::new();
-    // 1.2 M indexed rows need about 220 MiB, above this hub's 128 MB.
     let options = Options { memory_limit: "128MB".into(), threads: 2, ..Default::default() };
     let db = Db::open_with(&scratch.0, options).unwrap();
     let id = node(&db, 1);
     for start in [1_000_000_000i64, 1_800_000_000] {
+        // High-entropy values so the columnar blocks themselves exceed the
+        // 4 MiB compaction threshold now that there is no ART index inflating
+        // linear sequences.
         db.exec(&format!(
             "INSERT INTO metric (node_id, ts, cpu, mem_used, swap_used, disk_used, net_rx, net_tx, tcp, udp, procs)
-             SELECT {id}, {start} + i * 60, 1, i, i, i, i, i, 1, 1, 1 FROM range(0, 600000) r(i)"
+             SELECT {id}, {start} + i * 60, (hash(i) % 10000) / 100.0,
+                    (hash(i + 1) >> 1)::BIGINT, (hash(i + 2) >> 1)::BIGINT,
+                    (hash(i + 3) >> 1)::BIGINT, (hash(i + 4) >> 1)::BIGINT,
+                    (hash(i + 5) >> 1)::BIGINT, 1, 1, 1 FROM range(0, 600000) r(i)"
         ))
         .unwrap();
         db.exec("CHECKPOINT").unwrap();
     }
     db.exec("DELETE FROM metric WHERE ts < 1100000000").unwrap();
-    backup::TEST_HOST_MEMORY.store(64 * 1024 * 1024, std::sync::atomic::Ordering::SeqCst);
-    let refused = db.maintenance(3_650);
-    backup::TEST_HOST_MEMORY.store(0, std::sync::atomic::Ordering::SeqCst);
-    let refused = format!("{:#}", refused.unwrap_err());
-    assert!(refused.contains("未压缩"), "{refused}");
-    assert_eq!(db.scalar("SELECT COUNT(*) FROM metric").unwrap(), 600_000);
     db.insert_metric(id, 1_900_000_000, &serde_json::json!({"cpu": 1.0})).unwrap();
-    assert!(db.maintenance(3_650).unwrap().compacted, "with the real host budget the copy runs");
+    assert!(db.maintenance(3_650).unwrap().compacted);
     assert_eq!(db.scalar("SELECT COUNT(*) FROM metric").unwrap(), 600_001);
 }
 
-/// Deleting a node the host cannot afford is refused before the transaction
-/// starts: the node, its history and its token are all still there and still
-/// work, and with the real budget the same delete removes all of it.
+/// Deleting a node whose history is large for the memory limit needs no larger
+/// limit: without history keys there is no index to load, and the delete is the
+/// one transaction it always was.
 #[test]
-fn a_refused_node_deletion_leaves_the_whole_node_in_place() {
+fn a_node_with_a_large_history_is_deleted_within_a_small_memory_limit() {
     let scratch = Scratch::new();
     let options = Options { memory_limit: "128MB".into(), threads: 2, ..Default::default() };
     let db = Db::open_with(&scratch.0, options).unwrap();
     let id = db.create_node(&Node { name: "big".into(), ..Default::default() }, "token-big").unwrap();
-    let task = probe(&db, vec![id]);
-    db.exec(&format!(
-        "INSERT INTO metric (node_id, ts, cpu, mem_used, swap_used, disk_used, net_rx, net_tx, tcp, udp, procs)
-         SELECT {id}, 1000000000 + i * 60, 1, i, i, i, i, i, 1, 1, 1 FROM range(0, 600000) r(i)"
-    ))
-    .unwrap();
-    db.exec(&format!(
-        "INSERT INTO ping_record (node_id, task_id, ts, latency) SELECT {id}, {task}, 1000000000 + i * 60, 5
-         FROM range(0, 600000) r(i)"
-    ))
-    .unwrap();
-    backup::TEST_HOST_MEMORY.store(64 * 1024 * 1024, std::sync::atomic::Ordering::SeqCst);
-    let refused = db.delete_node(id);
-    backup::TEST_HOST_MEMORY.store(0, std::sync::atomic::Ordering::SeqCst);
-    let refused = format!("{:#}", refused.unwrap_err());
-    assert!(refused.contains("节点未删除"), "{refused}");
-    assert!(db.node(id).unwrap().is_some());
-    assert_eq!(db.node_by_token("token-big").unwrap(), Some(id));
-    assert_eq!(db.scalar(&format!("SELECT COUNT(*) FROM metric WHERE node_id={id}")).unwrap(), 600_000);
-    assert_eq!(db.scalar(&format!("SELECT COUNT(*) FROM ping_record WHERE node_id={id}")).unwrap(), 600_000);
-    db.read(backup::verify_relationships).unwrap();
+    let kept = node(&db, 1);
+    let task = probe(&db, vec![id, kept]);
+    for node in [id, kept] {
+        db.exec(&format!(
+            "INSERT INTO metric (node_id, ts, cpu, mem_used, swap_used, disk_used, net_rx, net_tx, tcp, udp, procs)
+             SELECT {node}, 1000000000 + i * 60, 1, i, i, i, i, i, 1, 1, 1 FROM range(0, 600000) r(i)"
+        ))
+        .unwrap();
+        db.exec(&format!(
+            "INSERT INTO ping_record (node_id, task_id, ts, latency) SELECT {node}, {task}, 1000000000 + i * 60, 5
+             FROM range(0, 600000) r(i)"
+        ))
+        .unwrap();
+    }
+    db.exec("CHECKPOINT").unwrap();
+    let limit = || {
+        db.read(|conn| {
+            Ok(conn.query_row(
+                "SELECT CAST(value AS VARCHAR) FROM duckdb_settings() WHERE name='memory_limit'",
+                [],
+                |r| r.get::<_, String>(0),
+            )?)
+        })
+        .unwrap()
+    };
+    let configured = limit();
 
     db.delete_node(id).unwrap();
     assert!(db.node(id).unwrap().is_none());
+    assert_eq!(db.node_by_token("token-big").unwrap(), None);
     for table in ["metric", "ping_record", "traffic", "ping_node"] {
         assert_eq!(
             db.scalar(&format!("SELECT COUNT(*) FROM {table} WHERE node_id={id}")).unwrap(),
@@ -1474,6 +1549,8 @@ fn a_refused_node_deletion_leaves_the_whole_node_in_place() {
             "{table}"
         );
     }
+    assert_eq!(db.scalar(&format!("SELECT COUNT(*) FROM metric WHERE node_id={kept}")).unwrap(), 600_000);
+    assert_eq!(limit(), configured, "the ceiling was never raised");
     db.read(backup::verify_relationships).unwrap();
 }
 
@@ -1525,9 +1602,47 @@ fn a_low_memory_hub_restores_a_history_larger_than_its_service_limit() {
              WHERE table_name='ping_record' AND constraint_type='PRIMARY KEY'"
         )
         .unwrap(),
-        1,
-        "the deferred staging key must be present in the restored database"
+        0,
+        "the restored history has the schema's shape, which has no key"
     );
+    let _ = std::fs::remove_file(&copy);
+}
+
+/// The writer never stores two rows for one node and minute, or one node, probe
+/// and stamp; an archive that does is refused before it replaces anything. The
+/// hourly tables add up, so a repeated hour there is a valid archive.
+#[test]
+fn a_restore_refuses_repeated_history_keys_and_accepts_repeated_hours() {
+    let scratch = Scratch::new();
+    let copy = scratch.copy(".copy");
+    let db = Db::open(&scratch.0).unwrap();
+    let id = node(&db, 1);
+    let task = probe(&db, vec![id]);
+    db.exec(&format!(
+        "INSERT INTO metric_hour (node_id, ts, samples, cpu_sum, mem_sum, disk_sum, rx_sum, tx_sum)
+         VALUES ({id}, 3600, 2, 4.0, 20, 20, 20, 20), ({id}, 3600, 1, 8.0, 10, 10, 10, 10)"
+    ))
+    .unwrap();
+    db.exec(&format!("INSERT INTO ping_hour VALUES ({id}, 3600, {task}, 5, 2), ({id}, 3600, {task}, 5, 1)"))
+        .unwrap();
+    let hours = db.metrics(id, 0, 3600).unwrap();
+    assert_eq!(hours[0]["cpu"], 4.0, "(4 + 8) / (2 + 1)");
+    assert_eq!(hours[0]["mem_used"], 10);
+    db.backup_into(&copy).unwrap();
+    db.restore_from(&copy).map_err(|e| format!("{e:#}")).unwrap();
+    assert_eq!(db.metrics(id, 0, 3600).unwrap(), hours);
+
+    for (table, row) in [
+        ("metric", format!("({id}, 60, 1, 1, 1, 1, 1, 1, 1, 1, 1, NULL, NULL, NULL, NULL)")),
+        ("ping_record", format!("({id}, {task}, 60, 9)")),
+    ] {
+        db.exec(&format!("INSERT INTO {table} VALUES {row}, {row}")).unwrap();
+        db.backup_into(&copy).unwrap();
+        let refused = format!("{:#}", db.restore_from(&copy).unwrap_err());
+        assert!(refused.contains("重复"), "{table}: {refused}");
+        assert_eq!(db.scalar(&format!("SELECT COUNT(*) FROM {table}")).unwrap(), 2, "nothing was replaced");
+        db.exec(&format!("DELETE FROM {table}")).unwrap();
+    }
     let _ = std::fs::remove_file(&copy);
 }
 
@@ -2630,7 +2745,7 @@ fn a_schema_3_database_and_backup_anchor_their_dates_as_they_stand() {
         .unwrap()
     };
     let db = Db::open(&path.0).unwrap();
-    assert_eq!(db.scalar("SELECT version FROM romi_schema WHERE id=1").unwrap(), 4);
+    assert_eq!(db.scalar("SELECT version FROM romi_schema WHERE id=1").unwrap(), schema::SCHEMA_VERSION);
     let expected = HashMap::from([(dated, "2026-02-28".to_owned())]);
     assert_eq!(anchors(&db), expected, "{undated} has no date to anchor");
 
@@ -2817,10 +2932,11 @@ fn a_database_written_by_duckdb_1_5_5_opens_reads_the_same_and_keeps_writing() {
 }
 
 /// A 1.5.5 process that stopped without a checkpoint leaves its last
-/// transactions in the log. This engine replays them, checkpoints on open, and
-/// the primary key still holds the replayed rows afterwards.
+/// transactions in the log. This engine replays them, the schema upgrade carries
+/// the replayed rows into the rebuilt history, and the writer still keeps their
+/// minute unique afterwards.
 #[test]
-fn a_duckdb_1_5_5_write_ahead_log_is_replayed_and_its_rows_stay_keyed() {
+fn a_duckdb_1_5_5_write_ahead_log_is_replayed_and_its_rows_survive_the_upgrade() {
     let expected = fixture_expected();
     let a = expected["node_a"].as_i64().unwrap();
     let b = expected["node_b"].as_i64().unwrap();
@@ -2835,9 +2951,14 @@ fn a_duckdb_1_5_5_write_ahead_log_is_replayed_and_its_rows_stay_keyed() {
     assert_eq!(replayed[0]["cpu"], 55.0);
     assert_eq!(replayed[0]["zram_used"], serde_json::Value::Null);
     assert_eq!(db.ping_records(b, FIXTURE_WAL - 60, 60).unwrap().0[0]["latency"], 33);
-    let duplicate =
-        db.exec(&format!("INSERT INTO metric SELECT * FROM metric WHERE node_id={b} AND ts={FIXTURE_WAL}"));
-    assert!(duplicate.is_err(), "the replayed row is in the primary-key index");
+    db.insert_metric(b, FIXTURE_WAL, &serde_json::json!({"cpu": 56.0})).unwrap();
+    assert_eq!(
+        db.scalar(&format!("SELECT COUNT(*) FROM metric WHERE node_id={b} AND ts={FIXTURE_WAL}")).unwrap(),
+        1,
+        "the writer replaces the replayed minute rather than adding a second one"
+    );
+    let replayed = db.metrics(b, FIXTURE_WAL - 60, 60).unwrap();
+    assert_eq!(replayed[0]["cpu"], 56.0);
     db.close().unwrap();
     drop(db);
     let db = Db::open(&scratch.0).unwrap();
@@ -2871,7 +2992,10 @@ fn only_a_file_this_engine_creates_leaves_the_format_duckdb_1_5_5_reads() {
     for start in [1_000_000_000i64, 1_800_000_000] {
         db.exec(&format!(
             "INSERT INTO metric (node_id, ts, cpu, mem_used, swap_used, disk_used, net_rx, net_tx, tcp, udp, procs)
-             SELECT {a}, {start} + i * 60, i % 100, i, i, i, i, i, i % 7, i % 5, i % 300 FROM range(0, 600000) r(i)"
+             SELECT {a}, {start} + i * 60, i % 100,
+                    (hash(i + 1) >> 1)::BIGINT, (hash(i + 2) >> 1)::BIGINT,
+                    (hash(i + 3) >> 1)::BIGINT, (hash(i + 4) >> 1)::BIGINT,
+                    (hash(i + 5) >> 1)::BIGINT, i % 7, i % 5, i % 300 FROM range(0, 600000) r(i)"
         ))
         .unwrap();
         db.exec("CHECKPOINT").unwrap();
@@ -3186,6 +3310,9 @@ fn a_file_switch_waiting_for_an_export_leaves_reads_running() {
     let copy = scratch.copy(".copy");
     let db = Db::open(&scratch.0).unwrap();
     let id = db.create_node(&Node::default(), "token-during-export").unwrap();
+    // The switch is a restore of this same state, taken before the export.
+    let earlier = scratch.copy(".good");
+    db.backup_into(&earlier).unwrap();
     let _reset = ResetTestHooks;
     crate::db::backup::TEST_BACKUP_HOLD_NANOS.store(600_000_000, Ordering::Relaxed);
 
@@ -3199,11 +3326,8 @@ fn a_file_switch_waiting_for_an_export_leaves_reads_running() {
     );
     let switched = Instant::now();
     let switching = {
-        let db = db.clone();
-        std::thread::spawn(move || {
-            let inner = db.inner_handle();
-            db.write_reopen(move |ex| backup::recycle(ex, &inner))
-        })
+        let (db, earlier) = (db.clone(), earlier.clone());
+        std::thread::spawn(move || db.restore_from(&earlier).map(|_| ()))
     };
 
     // Long enough for the switch to be waiting, short of the export's end.
@@ -3220,135 +3344,45 @@ fn a_file_switch_waiting_for_an_export_leaves_reads_running() {
     let _ = std::fs::remove_file(&copy);
 }
 
-/// Reopening the file is not a replacement: the rows are the same, a write
-/// accepted before it is applied after it, and nothing is told it was
-/// superseded.
+/// The in-memory settings and session caches stay coherent across writes,
+/// revocations, expiry sweeps, restores and close.
 #[test]
-fn reopening_the_database_keeps_its_contents_and_its_queue() {
+fn settings_and_session_caches_stay_coherent_across_mutations_and_restore() {
     let scratch = Scratch::new();
+    let copy = scratch.copy(".copy");
     let db = Db::open(&scratch.0).unwrap();
-    let id = node(&db, 1);
-    db.insert_metric(id, 60, &serde_json::json!({"cpu": 1.0})).unwrap();
-    let before = db.queue_stats();
-    let generation = db.0.generation.load(Ordering::SeqCst);
-    // Something only this instance holds, to prove a new one answers afterwards.
-    db.exec("SET memory_limit='900MiB'").unwrap();
+    db.set("site_name", "alpha").unwrap();
+    assert_eq!(db.get("site_name").as_deref(), Some("alpha"));
+    let s1 = sha256("s1");
+    let s2 = sha256("s2");
+    let now = clock::now();
+    db.create_session(&s1, now + 3_600).unwrap();
+    db.create_session(&s2, now + 7_200).unwrap();
+    assert!(db.session_valid(&s1));
+    assert!(db.session_valid(&s2));
+    assert_eq!(db.sessions().unwrap().len(), 2);
 
-    let inner = db.inner_handle();
-    db.write_reopen(move |ex| backup::recycle(ex, &inner)).unwrap();
+    db.backup_into(&copy).unwrap();
 
-    assert_eq!(db.0.generation.load(Ordering::SeqCst), generation, "the generation stands");
-    db.insert_metric(id, 120, &serde_json::json!({"cpu": 2.0})).unwrap();
-    assert_eq!(db.scalar("SELECT COUNT(*) FROM metric").unwrap(), 2);
-    assert_eq!(db.queue_stats()["refused_ops_total"], before["refused_ops_total"]);
-    let limit = db
-        .read(|conn| {
-            Ok(conn.query_row(
-                "SELECT CAST(value AS VARCHAR) FROM duckdb_settings() WHERE name='memory_limit'",
-                [],
-                |r| r.get::<_, String>(0),
-            )?)
-        })
+    db.set_all(vec![("site_name".into(), "beta".into()), ("public_page".into(), "on".into())], true, now)
         .unwrap();
-    assert_ne!(limit, "900.0 MiB", "the reopened instance starts from the configured ceiling");
-}
+    assert_eq!(db.get("site_name").as_deref(), Some("beta"));
+    assert_eq!(db.get("public_page").as_deref(), Some("on"));
+    assert!(!db.session_valid(&s1), "end_sessions clears the cache too");
+    assert!(!db.session_valid(&s2));
+    assert!(db.sessions().unwrap().is_empty());
 
-/// A node deletion that had to raise the memory ceiling, and could not lower it
-/// again, reopens the database instead of leaving the hub above its configured
-/// limit until the next restart.
-#[test]
-fn a_node_deletion_that_cannot_lower_its_ceiling_reopens_the_database() {
-    struct Unstick;
-    impl Drop for Unstick {
-        fn drop(&mut self) {
-            backup::TEST_LIMIT_STUCK.store(false, Ordering::SeqCst);
-        }
-    }
-    let scratch = Scratch::new();
-    // 600 k indexed rows need about 174 MiB, above this hub's 128 MB.
-    let options = Options { memory_limit: "128MB".into(), threads: 2, ..Default::default() };
-    let db = Db::open_with(&scratch.0, options).unwrap();
-    let (gone, kept) = (node(&db, 1), node(&db, 1));
-    for id in [gone, kept] {
-        db.exec(&format!(
-            "INSERT INTO metric (node_id, ts, cpu, mem_used, swap_used, disk_used, net_rx, net_tx, tcp, udp, procs)
-             SELECT {id}, 1000000000 + i * 60, 1, i, i, i, i, i, 1, 1, 1 FROM range(0, 300000) r(i)"
-        ))
-        .unwrap();
-    }
-    let setting = |db: &Db, name: &str| {
-        let sql = format!("SELECT CAST(value AS VARCHAR) FROM duckdb_settings() WHERE name='{name}'");
-        db.read(move |conn| Ok(conn.query_row(&sql, [], |r| r.get::<_, String>(0))?)).unwrap()
-    };
-    let configured = setting(&db, "memory_limit");
-    // A setting the open does not make: it survives on this instance only.
-    db.exec("SET preserve_insertion_order=false").unwrap();
-    assert_eq!(setting(&db, "preserve_insertion_order"), "false");
+    let s3 = sha256("s3");
+    db.create_session(&s3, now + 3_600).unwrap();
+    assert!(db.session_valid(&s3));
+    db.restore_from(&copy).unwrap();
+    assert_eq!(db.get("site_name").as_deref(), Some("alpha"), "restore reloads settings cache");
+    assert_eq!(db.get("public_page"), None);
+    assert!(!db.session_valid(&s3), "restore drops all sessions from cache");
+    assert!(!db.session_valid(&s1));
 
-    let _unstick = Unstick;
-    backup::TEST_LIMIT_STUCK.store(true, Ordering::SeqCst);
-    db.delete_node(gone).unwrap();
-
-    assert_eq!(setting(&db, "memory_limit"), configured);
-    assert_eq!(setting(&db, "preserve_insertion_order"), "true", "a new instance is answering");
-    assert!(db.node(gone).unwrap().is_none());
-    assert_eq!(db.scalar(&format!("SELECT COUNT(*) FROM metric WHERE node_id={kept}")).unwrap(), 300_000);
-    db.insert_metric(kept, 2_000_000_000, &serde_json::json!({"cpu": 1.0})).unwrap();
-    db.read(backup::verify_relationships).unwrap();
-}
-
-/// A restore builds a second database beside the one in service, so its budget
-/// is what the host allows less what that one may already hold.
-#[test]
-fn the_restore_budget_leaves_room_for_the_database_in_service() {
-    let limit = |configured: &str, rows: i64, host: Option<u64>| {
-        backup::staging_memory_limit(configured, rows, host).map_err(|e| format!("{e:#}"))
-    };
-    // 18 M indexed rows need 256 MiB + 64 B/row, about 1,354 MiB. Three quarters
-    // of a 2 GiB host is 1,536 MiB, and the hub in service keeps 512 of them.
-    let refused = limit("512MiB", 18_000_000, Some(2 << 30)).unwrap_err();
-    assert!(refused.contains("1354 MiB") && refused.contains("1024 MiB"), "{refused}");
-    // The same archive fits a 4 GiB host.
-    assert_eq!(limit("512MiB", 18_000_000, Some(4 << 30)).unwrap(), "1354MiB");
-    // An archive within the configured ceiling is accepted on any host.
-    assert_eq!(limit("512MiB", 1_000_000, Some(256 << 20)).unwrap(), "512MiB");
-    // No host figure: the estimate alone decides.
-    assert_eq!(limit("512MiB", 18_000_000, None).unwrap(), "1354MiB");
-}
-
-/// The host figure is the least of what applies to this process, not the size
-/// of the machine it runs on.
-#[test]
-fn the_memory_ceiling_reads_cgroup_limits_on_every_ancestor() {
-    let root = std::env::temp_dir().join(format!("romi-cgroup-{}", crate::auth::random_token()));
-    let write = |path: &str, text: &str| {
-        let file = root.join(path);
-        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
-        std::fs::write(file, text).unwrap();
-    };
-    // Version 2: the unit has no limit of its own, the slice above it has.
-    write("system.slice/romi-hub.service/memory.max", "max\n");
-    write("system.slice/memory.max", "1073741824\n");
-    assert_eq!(backup::cgroup_memory_limit("0::/system.slice/romi-hub.service\n", &root), Some(1 << 30));
-    // The tighter of two limits on the same path.
-    write("system.slice/romi-hub.service/memory.max", "536870912\n");
-    assert_eq!(backup::cgroup_memory_limit("0::/system.slice/romi-hub.service\n", &root), Some(512 << 20));
-    // A cgroup namespace shows the process at the root of its own mount.
-    write("memory.max", "268435456\n");
-    assert_eq!(backup::cgroup_memory_limit("0::/\n", &root), Some(256 << 20));
-    // Version 1 keeps the memory controller in its own directory, and other
-    // controllers say nothing about memory.
-    write("memory/docker/abc/memory.limit_in_bytes", "134217728\n");
-    assert_eq!(
-        backup::cgroup_memory_limit("12:cpu,cpuacct:/docker/abc\n7:memory:/docker/abc\n", &root),
-        Some(128 << 20)
-    );
-    // Nothing readable, a path that climbs out of the mount, a malformed line.
-    assert_eq!(backup::cgroup_memory_limit("0::/absent\n", &root.join("nowhere")), None);
-    assert_eq!(backup::cgroup_memory_limit("0::/../../etc\n", &root.join("system.slice")), None);
-    assert_eq!(backup::cgroup_memory_limit("garbage\n", &root), None);
-    let _ = std::fs::remove_dir_all(&root);
-
-    assert_eq!(backup::meminfo_total("MemTotal:        2027768 kB\nMemFree: 1 kB\n"), Some(2_027_768 * 1024));
-    assert_eq!(backup::meminfo_total("MemFree: 1 kB\n"), None);
+    db.close().unwrap();
+    assert_eq!(db.get("site_name"), None, "closed db returns None");
+    assert!(!db.session_valid(&s3), "closed db rejects sessions");
+    let _ = std::fs::remove_file(&copy);
 }

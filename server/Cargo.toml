@@ -28,8 +28,9 @@ axum = { version = "0.8", features = ["ws", "macros"] }
 duckdb = { version = "=1.20001.0", default-features = false, features = ["bundled", "parquet"] }
 # TLS is rustls on the ring provider, trusting the bundled Mozilla roots
 # (webpki-roots), not the host's store: `http_client` in `src/main.rs` builds
-# that configuration. reqwest's own `rustls` feature would bring aws-lc-rs and
-# the platform verifier instead.
+# that configuration. reqwest's own `rustls` feature would bring aws-lc-rs
+# instead. `rustls-platform-verifier` still enters the tree through reqwest's
+# internal `__rustls` feature, but `http_client` never selects it.
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls-no-provider", "stream"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 webpki-roots = "1"
@@ -89,3 +90,10 @@ lto = true
 opt-level = "z"
 panic = "abort"
 strip = true
+
+# `opt-level = "z"` above reaches DuckDB's C++ as well: the `cc` build reads the
+# package's opt-level, so the whole vectorized engine would ship compiled for
+# size (-Os). The engine is the Hub's ingest and history path; it is built the
+# way DuckDB's own release build is, and the Rust code keeps the size profile.
+[profile.release.package.libduckdb-sys]
+opt-level = 3

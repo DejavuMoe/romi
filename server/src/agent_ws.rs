@@ -65,6 +65,10 @@ pub(crate) struct AgentState {
     /// The latest report, or `Null` between connecting and the first one.
     pub metrics: serde_json::Value,
     pub last_seen: i64,
+    /// The newest `last_seen` already written to `node.last_seen`. Reports
+    /// within a minute update only `last_seen` in memory; the column catches up
+    /// on the minute boundary and when the session ends.
+    pub persisted_seen: i64,
     /// Wall-clock minute this session has already accounted for. A history row
     /// is written when a report arrives past it.
     pub last_minute: i64,
@@ -93,6 +97,7 @@ impl Default for AgentState {
         Self {
             metrics: serde_json::Value::Null,
             last_seen: 0,
+            persisted_seen: 0,
             // The minute in progress rather than zero. Its row is already on
             // disk, written by the session this one replaces from the mean of a
             // whole minute; a reconnect's first report would otherwise overwrite
@@ -172,7 +177,7 @@ const MEAN_INT: [&str; 10] = [
 ];
 
 /// Running sums for the minute in progress, one slot per averaged field.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub(crate) struct Minute {
     sums: [f64; MEAN_FLOAT.len() + MEAN_INT.len()],
     reports: f64,
@@ -276,7 +281,15 @@ fn activate(app: &App, node_id: i64, token: &str, session: u64, tx: mpsc::Sender
         agents.remove(&node_id)
     };
     {
-        let _old_state = old.as_ref().map(|agent| agent.retire_and_lock());
+        if let Some(old) = old {
+            let mut old_state = old.retire_and_lock();
+            if old_state.last_seen > old_state.persisted_seen {
+                let ts = old_state.last_seen;
+                if app.db.persist_seen(vec![(node_id, ts)]).is_ok() {
+                    old_state.persisted_seen = ts;
+                }
+            }
+        }
         // Release the old state lock before taking the map lock: a node-list
         // snapshot can hold the map read lock while waiting on this session's
         // state, and taking map.write() here would invert that order.
@@ -433,9 +446,47 @@ fn release(app: &App, node_id: i64, session: u64) -> bool {
     match removed {
         Some(agent) => {
             agent.mark_retired();
+            let db = app.db.clone();
+            let flush = move || {
+                let mut state = agent.lock_state();
+                if state.last_seen > state.persisted_seen {
+                    let ts = state.last_seen;
+                    if db.persist_seen(vec![(node_id, ts)]).is_ok() {
+                        state.persisted_seen = ts;
+                    }
+                }
+            };
+            // `Online::drop` runs on a Tokio worker, where waiting on the
+            // writer thread would stall the runtime; hand the flush to the
+            // blocking pool when inside a runtime, and run it inline in tests.
+            match tokio::runtime::Handle::try_current() {
+                Ok(handle) => {
+                    handle.spawn_blocking(flush);
+                }
+                Err(_) => flush(),
+            }
             true
         }
         None => false,
+    }
+}
+
+/// Persists any `last_seen` held only in memory across every connected session.
+/// Called during graceful shutdown before the database closes.
+pub(crate) fn flush_seen(app: &App) {
+    let connected: Vec<(i64, Arc<Agent>)> = {
+        let agents = app.agents.read().unwrap_or_else(|e| e.into_inner());
+        agents.iter().map(|(&id, agent)| (id, agent.clone())).collect()
+    };
+    let mut batch = Vec::new();
+    for (id, agent) in &connected {
+        let state = agent.lock_state();
+        if state.last_seen > state.persisted_seen {
+            batch.push((*id, state.last_seen));
+        }
+    }
+    if let Err(e) = app.db.persist_seen(batch) {
+        warn!("flushing last_seen on shutdown failed: {e:#}");
     }
 }
 
@@ -641,7 +692,38 @@ fn report(app: &App, node_id: i64, mut metrics: serde_json::Value, entry: &mut A
     // delta the counter plus its magnitude.
     let counter = |k: &str| metrics.get(k).and_then(|v| v.as_i64()).filter(|n| *n >= 0);
     let counters = counter("net_rx_total").zip(counter("net_tx_total"));
-    let traffic = app.db.accumulate(node_id, boot_id, counters)?;
+
+    let minute = now / 60;
+    let first = entry.last_seen == 0;
+    // History holds one row per minute; the live view receives every report.
+    let store = entry.last_minute != minute;
+    // The stored row summarises the interval since the previous row rather than
+    // the instant it is stamped with: the network rate from the bytes this hub
+    // observed the counters climb, every other averaged field from the mean of
+    // the reports in between. This is what makes the chart integrate to the
+    // totals beside it. The live view retains the report as it arrived.
+    let minute_row = store.then(|| {
+        let mut avg = entry.minute.clone();
+        avg.add(&metrics);
+        let mut row = metrics.clone();
+        avg.write_into(&mut row);
+        let mark = entry
+            .mark
+            .map(|(since, rx, tx)| (tick.saturating_duration_since(since).as_secs().max(1) as i64, rx, tx));
+        crate::db::MinuteRow { ts: minute * 60, row: crate::db::MetricRow::from_report(&row), mark }
+    });
+    // The first report of a session updates `online_since` and ensures a short
+    // session leaves a mark; subsequent reports persist `last_seen` on the
+    // minute boundary and on session disconnect, keeping the live view exact
+    // without an UPDATE on every 5-second frame.
+    let seen = if first {
+        crate::db::Seen::Arrived(now)
+    } else if store {
+        crate::db::Seen::Minute(now)
+    } else {
+        crate::db::Seen::Later
+    };
+    let traffic = app.db.record_report(node_id, boot_id, counters, minute_row, seen)?;
 
     // The UI displays the hub's accumulated figures, so they are folded into the
     // live payload while the raw kernel counters remain a wire-protocol detail.
@@ -652,55 +734,36 @@ fn report(app: &App, node_id: i64, mut metrics: serde_json::Value, entry: &mut A
         obj.insert("month_tx".into(), json!(traffic.month_tx));
     }
 
-    let minute = now / 60;
-    let first = entry.last_seen == 0;
     if first {
         check_contract(node_id, &metrics);
     }
-    // History holds one row per minute; the live view receives every report.
-    let store = entry.last_minute != minute;
-    entry.metrics = metrics.clone();
+    entry.metrics = metrics;
     entry.last_seen = now;
-    entry.minute.add(&metrics);
-    // Only what this report's counters added, never a difference of totals: a
-    // total also moves when the panel corrects it, and that is not traffic. A
-    // row built from it would show a spike nobody sent, and a later change of
-    // reset day would count the spike into the billing period.
-    if let Some((_, rx, tx)) = entry.mark.as_mut() {
-        *rx = rx.saturating_add(traffic.moved_rx);
-        *tx = tx.saturating_add(traffic.moved_tx);
+    if !matches!(seen, crate::db::Seen::Later) {
+        entry.persisted_seen = now;
     }
-
-    // The stored row summarises the interval since the previous row rather than
-    // the instant it is stamped with: the network rate from the bytes this hub
-    // observed the counters climb, every other averaged field from the mean of
-    // the reports in between. This is what makes the chart integrate to the
-    // totals beside it. The live view retains the report as it arrived.
-    let row = store.then(|| {
-        let mut row = metrics.clone();
-        entry.minute.write_into(&mut row);
-        if let (Some((since, rx, tx)), Some(obj)) = (entry.mark, row.as_object_mut()) {
-            let elapsed = tick.saturating_duration_since(since).as_secs().max(1) as i64;
-            obj.insert("net_rx".into(), json!(rx / elapsed));
-            obj.insert("net_tx".into(), json!(tx / elapsed));
-        }
+    if store {
         entry.last_minute = minute;
         entry.mark = Some((tick, 0, 0));
         entry.minute = Minute::default();
-        row
-    });
-    // A session that has just started measures the next row's rate from its own
-    // first report; without a mark the row would carry the agent's instantaneous
-    // reading rather than the average over the interval. What that first report
-    // booked is left out, as it was moved before this session was watching.
-    entry.mark.get_or_insert((tick, 0, 0));
-
-    if let Some(row) = &row {
-        app.db.insert_metric(node_id, minute * 60, row)?;
+    } else {
+        entry.minute.add(&entry.metrics);
+        // Only what this report's counters added, never a difference of totals:
+        // a total also moves when the panel corrects it, and that is not
+        // traffic. A row built from it would show a spike nobody sent, and a
+        // later change of reset day would count the spike into the billing
+        // period.
+        if let Some((_, rx, tx)) = entry.mark.as_mut() {
+            *rx = rx.saturating_add(traffic.moved_rx);
+            *tx = tx.saturating_add(traffic.moved_tx);
+        }
+        // A session that has just started measures the next row's rate from its
+        // own first report; without a mark the row would carry the agent's
+        // instantaneous reading rather than the average over the interval. What
+        // that first report booked is left out, as it was moved before this
+        // session was watching.
+        entry.mark.get_or_insert((tick, 0, 0));
     }
-    // "Offline since" is read from this column, so a session ending before its
-    // first minute boundary must still leave a mark.
-    app.db.touch_seen(node_id, now)?;
     Ok(())
 }
 
@@ -1008,6 +1071,35 @@ mod tests {
         assert_eq!(rows[0]["ts"], minute, "stamped on the minute, not on the report");
         // Written on the same branch, and the offline badge is measured from it.
         assert!(app.db.node(id).unwrap().unwrap().last_seen >= minute, "last_seen is written too");
+    }
+
+    /// Each report commits in a single writer job, and mid-minute `last_seen`
+    /// updates stay in memory until the next minute or session release.
+    #[test]
+    fn each_report_is_one_writer_job_and_release_flushes_last_seen() {
+        let app = app();
+        let (id, _held) = connect(&app);
+        let before = app.db.queue_stats()["committed_ops_total"].as_u64().unwrap();
+        with_state(&app, id, |state| state.last_minute -= 1);
+        dispatch(&app, id, "1.2.3.4", &report_json("boot-a", 1_000, 500)).unwrap();
+        let after_first = app.db.queue_stats()["committed_ops_total"].as_u64().unwrap();
+        assert_eq!(
+            after_first - before,
+            1,
+            "first report folds traffic, writes the minute row and updates last_seen in one job"
+        );
+        dispatch(&app, id, "1.2.3.4", &report_json("boot-a", 2_000, 1_000)).unwrap();
+        let after_second = app.db.queue_stats()["committed_ops_total"].as_u64().unwrap();
+        assert_eq!(after_second - after_first, 1, "subsequent report is also a single writer job");
+
+        // Advance in-memory last_seen beyond persisted_seen and verify release flushes it.
+        let future = clock::now() + 25;
+        with_state(&app, id, |state| {
+            state.last_seen = future;
+            state.persisted_seen = future - 25;
+        });
+        assert!(release(&app, id, 1));
+        assert_eq!(app.db.node(id).unwrap().unwrap().last_seen, future);
     }
 
     /// A history row describes the minute preceding it rather than the instant it

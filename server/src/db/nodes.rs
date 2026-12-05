@@ -2,15 +2,14 @@
 
 use std::collections::{HashMap, HashSet};
 
-use anyhow::{anyhow, Result};
+use anyhow::Result;
 use duckdb::{params, OptionalExt};
-use tracing::{info, warn};
 
 use crate::clock::{self, Date};
 
 use super::traffic::rebase_period;
 use super::{
-    alloc_id, backup, Db, Kind, Node, NodePatch, RegistrationWindow, REGISTRATION_CLOSED, REGISTRATION_FULL,
+    alloc_id, Db, Kind, Node, NodePatch, RegistrationWindow, REGISTRATION_CLOSED, REGISTRATION_FULL,
 };
 
 impl Db {
@@ -110,10 +109,24 @@ impl Db {
         })
     }
 
-    /// Persists every valid report time so reconnect grace retains second precision.
+    /// Persists a report time and, when the gap since the stored one exceeds the
+    /// online grace, restarts the node's continuous-online span from it.
     pub fn touch_seen(&self, id: i64, ts: i64) -> Result<()> {
+        let grace = self.online_grace_secs();
+        self.write_batch(move |conn| touch_seen_on(conn, id, ts, grace))
+    }
+
+    /// Persists the last report time of each `(node, time)`, moving it only
+    /// forward and leaving the online span alone: these are the ends of
+    /// sessions, or minutes within one, never a return.
+    pub fn persist_seen(&self, seen: Vec<(i64, i64)>) -> Result<()> {
+        if seen.is_empty() {
+            return Ok(());
+        }
         self.write_batch(move |conn| {
-            conn.prepare("UPDATE node SET online_since=CASE WHEN online_since=0 OR ?2-last_seen > COALESCE((SELECT TRY_CAST(value AS BIGINT)*60 FROM setting WHERE key='online_grace_minutes'),300) THEN ?2 ELSE online_since END, last_seen=GREATEST(last_seen,?2) WHERE id=?1")?.execute(params![id, ts])?;
+            for &(id, ts) in &seen {
+                persist_seen_on(conn, id, ts)?;
+            }
             Ok(())
         })
     }
@@ -255,57 +268,20 @@ impl Db {
     /// inherited even before the rows are considered.
     pub fn delete_node(&self, id: i64) -> Result<()> {
         let guard = self.guard();
-        let configured = self.0.options.memory_limit.clone();
-        let stuck = self.write(Kind::Solo, move |conn| {
-            // Removing a node's keys loads the history indexes; on a large
-            // history that needs more than the service ceiling. Sized first and
-            // refused while nothing has changed. See `history_memory_limit`.
-            let rows = backup::indexed_history_rows(conn)?;
-            let limit =
-                backup::history_memory_limit(&configured, rows, backup::host_memory(), |needed, cap| {
-                    anyhow!(
-                        "删除这个节点需要约 {needed} MiB 内存，但本机可用预算约 {cap} MiB；节点未删除。\
-                     请提高 --db-memory，或缩短保留期并维护后再删除"
-                    )
-                })?;
-            if let Some(limit) = &limit {
-                conn.execute_batch(&format!("SET memory_limit='{limit}'"))?;
-            }
+        self.write(Kind::Solo, move |conn| {
             // One transaction: the node and all of its rows go together or not at all.
-            let deleted = (|| -> Result<()> {
-                let tx = conn.unchecked_transaction()?;
-                tx.execute("DELETE FROM ping_record WHERE node_id = ?1", [id])?;
-                tx.execute("DELETE FROM ping_hour WHERE node_id = ?1", [id])?;
-                tx.execute("DELETE FROM metric WHERE node_id = ?1", [id])?;
-                tx.execute("DELETE FROM metric_hour WHERE node_id = ?1", [id])?;
-                tx.execute("DELETE FROM traffic WHERE node_id = ?1", [id])?;
-                tx.execute("DELETE FROM ping_node WHERE node_id = ?1", [id])?;
-                tx.execute("DELETE FROM node WHERE id = ?1", [id])?;
-                tx.commit()?;
-                Ok(())
-            })();
-            // The indexes the delete loaded stay resident, so lowering the
-            // ceiling again can fail. Reported rather than left: see below.
-            let stuck = limit.is_some()
-                && (conn.execute_batch(&format!("SET memory_limit='{configured}'")).is_err()
-                    || backup::TEST_LIMIT_STUCK.load(std::sync::atomic::Ordering::Relaxed));
-            deleted?;
+            let tx = conn.unchecked_transaction()?;
+            tx.execute("DELETE FROM ping_record WHERE node_id = ?1", [id])?;
+            tx.execute("DELETE FROM ping_hour WHERE node_id = ?1", [id])?;
+            tx.execute("DELETE FROM metric WHERE node_id = ?1", [id])?;
+            tx.execute("DELETE FROM metric_hour WHERE node_id = ?1", [id])?;
+            tx.execute("DELETE FROM traffic WHERE node_id = ?1", [id])?;
+            tx.execute("DELETE FROM ping_node WHERE node_id = ?1", [id])?;
+            tx.execute("DELETE FROM node WHERE id = ?1", [id])?;
+            tx.commit()?;
             guard.lock().unwrap_or_else(|e| e.into_inner()).forget_node(id);
-            Ok(stuck)
-        })?;
-        // The node is gone whatever happens next. What remains is a ceiling
-        // above the configured one and the memory under it, and the engine
-        // gives neither back while it is open.
-        if stuck && !self.0.path.is_empty() {
-            let inner = self.0.clone();
-            match self.write_reopen(move |ex| backup::recycle(ex, &inner)) {
-                Ok(()) => info!("database reopened to return the memory a node deletion used"),
-                Err(e) => warn!("memory_limit stays raised until the Hub restarts: {e:#}"),
-            }
-        } else if stuck {
-            warn!("memory_limit stays raised until the Hub restarts");
-        }
-        Ok(())
+            Ok(())
+        })
     }
 
     /// Replaces a node's token, which immediately locks out the old one.
@@ -399,6 +375,23 @@ impl Db {
             Ok(())
         })
     }
+}
+
+/// [`Db::touch_seen`] on the writer's connection. A gap longer than `grace`
+/// seconds since the stored report time starts a new continuous-online span.
+pub(super) fn touch_seen_on(conn: &duckdb::Connection, id: i64, ts: i64, grace: i64) -> Result<()> {
+    conn.prepare_cached(
+        "UPDATE node SET online_since=CASE WHEN online_since=0 OR ?2-last_seen > ?3 THEN ?2 ELSE online_since END, last_seen=GREATEST(last_seen,?2) WHERE id=?1",
+    )?
+    .execute(params![id, ts, grace])?;
+    Ok(())
+}
+
+/// [`Db::persist_seen`] for one node, on the writer's connection.
+pub(super) fn persist_seen_on(conn: &duckdb::Connection, id: i64, ts: i64) -> Result<()> {
+    conn.prepare_cached("UPDATE node SET last_seen=GREATEST(last_seen,?2) WHERE id=?1")?
+        .execute(params![id, ts])?;
+    Ok(())
 }
 
 /// Every column of `node`, in the order [`row_to_node`] reads them. Spelled out

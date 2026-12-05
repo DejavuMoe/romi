@@ -170,9 +170,6 @@ pub(super) struct MaintenancePlan {
     pub report: MaintenanceReport,
     pub rewrite: bool,
     checkpointed: i64,
-    /// The temporary `memory_limit` the rewrite needs, when the configured one
-    /// is not enough. See [`history_memory_limit`].
-    memory_limit: Option<String>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -462,9 +459,7 @@ pub(super) fn extract_and_validate_with(
 
 /// The names and types of one table as this build declares them.
 fn native_columns(conn: &Connection, table: &str) -> Result<Vec<(String, String)>> {
-    let mut stmt = conn.prepare(&format!("DESCRIBE SELECT * FROM {table}"))?;
-    let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
-    Ok(rows.collect::<duckdb::Result<Vec<_>>>()?)
+    schema::columns(conn, table)
 }
 
 /// Column names only, in declaration order.
@@ -503,6 +498,7 @@ pub(super) fn restore(ex: &mut Exclusive<'_>, inner: &Arc<Inner>, src: &str) -> 
     })();
     let _ = std::fs::remove_file(&staging);
     let _ = std::fs::remove_file(format!("{staging}.wal"));
+    crate::trim_allocator();
     outcome
 }
 
@@ -528,18 +524,7 @@ fn build_staging(inner: &Arc<Inner>, src: &str, dest: &str, floor: &[(String, i6
         }
         let _ = std::fs::remove_file(dest);
         let _ = std::fs::remove_file(format!("{dest}.wal"));
-        let indexed_rows = report
-            .rows
-            .get("metric")
-            .copied()
-            .unwrap_or(0)
-            .saturating_add(report.rows.get("ping_record").copied().unwrap_or(0))
-            .saturating_add(report.rows.get("metric_hour").copied().unwrap_or(0))
-            .saturating_add(report.rows.get("ping_hour").copied().unwrap_or(0));
-        let mut staging_options = inner.options.clone();
-        staging_options.memory_limit =
-            staging_memory_limit(&inner.options.memory_limit, indexed_rows, memory_ceiling())?;
-        let mut conn = open_connection(dest, &staging_options, false)?;
+        let mut conn = open_connection(dest, &inner.options, false)?;
         // A restore rebuilds a fresh database; physical row order is not part of
         // the API. DuckDB otherwise buffers an ordered INSERT long enough to
         // preserve insertion order, which made representative medium/large
@@ -547,7 +532,7 @@ fn build_staging(inner: &Arc<Inner>, src: &str, dest: &str, floor: &[(String, i6
         // ping_record. Streaming keeps the staging build bounded.
         conn.execute_batch("SET preserve_insertion_order=false")
             .context("disabling insertion-order preservation for the restore staging build")?;
-        schema::initialize_staging(&mut conn, env!("CARGO_PKG_VERSION"))?;
+        schema::initialize(&mut conn, true, env!("CARGO_PKG_VERSION"))?;
         for table in BACKUP_TABLES {
             let file = format!("{work}/{table}.parquet");
             // The archive is untrusted input. Comparing the Parquet schema with
@@ -592,9 +577,20 @@ fn build_staging(inner: &Arc<Inner>, src: &str, dest: &str, floor: &[(String, i6
             if report.schema < 4 && table == "node" && !theirs.iter().any(|(n, _)| n == "expiry_anchor") {
                 ours.retain(|(name, _)| name != "expiry_anchor");
             }
+            let mut values = Vec::with_capacity(ours.len());
             for (name, kind) in &ours {
                 match theirs.iter().find(|(n, _)| n == name) {
-                    Some((_, their_kind)) if their_kind == kind => {}
+                    Some((_, their_kind)) if their_kind == kind => values.push(name.clone()),
+                    // Schema 4 kept the hourly sums as DECIMAL(38,0); they are
+                    // BIGINT since, saturated as the schema 5 upgrade does.
+                    Some((_, their_kind))
+                        if report.schema < 5
+                            && table == "metric_hour"
+                            && their_kind == "DECIMAL(38,0)"
+                            && kind == "BIGINT" =>
+                    {
+                        values.push(format!("{} AS {name}", schema::saturated(name)))
+                    }
                     Some((_, their_kind)) => {
                         anyhow::bail!("{table}.{name} 的类型是 {their_kind}，本版本要求 {kind}")
                     }
@@ -603,7 +599,8 @@ fn build_staging(inner: &Arc<Inner>, src: &str, dest: &str, floor: &[(String, i6
             }
             let list = ours.iter().map(|(n, _)| n.clone()).collect::<Vec<_>>().join(", ");
             conn.execute_batch(&format!(
-                "INSERT INTO {table} ({list}) SELECT {list} FROM read_parquet('{}')",
+                "INSERT INTO {table} ({list}) SELECT {} FROM read_parquet('{}')",
+                values.join(", "),
                 escape(&file)
             ))
             .with_context(|| format!("rebuilding table {table}"))?;
@@ -611,10 +608,9 @@ fn build_staging(inner: &Arc<Inner>, src: &str, dest: &str, floor: &[(String, i6
             let claimed = report.rows.get(table).copied().unwrap_or(0);
             ensure!(count == claimed, "{table} 期望 {claimed} 行，实际装入 {count} 行");
         }
-        // The large-table keys were deferred during the load; build them now
-        // that the archive's rows are all present. A duplicate makes this fail,
-        // which is the right outcome before activation.
-        schema::add_large_table_keys(&conn)?;
+        // The history tables carry no key; an archive that repeats one is
+        // refused here, before activation, as the key used to refuse it.
+        verify_history_keys(&conn)?;
         if report.schema < 4 {
             // What the schema 4 migration does to a database in service.
             schema::anchor_expiry_dates(&conn)?;
@@ -646,6 +642,30 @@ fn describe_parquet(conn: &Connection, file: &str) -> Result<Vec<(String, String
     let mut stmt = conn.prepare(&format!("DESCRIBE SELECT * FROM read_parquet('{}')", escape(file)))?;
     let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
     Ok(rows.collect::<duckdb::Result<Vec<_>>>()?)
+}
+
+/// The uniqueness the writer keeps for the two raw history tables -- one row per
+/// node per minute, one per node, probe and stamp -- checked on rebuilt rows.
+///
+/// A grouping rather than an index: it spills to the temporary directory under
+/// the memory limit instead of holding every key in memory. The hourly tables
+/// are not checked, since their rows add up (see `schema::HISTORY`).
+pub(super) fn verify_history_keys(conn: &Connection) -> Result<()> {
+    let checks = [
+        (
+            "metric 有重复的节点与分钟",
+            "SELECT COUNT(*) FROM (SELECT 1 FROM metric GROUP BY node_id, ts HAVING COUNT(*) > 1)",
+        ),
+        (
+            "ping_record 有重复的节点、探测与时间",
+            "SELECT COUNT(*) FROM (SELECT 1 FROM ping_record GROUP BY node_id, ts, task_id HAVING COUNT(*) > 1)",
+        ),
+    ];
+    for (what, sql) in checks {
+        let n: i64 = conn.query_row(sql, [], |r| r.get(0))?;
+        ensure!(n == 0, "备份校验失败：{what}（{n} 组）");
+    }
+    Ok(())
 }
 
 /// Every relationship the application enforces, checked on the rebuilt rows.
@@ -722,7 +742,7 @@ fn activate(ex: &mut Exclusive<'_>, inner: &Arc<Inner>, staging: &str) -> Result
     let _exporting = inner.exporting.lock().unwrap_or_else(|e| e.into_inner());
     let _gate = inner.gate.write().unwrap_or_else(|e| e.into_inner());
     if inner.path.is_empty() {
-        return replace_contents(ex, staging);
+        return replace_contents(ex, inner, staging);
     }
     let live = inner.path.clone();
     let aside = format!("{live}.replaced");
@@ -808,21 +828,6 @@ fn close_handles(ex: &mut Exclusive<'_>, inner: &Arc<Inner>) {
     drop(previous);
 }
 
-/// Closes the database and opens the same file again, which is the only way to
-/// give back memory the engine will not release: the history indexes a node
-/// deletion loads stay resident, and `memory_limit` cannot be lowered beneath
-/// them. Readers are out for a checkpointed close and an open; nothing is
-/// renamed, and the contents are those the caller left.
-pub(super) fn recycle(ex: &mut Exclusive<'_>, inner: &Arc<Inner>) -> Result<()> {
-    ensure!(!inner.path.is_empty(), "an in-memory database cannot be reopened");
-    // Folded into the file first, so the open below has no log to replay.
-    checkpoint(ex.conn.as_ref().ok_or_else(|| anyhow!("数据库已关闭"))?)?;
-    let _exporting = inner.exporting.lock().unwrap_or_else(|e| e.into_inner());
-    let _gate = inner.gate.write().unwrap_or_else(|e| e.into_inner());
-    close_handles(ex, inner);
-    reopen(inner, Some(&mut *ex.conn)).context("reopening the database")
-}
-
 /// Renames `from` to `to`, treating a missing `from` as already done.
 fn move_if_present(from: &str, to: &str) -> std::io::Result<()> {
     match std::fs::rename(from, to) {
@@ -846,7 +851,7 @@ pub(super) fn activate_for_test(db: &super::Db, staging: &str) -> Result<()> {
 /// instead: the same validation, a different mechanism. `staging` already has no
 /// session rows, so copying every persistent table and leaving `session` empty
 /// completes the restore transform before the transaction commits.
-fn replace_contents(ex: &mut Exclusive<'_>, staging: &str) -> Result<()> {
+fn replace_contents(ex: &mut Exclusive<'_>, inner: &Arc<Inner>, staging: &str) -> Result<()> {
     let conn = ex.conn.as_ref().ok_or_else(|| anyhow!("数据库已关闭"))?;
     conn.execute_batch(&format!("ATTACH '{}' AS restored (READ_ONLY)", escape(staging)))
         .context("attaching the restored database")?;
@@ -886,6 +891,7 @@ fn replace_contents(ex: &mut Exclusive<'_>, staging: &str) -> Result<()> {
             if let Err(e) = conn.execute_batch("DETACH restored") {
                 warn!("detaching the restored scratch database failed: {e:#}");
             }
+            inner.refresh_caches(conn)?;
             Ok(())
         }
         Err(e) => {
@@ -913,6 +919,7 @@ fn reopen(inner: &Arc<Inner>, writer: Option<&mut Option<Connection>>) -> Result
     let prototype = conn.try_clone()?;
     let writer_conn = conn.try_clone()?;
     let pool = ReaderPool::new(&conn)?;
+    inner.refresh_caches(&conn)?;
     *inner.prototype.lock().unwrap_or_else(|e| e.into_inner()) = Some(prototype);
     *inner.readers.write().unwrap_or_else(|e| e.into_inner()) = Arc::new(pool);
     if let Some(slot) = writer {
@@ -936,7 +943,7 @@ pub(super) fn plan_maintenance(
     if inner.path.is_empty() {
         // Nothing on disk to reclaim.
         checkpoint(conn)?;
-        return Ok(MaintenancePlan { report, rewrite: false, checkpointed: 0, memory_limit: None });
+        return Ok(MaintenancePlan { report, rewrite: false, checkpointed: 0 });
     }
     let before = on_disk(&inner.path);
     checkpoint(conn)?;
@@ -953,20 +960,7 @@ pub(super) fn plan_maintenance(
     // told the space was not returned rather than being given an estimate.
     let threshold = 4 * 1024 * 1024;
     let rewrite = report.reusable >= threshold;
-    // Decided here, before the replacing half drains the writer queue: a copy
-    // this host cannot afford is refused while nothing has been touched.
-    let memory_limit = if rewrite {
-        let rows = indexed_history_rows(conn)?;
-        history_memory_limit(&inner.options.memory_limit, rows, host_memory(), |needed, cap| {
-            anyhow!(
-                "压缩这个数据库需要约 {needed} MiB 内存，但本机可用预算约 {cap} MiB；已完成清理与 CHECKPOINT，未压缩。\
-                 请缩短保留期后再维护、在更大的主机上恢复备份，或提高 --db-memory"
-            )
-        })?
-    } else {
-        None
-    };
-    Ok(MaintenancePlan { report, rewrite, checkpointed: after_checkpoint, memory_limit })
+    Ok(MaintenancePlan { report, rewrite, checkpointed: after_checkpoint })
 }
 
 /// Performs the replacing half of maintenance: copy the live database into a
@@ -977,16 +971,12 @@ pub(super) fn apply_maintenance(
     inner: &Arc<Inner>,
     plan: MaintenancePlan,
 ) -> Result<MaintenanceReport> {
-    let MaintenancePlan { mut report, checkpointed, memory_limit, .. } = plan;
+    let MaintenancePlan { mut report, checkpointed, .. } = plan;
     let staging = scratch_file(&inner.path, "compacting");
     let outcome = (|| -> Result<()> {
         let conn = ex.conn.as_ref().ok_or_else(|| anyhow!("数据库已关闭"))?;
         let _ = std::fs::remove_file(&staging);
         let current: String = conn.query_row("SELECT current_database()", [], |r| r.get(0))?;
-        if let Some(limit) = &memory_limit {
-            conn.execute_batch(&format!("SET memory_limit='{}'", escape(limit)))
-                .context("raising memory_limit for the compaction")?;
-        }
         conn.execute_batch(&format!("ATTACH '{}' AS compacted", escape(&staging)))?;
         // Quoted: the database name is derived from the file name, which for an
         // operator's `romi-prod.db` is not a bare identifier.
@@ -994,15 +984,6 @@ pub(super) fn apply_maintenance(
         // Detached whether or not the copy worked: a failed copy must not leave
         // the staging file attached to the live database.
         let detached = conn.execute_batch("DETACH compacted");
-        // Back to the configured ceiling whatever happened. After a successful
-        // switch the reopened connections start from the configured value anyway.
-        if memory_limit.is_some() {
-            if let Err(e) =
-                conn.execute_batch(&format!("SET memory_limit='{}'", escape(&inner.options.memory_limit)))
-            {
-                warn!("restoring memory_limit after the compaction copy failed: {e:#}");
-            }
-        }
         copied.context("compacting the database into a new file")?;
         detached.context("detaching the compacted file")?;
         checkpoint(conn)?;
@@ -1010,6 +991,7 @@ pub(super) fn apply_maintenance(
     })();
     let _ = std::fs::remove_file(&staging);
     let _ = std::fs::remove_file(format!("{staging}.wal"));
+    crate::trim_allocator();
     outcome?;
 
     report.compacted = true;
@@ -1026,214 +1008,6 @@ pub(super) fn apply_maintenance(
 }
 
 // ---- helpers ----
-
-/// A temporary memory ceiling for the staging database.
-///
-/// The service `memory_limit` is sized for normal query/ingest operation, but a
-/// restore rebuilds bulk history and materializes the primary-key ART indexes in
-/// one place. Restoring a medium archive under the default 512 MiB failed before
-/// even the row counts could be validated. The staging build therefore gets a
-/// ceiling derived from the archive's indexed row counts: a bounded base plus a
-/// conservative per-row allowance. If even that does not fit the host memory
-/// budget, restore refuses with an actionable error instead of being OOM-killed.
-///
-/// The staging database is a second instance beside the one in service, which
-/// keeps its own ceiling for the whole build. The budget is therefore three
-/// quarters of `host` bytes less the configured ceiling -- and never less than
-/// that ceiling, so an archive that fits the normal one is always accepted.
-pub(super) fn staging_memory_limit(configured: &str, indexed_rows: i64, host: Option<u64>) -> Result<String> {
-    const BASE: u64 = 256 * 1024 * 1024;
-    const PER_ROW: u64 = 64;
-    let configured = parse_size(configured).unwrap_or(BASE);
-    let needed = BASE.saturating_add((indexed_rows.max(0) as u64).saturating_mul(PER_ROW));
-    let system_cap =
-        host.map(|bytes| (bytes.saturating_mul(3) / 4).saturating_sub(configured)).unwrap_or(u64::MAX);
-    let cap = system_cap.max(configured);
-    ensure!(
-        needed <= cap,
-        "恢复这个归档需要约 {} MiB 的 staging 内存，但本机可用预算约 {} MiB；\
-         请释放内存、在更大的主机上恢复，或提高 --db-memory",
-        needed / 1024 / 1024,
-        cap / 1024 / 1024
-    );
-    let chosen = configured.max(needed).min(cap);
-    if chosen > configured {
-        warn!(
-            "restore staging uses a temporary memory_limit of {} MiB (configured {}); \
-             the primary-key build for {} indexed history rows needs more than normal service",
-            chosen / 1024 / 1024,
-            configured / 1024 / 1024,
-            indexed_rows
-        );
-    }
-    Ok(format!("{}MiB", chosen / 1024 / 1024))
-}
-
-/// Rows in the four history tables that carry a primary key.
-pub(super) fn indexed_history_rows(conn: &Connection) -> Result<i64> {
-    Ok(conn.query_row(
-        "SELECT (SELECT COUNT(*) FROM metric) + (SELECT COUNT(*) FROM ping_record)
-              + (SELECT COUNT(*) FROM metric_hour) + (SELECT COUNT(*) FROM ping_hour)",
-        [],
-        |r| r.get(0),
-    )?)
-}
-
-/// A temporary memory ceiling for an operation that loads or rebuilds the
-/// primary-key indexes of the history tables, or `None` when the configured
-/// one is enough. Two operations do: the compaction copy, which rebuilds them
-/// in the new file, and deleting a node, which removes its keys from them.
-///
-/// When either runs out of memory while committing, DuckDB 2.0 invalidates the
-/// whole instance, so the operation is sized before it starts. Measured with
-/// DuckDB 2.0.1 at eight threads: the copy of 3.0 M indexed rows completed at
-/// 384 MB; 10.8 M failed at 512 MB and completed at 640 MB; 13.0 M failed at
-/// 768 MB and completed at 896 MB. Deleting one of 100 nodes from 13.0 M rows
-/// failed at 512 MB and completed at 768 MB. A 128 MiB base plus 80 bytes per
-/// indexed row covers the largest of these with about 30 % to spare
-/// (1,120 MiB for 13.0 M rows).
-///
-/// The ceiling is capped like the restore staging budget: the larger of the
-/// configured value and three quarters of `host` bytes. An operation that needs
-/// more is refused with the error `refuse` builds from the needed and available
-/// MiB, before anything is changed.
-pub(super) fn history_memory_limit(
-    configured: &str,
-    indexed_rows: i64,
-    host: Option<u64>,
-    refuse: impl FnOnce(u64, u64) -> anyhow::Error,
-) -> Result<Option<String>> {
-    const BASE: u64 = 128 * 1024 * 1024;
-    const PER_ROW: u64 = 80;
-    let configured_bytes = parse_size(configured).unwrap_or(0);
-    let needed = BASE.saturating_add((indexed_rows.max(0) as u64).saturating_mul(PER_ROW));
-    if needed <= configured_bytes {
-        return Ok(None);
-    }
-    let cap = host.map(|bytes| bytes.saturating_mul(3) / 4).unwrap_or(u64::MAX).max(configured_bytes);
-    if needed > cap {
-        return Err(refuse(needed / 1024 / 1024, cap / 1024 / 1024));
-    }
-    let mib = needed.div_ceil(1024 * 1024);
-    warn!(
-        "using a temporary memory_limit of {mib} MiB (configured {configured}) for the keys of \
-         {indexed_rows} indexed history rows"
-    );
-    Ok(Some(format!("{mib}MiB")))
-}
-
-/// Makes a node deletion report that its raised ceiling could not be lowered,
-/// which otherwise takes a history too large for a unit test. Only tests set it.
-pub(super) static TEST_LIMIT_STUCK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
-/// Test-only override of the host memory [`history_memory_limit`] sees, in bytes;
-/// zero means the real figure.
-#[cfg(test)]
-pub(super) static TEST_HOST_MEMORY: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-
-pub(super) fn host_memory() -> Option<u64> {
-    #[cfg(test)]
-    {
-        let injected = TEST_HOST_MEMORY.load(Ordering::SeqCst);
-        if injected > 0 {
-            return Some(injected);
-        }
-    }
-    memory_ceiling()
-}
-
-/// Parse a DuckDB size string such as `512MB`, `2GiB`, or `64M`.
-fn parse_size(text: &str) -> Option<u64> {
-    let text = text.trim();
-    let split = text.find(|c: char| !(c.is_ascii_digit() || c == '.')).unwrap_or(text.len());
-    let number: f64 = text[..split].parse().ok()?;
-    if !number.is_finite() || number <= 0.0 {
-        return None;
-    }
-    let unit = text[split..].trim().to_ascii_lowercase();
-    let multiplier = match unit.as_str() {
-        "b" => 1.0,
-        "kb" | "kib" | "k" => 1024.0,
-        "mb" | "mib" | "m" => 1024.0 * 1024.0,
-        "gb" | "gib" | "g" => 1024.0 * 1024.0 * 1024.0,
-        "tb" | "tib" | "t" => 1024.0 * 1024.0 * 1024.0 * 1024.0,
-        _ => return None,
-    };
-    Some((number * multiplier) as u64)
-}
-
-/// The memory this process may use, when the host can report it: the least of
-/// the physical total, the total `/proc/meminfo` shows and every cgroup limit
-/// that applies. The physical figure alone is the machine's, not the hub's --
-/// under a systemd `MemoryMax=` or inside a container it can be many times
-/// what the kernel will allow before it kills the process. Unknown hosts skip
-/// the budget check and let DuckDB report an allocation failure.
-#[cfg(unix)]
-fn memory_ceiling() -> Option<u64> {
-    let pages = unsafe { libc::sysconf(libc::_SC_PHYS_PAGES) };
-    let page = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
-    let physical = (pages > 0 && page > 0).then(|| (pages as u64).saturating_mul(page as u64));
-    // A container runtime that virtualises /proc reports its own limit here
-    // while the syscall still answers for the machine.
-    let meminfo = std::fs::read_to_string("/proc/meminfo").ok().and_then(|text| meminfo_total(&text));
-    let cgroup = std::fs::read_to_string("/proc/self/cgroup")
-        .ok()
-        .and_then(|text| cgroup_memory_limit(&text, std::path::Path::new("/sys/fs/cgroup")));
-    [physical, meminfo, cgroup].into_iter().flatten().min()
-}
-
-#[cfg(not(unix))]
-fn memory_ceiling() -> Option<u64> {
-    None
-}
-
-/// `MemTotal` from the text of `/proc/meminfo`, in bytes.
-pub(super) fn meminfo_total(text: &str) -> Option<u64> {
-    let line = text.lines().find_map(|line| line.strip_prefix("MemTotal:"))?;
-    let kib: u64 = line.trim().strip_suffix("kB")?.trim().parse().ok()?;
-    Some(kib.saturating_mul(1024))
-}
-
-/// The smallest memory limit among the cgroups this process is in, given the
-/// text of `/proc/self/cgroup` and the directory cgroups are mounted under.
-///
-/// A limit set on any ancestor applies as well, so each path is walked up to
-/// its mount. Version 2 is the line with no controller list and keeps the
-/// limit in `memory.max`, which reads `max` when there is none; version 1 has
-/// a `memory` controller mounted in its own directory, and reports no limit as
-/// a number larger than any machine.
-pub(super) fn cgroup_memory_limit(proc_cgroup: &str, mount: &std::path::Path) -> Option<u64> {
-    let mut least: Option<u64> = None;
-    for line in proc_cgroup.lines() {
-        let mut fields = line.splitn(3, ':');
-        let (Some(_), Some(controllers), Some(path)) = (fields.next(), fields.next(), fields.next()) else {
-            continue;
-        };
-        let (base, file) = if controllers.is_empty() {
-            (mount.to_path_buf(), "memory.max")
-        } else if controllers.split(',').any(|name| name == "memory") {
-            (mount.join("memory"), "memory.limit_in_bytes")
-        } else {
-            continue;
-        };
-        // A path that climbs is one seen from outside its own namespace; the
-        // files it names are not this process's.
-        let path = std::path::Path::new(path.trim_start_matches('/'));
-        if path.components().any(|part| !matches!(part, std::path::Component::Normal(_))) {
-            continue;
-        }
-        let mut dir = base.join(path);
-        while dir.starts_with(&base) {
-            let limit =
-                std::fs::read_to_string(dir.join(file)).ok().and_then(|text| text.trim().parse().ok());
-            least = [least, limit].into_iter().flatten().min();
-            if dir == base || !dir.pop() {
-                break;
-            }
-        }
-    }
-    least
-}
 
 /// Advisory free space for the filesystem holding `path`, in bytes.
 ///

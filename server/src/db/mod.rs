@@ -99,8 +99,10 @@ mod writer;
 pub use backup::{BackupReport, MaintenanceReport};
 use file::{exclusive_lock, refuse_foreign_format};
 pub(crate) use file::{own_only, restrict, restrict_dir, scratch_beside};
+pub use history::MetricRow;
 pub use model::{Node, NodePatch, PingTask, Traffic, TrafficPatch};
 pub use schema::{BACKUP_TABLES, ENGINE_VERSION, TABLES};
+pub use traffic::{MinuteRow, Seen};
 use writer::writer_loop;
 
 /// Operations accepted from callers but not yet committed. Bounded: a caller
@@ -207,10 +209,6 @@ enum Kind {
     /// Replaces the database file. Runs with readers excluded, drains queued
     /// writes and advances the database generation.
     Replace,
-    /// Closes the database file and opens it again. Readers are excluded for
-    /// the moment that takes, as for [`Kind::Replace`], but the contents are
-    /// the same: queued writes stay queued and the generation stands.
-    Reopen,
 }
 
 struct Job {
@@ -234,12 +232,102 @@ struct Reader {
     interrupt: Arc<InterruptHandle>,
 }
 
+struct WatchdogState {
+    pending: Vec<(Instant, u64, Arc<InterruptHandle>, Arc<AtomicBool>)>,
+    next_ticket: u64,
+    stopped: bool,
+}
+
+/// One shared timer thread for every bounded query on a [`ReaderPool`], instead
+/// of spawning a thread per query. Calling `interrupt` under the state lock
+/// guarantees that once `disarm` returns, `fired` already reflects whether an
+/// interrupt landed on the connection.
+struct Watchdog {
+    state: Arc<(Mutex<WatchdogState>, std::sync::Condvar)>,
+    thread: Option<JoinHandle<()>>,
+}
+
+impl Watchdog {
+    fn new() -> Result<Self> {
+        let state = Arc::new((
+            Mutex::new(WatchdogState { pending: Vec::new(), next_ticket: 0, stopped: false }),
+            std::sync::Condvar::new(),
+        ));
+        let shared = state.clone();
+        let thread = std::thread::Builder::new()
+            .name("romi-db-watchdog".into())
+            .spawn(move || {
+                let (lock, wake) = &*shared;
+                let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+                loop {
+                    if guard.stopped {
+                        break;
+                    }
+                    let now = Instant::now();
+                    let mut soonest: Option<Instant> = None;
+                    guard.pending.retain(|(deadline, _, interrupt, fired)| {
+                        if *deadline <= now {
+                            interrupt.interrupt();
+                            fired.store(true, Ordering::SeqCst);
+                            false
+                        } else {
+                            soonest = Some(soonest.map_or(*deadline, |s| s.min(*deadline)));
+                            true
+                        }
+                    });
+                    guard = match soonest {
+                        Some(deadline) => {
+                            wake.wait_timeout(guard, deadline.saturating_duration_since(Instant::now()))
+                                .unwrap_or_else(|e| e.into_inner())
+                                .0
+                        }
+                        None => wake.wait(guard).unwrap_or_else(|e| e.into_inner()),
+                    };
+                }
+            })
+            .context("spawning the database query watchdog thread")?;
+        Ok(Self { state, thread: Some(thread) })
+    }
+
+    fn arm(&self, limit: Duration, interrupt: Arc<InterruptHandle>) -> (u64, Arc<AtomicBool>) {
+        let (lock, wake) = &*self.state;
+        let fired = Arc::new(AtomicBool::new(false));
+        let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+        let ticket = guard.next_ticket;
+        guard.next_ticket = ticket.wrapping_add(1);
+        guard.pending.push((Instant::now() + limit, ticket, interrupt, fired.clone()));
+        wake.notify_one();
+        (ticket, fired)
+    }
+
+    fn disarm(&self, ticket: u64) {
+        let (lock, _) = &*self.state;
+        let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+        guard.pending.retain(|(_, id, ..)| *id != ticket);
+    }
+}
+
+impl Drop for Watchdog {
+    fn drop(&mut self) {
+        {
+            let (lock, wake) = &*self.state;
+            let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+            guard.stopped = true;
+            wake.notify_one();
+        }
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+    }
+}
+
 struct ReaderPool {
     readers: Vec<Reader>,
     /// The connections nobody is using, by index.
     free: Mutex<Vec<usize>>,
     /// Signalled each time one comes back.
     returned: std::sync::Condvar,
+    watchdog: Option<Watchdog>,
 }
 
 /// One connection taken out of the pool, handed back when dropped -- also when
@@ -261,14 +349,24 @@ impl ReaderPool {
             let interrupt = conn.interrupt_handle();
             readers.push(Reader { conn: Mutex::new(conn), interrupt });
         }
-        Ok(Self { readers, free: Mutex::new((0..READERS).collect()), returned: std::sync::Condvar::new() })
+        Ok(Self {
+            readers,
+            free: Mutex::new((0..READERS).collect()),
+            returned: std::sync::Condvar::new(),
+            watchdog: Some(Watchdog::new()?),
+        })
     }
 
     /// A pool with no connections, held for the moment a maintenance operation
     /// has the database closed and is renaming files. Nothing can reach it: the
     /// gate is held exclusively for that whole window.
     fn empty() -> Self {
-        Self { readers: Vec::new(), free: Mutex::new(Vec::new()), returned: std::sync::Condvar::new() }
+        Self {
+            readers: Vec::new(),
+            free: Mutex::new(Vec::new()),
+            returned: std::sync::Condvar::new(),
+            watchdog: None,
+        }
     }
 
     /// Runs `f` on a free connection, waiting only if every one is busy, and
@@ -293,30 +391,21 @@ impl ReaderPool {
         };
         let reader = &self.readers[lease.1];
         let guard = reader.conn.lock().unwrap_or_else(|e| e.into_inner());
-        Self::run(reader, &guard, timeout, f)
+        self.run(reader, &guard, timeout, f)
     }
 
     fn run<T>(
+        &self,
         reader: &Reader,
         conn: &Connection,
         timeout: Option<Duration>,
         f: impl FnOnce(&Connection) -> Result<T>,
     ) -> Result<T> {
-        let Some(limit) = timeout else { return f(conn) };
-        let (done, wait) = std::sync::mpsc::channel::<()>();
-        let interrupt = reader.interrupt.clone();
-        let watchdog = std::thread::spawn(move || {
-            if wait.recv_timeout(limit).is_err() {
-                interrupt.interrupt();
-                true
-            } else {
-                false
-            }
-        });
+        let (Some(limit), Some(watchdog)) = (timeout, self.watchdog.as_ref()) else { return f(conn) };
+        let (ticket, fired) = watchdog.arm(limit, reader.interrupt.clone());
         let out = f(conn);
-        let _ = done.send(());
-        let fired = watchdog.join().unwrap_or(false);
-        if fired {
+        watchdog.disarm(ticket);
+        if fired.load(Ordering::SeqCst) {
             // The interrupt may have landed after `f` returned. Draining it here
             // keeps it from cancelling whichever query gets this connection next.
             let _ = conn.execute_batch("SELECT 1");
@@ -335,10 +424,10 @@ impl ReaderPool {
 /// `metric` and `ping_record` runs on this one thread, so the answers are already
 /// here.
 ///
-/// The tables keep their primary keys. That is deliberate: the cache decides
-/// *which statement* to run, and the key still decides whether an illegal row can
-/// exist. A bug here surfaces as a refused transaction rather than as a silent
-/// duplicate.
+/// It is also what keeps `metric` and `ping_record` to one row per key: those
+/// tables have no primary key (see `schema::HISTORY`), and a write whose minute
+/// or stamp may already be stored deletes that row first. A restore checks the
+/// same uniqueness on the archive (`backup::verify_history_keys`).
 ///
 /// It is rebuilt from the database whenever a job fails or the file is replaced,
 /// so a rolled-back batch cannot leave a stale answer behind.
@@ -347,16 +436,31 @@ struct Guard {
     nodes: HashSet<i64>,
     /// Every (node, task) assignment. Bounded by nodes times probes.
     assignments: HashSet<(i64, i64)>,
+    /// The oldest stamp `minutes` and `stamps` answer for. They were loaded
+    /// from the rows at or after it, and every later write went through this
+    /// thread, so for a stamp at or after it they are exact; a stamp before it
+    /// may collide with a row they never saw.
+    horizon: i64,
     /// node -> the newest minute a metric row was written for.
     minutes: HashMap<i64, i64>,
     /// (node, task) -> the newest stamp a probe result was filed for.
     stamps: HashMap<(i64, i64), i64>,
 }
 
+/// How far back [`Guard::load`] reads the history tables. Reports are stamped
+/// with the Hub's clock, so a write lands behind this only after the clock
+/// stepped back by more than this; such a write pays a lookup instead.
+const GUARD_WINDOW: i64 = 2 * 3600;
+
 impl Guard {
     /// Rebuilds the cache from the database.
+    ///
+    /// The history tables are read from [`GUARD_WINDOW`] ago only: their `ts`
+    /// zone maps skip every older row group, so a start, and the reload after a
+    /// failed write, cost what the last two hours hold rather than the whole
+    /// retention window.
     fn load(conn: &Connection) -> Result<Self> {
-        let mut guard = Guard::default();
+        let mut guard = Guard { horizon: crate::clock::now() - GUARD_WINDOW, ..Guard::default() };
         let mut stmt = conn.prepare("SELECT id FROM node")?;
         for row in stmt.query_map([], |r| r.get::<_, i64>(0))? {
             guard.nodes.insert(row?);
@@ -367,20 +471,31 @@ impl Guard {
         }
         // Only the newest stamp per key is needed: a later result always has a
         // later stamp, and anything older is treated as a possible duplicate.
-        let mut stmt = conn.prepare("SELECT node_id, MAX(ts) FROM metric GROUP BY node_id")?;
-        for row in stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)))? {
+        let mut stmt = conn.prepare("SELECT node_id, MAX(ts) FROM metric WHERE ts >= ?1 GROUP BY node_id")?;
+        for row in stmt.query_map([guard.horizon], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)))? {
             let (node, ts) = row?;
             guard.minutes.insert(node, ts);
         }
-        let mut stmt =
-            conn.prepare("SELECT node_id, task_id, MAX(ts) FROM ping_record GROUP BY node_id, task_id")?;
-        for row in
-            stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)?)))?
-        {
+        let mut stmt = conn.prepare(
+            "SELECT node_id, task_id, MAX(ts) FROM ping_record WHERE ts >= ?1 GROUP BY node_id, task_id",
+        )?;
+        for row in stmt.query_map([guard.horizon], |r| {
+            Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)?))
+        })? {
             let (node, task, ts) = row?;
             guard.stamps.insert((node, task), ts);
         }
         Ok(guard)
+    }
+
+    /// Whether a metric row for `node` at `ts` may already exist.
+    fn minute_taken(&self, node: i64, ts: i64) -> bool {
+        ts < self.horizon || self.minutes.get(&node).is_some_and(|newest| *newest >= ts)
+    }
+
+    /// Whether a probe result for `key` at `ts` may already exist.
+    fn stamp_taken(&self, key: (i64, i64), ts: i64) -> bool {
+        ts < self.horizon || self.stamps.get(&key).is_some_and(|newest| *newest >= ts)
     }
 
     /// Forgets everything about one task's assignments.
@@ -438,6 +553,13 @@ pub(crate) struct Inner {
     writer_done: Mutex<Option<std::sync::mpsc::Receiver<()>>>,
     /// Shared with the job closures, which outlive a borrow of `Inner`.
     guard: Arc<Mutex<Guard>>,
+    /// Write-through cache of `setting`, read on every request and stream tick
+    /// without locking `prototype` or planning SQL. Mutated only on the writer
+    /// thread after commit, and reloaded under the replacement barrier on
+    /// restore.
+    settings: Arc<RwLock<HashMap<String, String>>>,
+    /// Write-through cache of live `session` rows (`token_hash -> expires_at`).
+    sessions: Arc<RwLock<HashMap<String, i64>>>,
     options: Options,
     sender: Mutex<Option<SyncSender<Job>>>,
     writer: Mutex<Option<JoinHandle<()>>>,
@@ -547,6 +669,53 @@ impl Inner {
                 error!("rebuilding the write guard failed: {e:#}")
             }
         }
+    }
+
+    /// Rebuilds only `nodes` and `assignments` after a failed solo/maintenance
+    /// job, which never writes history rows, avoiding unnecessary scans of
+    /// `metric` and `ping_record`. Still touches the engine so an invalidated
+    /// database is noticed and exited on.
+    fn reload_guard_relations(&self) {
+        let Some(conn) =
+            self.prototype.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(|c| c.try_clone())
+        else {
+            return;
+        };
+        let loaded = conn.map_err(anyhow::Error::from).and_then(|conn| {
+            let mut nodes = HashSet::new();
+            let mut stmt = conn.prepare("SELECT id FROM node")?;
+            for row in stmt.query_map([], |r| r.get::<_, i64>(0))? {
+                nodes.insert(row?);
+            }
+            let mut assignments = HashSet::new();
+            let mut stmt = conn.prepare("SELECT node_id, task_id FROM ping_node")?;
+            for row in stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)))? {
+                assignments.insert(row?);
+            }
+            Ok((nodes, assignments))
+        });
+        match loaded {
+            Ok((nodes, assignments)) => {
+                let mut guard = self.guard.lock().unwrap_or_else(|e| e.into_inner());
+                guard.nodes = nodes;
+                guard.assignments = assignments;
+            }
+            Err(e) => {
+                exit_if_invalidated(&e);
+                error!("rebuilding the write guard failed: {e:#}")
+            }
+        }
+    }
+
+    /// Reloads the in-memory `setting` and `session` caches from `conn`. Called
+    /// under the replacement barrier when the database file or its contents are
+    /// replaced so no reader can observe pre-restore credentials or settings.
+    pub(super) fn refresh_caches(&self, conn: &Connection) -> Result<()> {
+        let settings = load_settings(conn)?;
+        let sessions = load_sessions(conn)?;
+        *self.settings.write().unwrap_or_else(|e| e.into_inner()) = settings;
+        *self.sessions.write().unwrap_or_else(|e| e.into_inner()) = sessions;
+        Ok(())
     }
 }
 
@@ -674,6 +843,8 @@ impl Db {
             handles: std::sync::atomic::AtomicUsize::new(1),
             writer_done: Mutex::new(None),
             guard: Arc::new(Mutex::new(Guard::load(&conn)?)),
+            settings: Arc::new(RwLock::new(load_settings(&conn)?)),
+            sessions: Arc::new(RwLock::new(load_sessions(&conn)?)),
             options,
             sender: Mutex::new(None),
             writer: Mutex::new(None),
@@ -853,26 +1024,6 @@ impl Db {
         self.submit(job, rx)
     }
 
-    /// Queues a close-and-reopen of the same file; see [`Kind::Reopen`].
-    fn write_reopen<T: Send + 'static>(
-        &self,
-        f: impl FnOnce(&mut Exclusive<'_>) -> Result<T> + Send + 'static,
-    ) -> Result<T> {
-        let (reply, rx) = sync_channel(1);
-        let job = Job {
-            kind: Kind::Reopen,
-            generation: self.0.generation.load(Ordering::SeqCst),
-            enqueued: Instant::now(),
-            run: Box::new(move |target| match target {
-                Target::Replace(ex) => Ok(Box::new(f(ex)?) as Payload),
-                Target::Conn(_) => unreachable!("a reopening job is never run on a writer connection"),
-            }),
-            replay: None,
-            reply,
-        };
-        self.submit(job, rx)
-    }
-
     /// The shared cache of relationships the ingest path is guarded by.
     fn guard(&self) -> Arc<Mutex<Guard>> {
         // `Arc<Inner>` is already shared; this returns a second handle to the
@@ -967,6 +1118,12 @@ impl Db {
         ENGINE_VERSION.to_owned()
     }
 
+    /// Folds the write-ahead log into the main file without replacing it or
+    /// refusing queued telemetry.
+    pub fn checkpoint(&self) -> Result<()> {
+        self.write(Kind::Maintenance, checkpoint)
+    }
+
     /// Runs one statement on the writer thread. Test-only: it exists so the tests
     /// can put a row into a state the public API has no reason to produce (a
     /// billing period that ended in 1999, a counter a reboot would have reset).
@@ -975,8 +1132,10 @@ impl Db {
     #[cfg(test)]
     pub(crate) fn exec(&self, sql: &str) -> Result<()> {
         let sql = sql.to_owned();
+        let inner = self.0.clone();
         self.write(Kind::Solo, move |conn| {
             conn.execute_batch(&sql)?;
+            let _ = inner.refresh_caches(conn);
             Ok(())
         })
     }
@@ -1058,19 +1217,16 @@ fn alloc_id(conn: &Connection, name: &str) -> Result<i64> {
 /// is compiled in by the `parquet` feature of the crate. Left on, a query that
 /// mentioned an extension would reach the network on its own.
 ///
-/// `async_threads` is new in DuckDB 2.0: a second pool for asynchronous I/O,
-/// sized four times the host's cores (capped at 256) and not by `threads`. The
-/// Hub keeps DuckDB's ratio but applies it to `threads`, so the pool is the
-/// default on hosts with up to eight cores and, above that, follows
-/// `--db-threads` (32 at the default cap) rather than the core count. The pool
-/// serves remote object storage; on the Hub's local files it was measured
-/// neither faster nor slower, and zero (no pool) is a less exercised mode that
-/// is not needed here.
+/// `async_threads` is new in DuckDB 2.0: a second pool for asynchronous I/O
+/// aimed at remote object storage, sized four times the host's cores by
+/// default. On the Hub's local database file it was measured neither faster nor
+/// slower, while 32 idle threads on an 8-core host add glibc malloc arenas and
+/// stack overhead, so it is capped at two (never exceeding `threads`).
 fn open_connection(path: &str, options: &Options, read_only: bool) -> Result<Connection> {
     let mut config = Config::default()
         .with("memory_limit", &options.memory_limit)?
         .with("threads", options.threads.to_string())?
-        .with("async_threads", (options.threads * 4).to_string())?
+        .with("async_threads", options.threads.min(2).to_string())?
         .with("temp_directory", &options.temp_directory)?
         .with("max_temp_directory_size", &options.max_temp_size)?
         .with("autoinstall_known_extensions", "false")?
@@ -1087,6 +1243,28 @@ fn open_connection(path: &str, options: &Options, read_only: bool) -> Result<Con
     }
     .with_context(|| format!("opening the DuckDB database at {path}"))?;
     Ok(conn)
+}
+
+fn load_settings(conn: &Connection) -> Result<HashMap<String, String>> {
+    let mut stmt = conn.prepare("SELECT key, value FROM setting")?;
+    let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
+    let mut out = HashMap::new();
+    for row in rows {
+        let (k, v) = row?;
+        out.insert(k, v);
+    }
+    Ok(out)
+}
+
+fn load_sessions(conn: &Connection) -> Result<HashMap<String, i64>> {
+    let mut stmt = conn.prepare("SELECT token_hash, expires_at FROM session")?;
+    let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))?;
+    let mut out = HashMap::new();
+    for row in rows {
+        let (hash, exp) = row?;
+        out.insert(hash, exp);
+    }
+    Ok(out)
 }
 
 /// Folds the write-ahead log into the main file. DuckDB documents `CHECKPOINT` as
