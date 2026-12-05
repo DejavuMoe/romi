@@ -5,3 +5,10 @@
 # CARGO_TARGET_DIR still takes precedence, as the platform builds use it.
 [build]
 target-dir = "target"
+
+# Linux hosts with ld.lld on PATH can opt in with RUSTFLAGS="-C link-arg=-fuse-ld=lld".
+[profile.dev]
+debug = 1
+
+[profile.test]
+debug = 1

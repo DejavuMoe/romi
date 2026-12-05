@@ -34,8 +34,6 @@ jobs:
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: python3 scripts/version.py check --tag "$RELEASE_TAG"
-      - name: Check packaging and installer regressions
-        run: make check-scripts check-release-scripts
       - name: Download accepted native and Docker builds
         if: github.event_name == 'workflow_dispatch'
         run: python3 scripts/release_matrix.py fetch-native

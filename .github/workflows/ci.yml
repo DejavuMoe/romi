@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -25,6 +26,9 @@ jobs:
     timeout-minutes: 5
     outputs:
       full: ${{ steps.scope.outputs.full }}
+      rehearsals: ${{ steps.scope.outputs.rehearsals }}
+      release-scripts: ${{ steps.scope.outputs.release-scripts }}
+      deny: ${{ steps.scope.outputs.deny }}
     steps:
       - name: Skip builds only when every changed file is documentation
         id: scope
@@ -35,7 +39,7 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
         run: |
           # Any doubt (a manual run, a new branch, a large or unreadable diff)
-          # runs everything. Documentation is still built by the checks job.
+          # runs everything. Both sides of a rename count.
           files=
           case "$EVENT" in
             push)
@@ -45,17 +49,82 @@ jobs:
               fi ;;
             pull_request)
               files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" \
-                --jq '.[] | .filename, (.previous_filename // empty)') || files= ;;
+                --jq '.[] | .filename, (.previous_filename // empty)') || files=
+              # The API returns at most 3,000 files per PR.
+              if (( $(wc -l <<< "$files") >= 3000 )); then files=; fi ;;
           esac
           full=true
-          if [ -n "$files" ] && ! printf '%s\n' "$files" | grep -Ev '^docs/|^\.agents/|^[^/]+\.md$' | grep -q .; then
+          if [[ -n "$files" ]] &&
+            ! grep -qEv '^(docs/.+\.(md|css|svg|png|jpe?g|webp|gif|ico|avif|woff2?)|README[^/]*\.md|AGENTS\.md)$' <<< "$files"; then
             full=false
+          fi
+          rehearsals=false
+          release_scripts=false
+          deny=false
+          if [[ "$full" == true ]]; then
+            if [[ "$EVENT" != pull_request || -z "$files" ]]; then
+              rehearsals=true
+              release_scripts=true
+              deny=true
+            else
+              if grep -Eq '^(agent/|deploy/|scripts/[^/]*rehearsal[^/]*$|scripts/platform_build\.py$|([^/]+/)?Cargo\.[^/]+$|\.github/workflows/)' <<< "$files"; then
+                rehearsals=true
+              fi
+              if grep -Eq '^(scripts/(release[^/]*|[^/]*rehearsal[^/]*|version\.py|test_release[^/]*)$|deploy/|\.github/workflows/)' <<< "$files"; then
+                release_scripts=true
+              fi
+              if grep -Eq '^((server|agent)/Cargo\.[^/]+|deny\.toml)$' <<< "$files"; then
+                deny=true
+              fi
+            fi
           fi
           printf '%s\n' "$files"
           echo "full=$full" | tee -a "$GITHUB_OUTPUT"
+          echo "rehearsals=$rehearsals" | tee -a "$GITHUB_OUTPUT"
+          echo "release-scripts=$release_scripts" | tee -a "$GITHUB_OUTPUT"
+          echo "deny=$deny" | tee -a "$GITHUB_OUTPUT"
+
+  docs:
+    name: Documentation site
+    needs: changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &mise-js
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          version: 2026.12.3
+          install_args: node pnpm python
+      - &pnpm-store-path
+        name: Locate the pnpm store
+        id: pnpm-store
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - &pnpm-store-cache
+        name: Cache the pnpm store
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'mise.toml') }}
+      - &chromium-cache
+        name: Cache Playwright Chromium
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Install locked dependencies and Chromium
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps --only-shell chromium
+      - name: Build and test the documentation site
+        run: make check-docs
 
   checks:
-    name: Scripts, frontends, docs and formatting
+    name: Scripts, frontends, notices and formatting
+    needs: changes
+    if: needs.changes.outputs.full == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -66,14 +135,39 @@ jobs:
         with:
           version: 2026.12.3
           install_args: node pnpm python rust
-      - name: Install locked dependencies and Chromium for the documentation checks
-        run: |
-          make setup
-          pnpm exec playwright install --with-deps --only-shell chromium
+      - *pnpm-store-path
+      - *pnpm-store-cache
+      - name: Install locked dependencies
+        run: make setup
       - name: Build frontends
         run: make frontend
-      - name: Check scripts, frontends, documentation and formatting
-        run: make check-scripts check-release-scripts check-licenses check-frontends check-docs check-format
+      - name: Check scripts, frontends, notices and formatting
+        run: make -j4 --output-sync=target check-scripts check-licenses check-frontends check-format
+      - name: Check release and rehearsal scripts
+        if: needs.changes.outputs.release-scripts == 'true'
+        run: make check-release-scripts
+
+  deny:
+    name: cargo-deny (${{ matrix.manifest }})
+    needs: changes
+    if: needs.changes.outputs.deny == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        manifest: [server, agent]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check advisories, dependency bans, licenses and sources
+        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5 (cargo-deny 0.22.2)
+        with:
+          manifest-path: ${{ matrix.manifest }}/Cargo.toml
+          arguments: --all-features --locked --config deny.toml
+          command: check
+          command-arguments: --show-stats
 
   rust:
     name: Clippy and Rust tests
@@ -95,6 +189,8 @@ jobs:
         with:
           version: 2026.12.3
           install_args: node pnpm python rust aqua:nextest-rs/nextest/cargo-nextest
+      - *pnpm-store-path
+      - *pnpm-store-cache
       - name: Build the frontends the Hub embeds
         run: pnpm install --frozen-lockfile && make frontend
       - name: Identify the compiler image for caching
@@ -102,6 +198,29 @@ jobs:
         run: |
           echo "version=${ImageVersion:?}" >> "$GITHUB_OUTPUT"
           c++ --version | head -n 1
+      - name: Install the compiler cache for Rust and bundled DuckDB
+        id: install-sccache
+        continue-on-error: true
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends sccache
+          sccache --version
+          {
+            echo 'RUSTC_WRAPPER=sccache'
+            echo 'CC=sccache cc'
+            echo 'CXX=sccache c++'
+            echo 'SCCACHE_CACHE_SIZE=2G'
+          } >> "$GITHUB_ENV"
+      - name: Restore the compiler cache
+        if: steps.install-sccache.outcome == 'success'
+        id: sccache
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/sccache
+          key: sccache-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.version }}-${{ hashFiles('rust-toolchain.toml', 'server/Cargo.toml', 'server/Cargo.lock', 'agent/Cargo.toml', 'agent/Cargo.lock') }}
+          restore-keys: |
+            sccache-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.version }}-
       # One entry per lockfile and runner image, not per commit: dependencies
       # (bundled DuckDB above all) are what is worth keeping, and a version
       # bump restores the previous entry instead of compiling from nothing.
@@ -110,13 +229,24 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: target
-          key: rust-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.version }}-${{ hashFiles('rust-toolchain.toml', 'server/Cargo.toml', 'server/Cargo.lock', 'agent/Cargo.toml', 'agent/Cargo.lock') }}
+          key: rust-v3-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.version }}-${{ hashFiles('.cargo/config.toml', 'rust-toolchain.toml', 'server/Cargo.toml', 'server/Cargo.lock', 'agent/Cargo.toml', 'agent/Cargo.lock') }}
           restore-keys: |
-            rust-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.version }}-
+            rust-v3-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.version }}-
       - name: Run Clippy
         run: make check-clippy
       - name: Run Rust tests, each in its own process
         run: make check-rust-tests
+      - name: Print compiler cache statistics
+        if: always() && steps.install-sccache.outcome == 'success'
+        continue-on-error: true
+        run: sccache --show-stats
+      - name: Keep the compiler cache for the next commit
+        if: steps.sccache.outcome == 'success' && steps.sccache.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/sccache
+          key: ${{ steps.sccache.outputs.cache-primary-key }}
       - name: Keep compiled dependencies for the next commit
         if: steps.cache.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -140,10 +270,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
-        with:
-          version: 2026.12.3
-          install_args: node pnpm python
+      - *mise-js
+      - *pnpm-store-path
+      - *pnpm-store-cache
       - name: Build embedded frontends
         run: pnpm install --frozen-lockfile && make frontend
       - name: Restore native compiler output
@@ -226,16 +355,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
-        with:
-          version: 2026.12.3
-          install_args: node pnpm python
-      - name: Install locked dependencies and Chromium, and build the frontend references
-        # Smoke compares the pages the Hub serves with this checkout's build.
+      - *mise-js
+      - *pnpm-store-path
+      - *pnpm-store-cache
+      - *chromium-cache
+      - name: Install locked dependencies and Chromium
         run: |
           pnpm install --frozen-lockfile
           pnpm exec playwright install --with-deps --only-shell chromium
-          make frontend
+      - name: Build the frontend references for the smoke test
+        # Smoke compares the pages the Hub serves with this checkout's build.
+        if: matrix.shard == 1
+        run: make frontend
       - name: Download the x86_64 binaries that ship
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -264,7 +395,8 @@ jobs:
 
   container:
     name: Docker Agent ${{ matrix.arch }}
-    needs: [native-x86_64, native-aarch64]
+    needs: [changes, native-x86_64, native-aarch64]
+    if: needs.changes.outputs.rehearsals == 'true'
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     strategy:
@@ -298,7 +430,8 @@ jobs:
 
   openrc:
     name: OpenRC Agent ${{ matrix.arch }}
-    needs: [native-x86_64, native-aarch64]
+    needs: [changes, native-x86_64, native-aarch64]
+    if: needs.changes.outputs.rehearsals == 'true'
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     strategy:
@@ -323,16 +456,28 @@ jobs:
             --gnu "target/platform-binaries/platform-$ARCH-unknown-linux-gnu" \
             --musl "target/platform-binaries/platform-$ARCH-unknown-linux-musl"
 
-  # The release gate reads this job. It exists only when the builds ran, so a
-  # documentation-only commit can never stand in for a release candidate.
+  # The release gate requires this job to succeed on an exact master push.
   accept:
     name: Test and verify package
     if: always() && needs.changes.outputs.full == 'true'
-    needs: [changes, checks, rust, native-x86_64, native-aarch64, e2e, container, openrc]
+    needs: [changes, docs, checks, deny, rust, native-x86_64, native-aarch64, e2e, container, openrc]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Require every check, build and rehearsal
+      - name: Require success from every job selected for this change
         env:
-          RESULTS: ${{ toJSON(needs.*.result) }}
-        run: python3 -c 'import json,os,sys; r=json.loads(os.environ["RESULTS"]); print(r); sys.exit(any(x != "success" for x in r))'
+          NEEDS: ${{ toJSON(needs) }}
+          REHEARSALS: ${{ needs.changes.outputs.rehearsals }}
+          DENY: ${{ needs.changes.outputs.deny }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+
+          scoped = {"container": "REHEARSALS", "openrc": "REHEARSALS", "deny": "DENY"}
+          results = {name: job["result"] for name, job in json.loads(os.environ["NEEDS"]).items()}
+          print(results)
+          sys.exit(any(
+              result != ("skipped" if name in scoped and os.environ[scoped[name]] == "false" else "success")
+              for name, result in results.items()
+          ))
+          PY
